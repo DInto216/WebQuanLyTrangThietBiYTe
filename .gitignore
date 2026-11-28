@@ -1,0 +1,52 @@
+# ==========================================
+# Cau hinh gitignore cho du an MediAssetVN
+# Bao gom Back-end C# .NET 8 va Front-end React Vite
+# ==========================================
+
+# 1. Visual Studio va Visual Studio Code
+.vs/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# 2. Thu muc bien dich va thu muc tam cua .NET C#
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+TestResults/
+*.DotSettings.user
+appsettings.Production.json
+
+# 3. Thu vien va thu muc ban giao cua Node.js va React Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# 4. Cac tep cau hinh moi truong bao mat
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# 5. Tep nhat ky phan mem
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# 6. Tep tam cua he dieu hanh Windows va macOS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
