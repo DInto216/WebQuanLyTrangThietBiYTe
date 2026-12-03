@@ -167,6 +167,7 @@ const QuanLyNguoiDung = () => {
     setEditingUser(record);
     formEdit.setFieldsValue({
       hoTen: record.hoTen,
+      email: record.email,
       phoneNumber: record.phoneNumber,
       khoaPhongId: record.khoaPhongId,
       role: record.role,
@@ -182,6 +183,7 @@ const QuanLyNguoiDung = () => {
 
       const payload = {
         hoTen: values.hoTen.trim(),
+        email: values.email?.trim() || '',
         phoneNumber: values.phoneNumber?.trim() || '',
         khoaPhongId: values.khoaPhongId || null,
         role: values.role,
@@ -702,6 +704,16 @@ const QuanLyNguoiDung = () => {
             rules={[{ required: true, message: 'Vui lòng nhập họ và tên' }]}
           >
             <Input placeholder="Họ và tên" />
+          </Form.Item>
+          <Form.Item
+            name="email"
+            label="Địa chỉ Email / Gmail (Tên đăng nhập)"
+            rules={[
+              { required: true, message: 'Vui lòng nhập địa chỉ Email / Gmail' },
+              { type: 'email', message: 'Địa chỉ Email không đúng định dạng' },
+            ]}
+          >
+            <Input placeholder="Ví dụ: canbo@gmail.com" />
           </Form.Item>
           <Form.Item name="phoneNumber" label="Số điện thoại di động">
             <Input placeholder="Số điện thoại" />

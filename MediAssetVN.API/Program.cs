@@ -45,6 +45,10 @@ builder.Services.AddScoped<IKhauHaoService, KhauHaoService>();
 // Đăng ký dịch vụ sinh mã QR định danh cho thiết bị y tế
 builder.Services.AddScoped<IQRCodeService, QRCodeService>();
 
+// Đăng ký bộ nhớ đệm OTP và dịch vụ gửi email khôi phục mật khẩu
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IEmailService, EmailService>();
+
 // Cấu hình ASP.NET Core Identity kèm chính sách mật khẩu mạnh và khóa đăng nhập sai nhiều lần
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

@@ -1,11 +1,12 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { ConfigProvider } from 'antd';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { ConfigProvider, Spin } from 'antd';
 import viVN from 'antd/locale/vi_VN';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginModal from './components/LoginModal';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import LoginPage from './pages/LoginPage';
 import Dashboard from './pages/Dashboard';
 import QuanLyThietBi from './pages/QuanLyThietBi';
 import BaoTriKiemDinh from './pages/BaoTriKiemDinh';
@@ -18,10 +19,31 @@ import KhoaPhong from './pages/KhoaPhong';
 import BaoHong from './pages/BaoHong';
 import BaoCaoThongKe from './pages/BaoCaoThongKe';
 import QuanLyNguoiDung from './pages/QuanLyNguoiDung';
+import HoSoCaNhan from './pages/HoSoCaNhan';
 import HopDongBaoHanh from './pages/HopDongBaoHanh';
 import LichBaoTri from './pages/LichBaoTri';
 import NhapKho from './pages/NhapKho';
 import DanhGiaLai from './pages/DanhGiaLai';
+
+const RequireAuth = () => {
+  const { isAuthenticated, user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    const redirectTo = `${location.pathname}${location.search}`;
+    return <Navigate to="/login" state={{ from: redirectTo }} replace />;
+  }
+
+  return <Layout key={user?.id || 'auth'} />;
+};
 
 function App() {
   return (
@@ -39,7 +61,8 @@ function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Layout />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/" element={<RequireAuth />}>
               <Route index element={<Dashboard />} />
               <Route path="canh-bao" element={<CanhBaoSuCo />} />
               <Route
@@ -100,6 +123,7 @@ function App() {
                 }
               />
               <Route path="bao-cao" element={<BaoCaoThongKe />} />
+              <Route path="thong-tin-ca-nhan" element={<HoSoCaNhan />} />
               <Route
                 path="nguoi-dung"
                 element={

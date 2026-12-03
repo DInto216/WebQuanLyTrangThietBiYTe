@@ -1,47 +1,13 @@
 import React, { useState } from 'react';
 import { Modal, Form, Input, Button, Alert, Space, Typography, Tag, Divider, Row, Col } from 'antd';
-import { UserOutlined, LockOutlined, SafetyCertificateOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { UserOutlined, LockOutlined, SafetyCertificateOutlined, SwapOutlined } from '@ant-design/icons';
 import { useAuth } from '../context/AuthContext';
+import { DEMO_ACCOUNTS } from '../pages/LoginPage';
 
-const { Title, Text, Paragraph } = Typography;
-
-const DEMO_ACCOUNTS = [
-  {
-    role: 'KySuThietBi',
-    roleName: 'Kỹ sư TTBYT',
-    name: 'Kiều Đức Anh',
-    email: 'ky.nguyen@mediasset.vn',
-    password: 'Kysu@123',
-    tagColor: 'blue',
-  },
-  {
-    role: 'NhanVienYTe',
-    roleName: 'Khoa Cấp cứu',
-    name: 'Kiều Đức Anh',
-    email: 'phuc.tran@mediasset.vn',
-    password: 'Bacsi@123',
-    tagColor: 'green',
-  },
-  {
-    role: 'Admin',
-    roleName: 'Quản trị viên',
-    name: 'Kiều Đức Anh',
-    email: 'admin@mediasset.vn',
-    password: 'Admin@123',
-    tagColor: 'purple',
-  },
-  {
-    role: 'KeToanTaiSan',
-    roleName: 'Kế toán Tài sản',
-    name: 'Kiều Đức Anh',
-    email: 'mai.le@mediasset.vn',
-    password: 'Ketoan@123',
-    tagColor: 'orange',
-  },
-];
+const { Text, Paragraph } = Typography;
 
 const LoginModal = () => {
-  const { isLoginModalOpen, setIsLoginModalOpen, login } = useAuth();
+  const { user, isLoginModalOpen, setIsLoginModalOpen, login } = useAuth();
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -60,16 +26,16 @@ const LoginModal = () => {
     setErrorMessage('');
     setSuccessMessage('');
 
-    const res = await login(values.email, values.password);
+    const res = await login(values.email.trim(), values.password);
     setSubmitting(false);
 
     if (res.success) {
-      setSuccessMessage(`Đăng nhập thành công: ${res.user.hoTen} (${res.user.roleName})`);
+      setSuccessMessage(`Đã chuyển sang tài khoản: ${res.user.hoTen} (${res.user.roleName})`);
       setTimeout(() => {
         setIsLoginModalOpen(false);
         setSuccessMessage('');
         form.resetFields();
-      }, 1000);
+      }, 600);
     } else {
       setErrorMessage(res.message || 'Email hoặc mật khẩu không chính xác');
     }
@@ -84,31 +50,46 @@ const LoginModal = () => {
         setSuccessMessage('');
       }}
       footer={null}
-      width={480}
+      width={500}
       centered
+      destroyOnClose
       title={
         <Space align="center" size="small">
-          <SafetyCertificateOutlined style={{ color: '#0ea5e9', fontSize: '20px' }} />
-          <span style={{ fontWeight: 700, color: '#0f4c81' }}>Đăng Nhập Cán Bộ và Phân Quyền</span>
+          <SwapOutlined style={{ color: '#0284c7', fontSize: '18px' }} />
+          <span style={{ fontWeight: 700, color: '#0f4c81' }}>Đổi Tài Khoản và Phân Quyền</span>
         </Space>
       }
     >
-      <div style={{ marginTop: '12px' }}>
-        <Paragraph type="secondary" style={{ fontSize: '12.5px', marginBottom: '16px' }}>
-          Hệ thống xác thực chuẩn <strong>ASP.NET Core Identity và JWT</strong> dành cho các phân hệ bệnh viện.
+      <div style={{ marginTop: '10px' }}>
+        {user && (
+          <Alert
+            type="info"
+            showIcon
+            icon={<SafetyCertificateOutlined />}
+            message={
+              <span style={{ fontSize: '12.5px' }}>
+                Đang đăng nhập: <strong>{user.hoTen}</strong> ({user.email}) — <Tag color="blue" style={{ margin: 0 }}>{user.roleName}</Tag>
+              </span>
+            }
+            style={{ marginBottom: '14px', borderRadius: '8px' }}
+          />
+        )}
+
+        <Paragraph type="secondary" style={{ fontSize: '12.5px', marginBottom: '14px' }}>
+          Đăng nhập bằng tài khoản khác để chuyển đổi vai trò làm việc với JWT Token mới.
         </Paragraph>
 
         {errorMessage && (
-          <Alert message={errorMessage} type="error" showIcon style={{ marginBottom: '16px' }} />
+          <Alert message={errorMessage} type="error" showIcon style={{ marginBottom: '14px' }} />
         )}
         {successMessage && (
-          <Alert message={successMessage} type="success" showIcon style={{ marginBottom: '16px' }} />
+          <Alert message={successMessage} type="success" showIcon style={{ marginBottom: '14px' }} />
         )}
 
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
           <Form.Item
             name="email"
-            label="Email công vụ"
+            label="Email công vụ / Gmail"
             rules={[
               { required: true, message: 'Vui lòng nhập email cán bộ' },
               { type: 'email', message: 'Email không đúng định dạng' },
@@ -126,11 +107,11 @@ const LoginModal = () => {
           </Form.Item>
 
           <Button type="primary" htmlType="submit" size="large" block loading={submitting} style={{ background: '#0f4c81', height: '42px', fontWeight: 600 }}>
-            Xác thực và Đăng nhập
+            Xác thực và Chuyển tài khoản
           </Button>
         </Form>
 
-        <Divider style={{ margin: '20px 0 14px' }}>
+        <Divider style={{ margin: '18px 0 12px' }}>
           <Text type="secondary" style={{ fontSize: '12px' }}>Chọn nhanh tài khoản thử nghiệm</Text>
         </Divider>
 
@@ -144,17 +125,9 @@ const LoginModal = () => {
                     padding: '8px 10px',
                     borderRadius: '6px',
                     background: '#ffffff',
-                    border: '1px solid #cbd5e1',
+                    border: user?.email === acc.email ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
                     cursor: 'pointer',
                     transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = '#0284c7';
-                    e.currentTarget.style.boxShadow = '0 2px 6px rgba(2, 132, 199, 0.15)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = '#cbd5e1';
-                    e.currentTarget.style.boxShadow = 'none';
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

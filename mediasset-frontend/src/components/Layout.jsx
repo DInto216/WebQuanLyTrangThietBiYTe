@@ -11,6 +11,7 @@ import {
   Tag,
   Tooltip,
   Drawer,
+  Modal,
   notification,
 } from 'antd';
 import {
@@ -332,6 +333,22 @@ const MainLayout = () => {
     });
   }, [user?.role, alertCount]);
 
+  // Xác nhận đăng xuất an toàn
+  const handleLogoutConfirm = () => {
+    Modal.confirm({
+      title: 'Xác nhận đăng xuất',
+      icon: <LogoutOutlined style={{ color: '#ef4444' }} />,
+      content: 'Phiên làm việc hiện tại sẽ kết thúc an toàn và quay về màn hình đăng nhập.',
+      okText: 'Đăng xuất',
+      okButtonProps: { danger: true },
+      cancelText: 'Ở lại',
+      onOk: () => {
+        logout();
+        navigate('/login', { replace: true });
+      },
+    });
+  };
+
   // Menu thả xuống cho Tài khoản người dùng
   const userMenuItems = [
     {
@@ -339,13 +356,19 @@ const MainLayout = () => {
       disabled: true,
       label: (
         <div style={{ padding: '4px 0' }}>
-          <Text strong style={{ display: 'block', color: '#0f4c81' }}>{user?.hoTen || 'Kiều Đức Anh'}</Text>
-          <Text type="secondary" style={{ fontSize: '11px' }}>{user?.email || 'email@mediasset.vn'}</Text>
+          <Text strong style={{ display: 'block', color: '#0f4c81' }}>{user?.hoTen || 'Chưa đăng nhập'}</Text>
+          <Text type="secondary" style={{ fontSize: '11px' }}>{user?.email || 'Chưa xác thực'}</Text>
         </div>
       ),
     },
     {
       type: 'divider',
+    },
+    {
+      key: 'profile',
+      icon: <UserOutlined style={{ color: '#0f4c81' }} />,
+      label: 'Thông tin tài khoản',
+      onClick: () => navigate('/thong-tin-ca-nhan'),
     },
     {
       key: 'permission-matrix',
@@ -354,20 +377,11 @@ const MainLayout = () => {
       onClick: () => setIsPermissionModalOpen(true),
     },
     {
-      key: 'switch-account',
-      icon: <SwapOutlined />,
-      label: 'Đổi vai trò / Tài khoản',
-      onClick: () => setIsLoginModalOpen(true),
-    },
-    {
       key: 'logout',
       icon: <LogoutOutlined />,
       label: 'Đăng xuất',
       danger: true,
-      onClick: () => {
-        logout();
-        setIsLoginModalOpen(true);
-      },
+      onClick: handleLogoutConfirm,
     },
   ];
 
@@ -682,8 +696,8 @@ const MainLayout = () => {
                 {isMobile
                   ? 'MediAssetVN v2.5'
                   : isCompactHeader
-                  ? 'Quản Lý Vòng Đời Thiết Bị Y Tế'
-                  : 'Hệ Thống Quản Lý Vòng Đời và Định Danh Trang Thiết Bị Y Tế'}
+                    ? 'Quản Lý Vòng Đời Thiết Bị Y Tế'
+                    : 'Hệ Thống Quản Lý Vòng Đời và Định Danh Trang Thiết Bị Y Tế'}
               </Title>
               {!isMobile && (
                 <Text
@@ -769,13 +783,13 @@ const MainLayout = () => {
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
               <Space style={{ cursor: 'pointer', padding: isMobile ? '4px' : '4px 10px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                 <Avatar style={{ backgroundColor: '#0f4c81', fontWeight: 'bold' }}>
-                  {user?.hoTen ? user.hoTen.split(' ').pop()?.[0]?.toUpperCase() || 'K' : 'K'}
+                  {user?.hoTen ? user.hoTen.split(' ').pop()?.[0]?.toUpperCase() || 'U' : <UserOutlined />}
                 </Avatar>
                 {!isMobile && (
                   <div style={{ lineHeight: 1.25, textAlign: 'left', maxWidth: 165, overflow: 'hidden' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Text strong style={{ fontSize: '13px', color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {user?.hoTen || 'Kiều Đức Anh'}
+                        {user?.hoTen || 'Chưa đăng nhập'}
                       </Text>
                       {user?.roleName && (
                         <Tag color="blue" style={{ fontSize: '10px', margin: 0, padding: '0 4px', lineHeight: '16px', flexShrink: 0 }}>
@@ -784,12 +798,32 @@ const MainLayout = () => {
                       )}
                     </div>
                     <Text type="secondary" style={{ fontSize: '11px', color: '#64748b', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {user?.tenKhoaPhong || user?.roleName || 'Phòng Vật tư TTBYT'}
+                      {user?.tenKhoaPhong || user?.roleName || 'Khách'}
                     </Text>
                   </div>
                 )}
               </Space>
             </Dropdown>
+
+            {!isCompactHeader && (
+              <Tooltip title="Đăng xuất khỏi hệ thống">
+                <Button
+                  type="text"
+                  danger
+                  shape="circle"
+                  icon={<LogoutOutlined style={{ fontSize: '17px' }} />}
+                  onClick={handleLogoutConfirm}
+                  style={{
+                    width: 38,
+                    height: 38,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: '#fff1f2',
+                  }}
+                />
+              </Tooltip>
+            )}
           </Space>
         </Header>
 

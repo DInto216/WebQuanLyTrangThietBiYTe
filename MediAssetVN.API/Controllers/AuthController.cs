@@ -3,17 +3,23 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using MediAssetVN.API.Data;
 using MediAssetVN.API.DTOs;
 using MediAssetVN.API.Models;
+using MediAssetVN.API.Services;
 
 namespace MediAssetVN.API.Controllers
 {
@@ -25,6 +31,17 @@ namespace MediAssetVN.API.Controllers
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IConfiguration _configuration;
         private readonly ApplicationDbContext _context;
+        private readonly IMemoryCache _cache;
+        private readonly IWebHostEnvironment _env;
+        private readonly IEmailService _emailService;
+        private readonly ILogger<AuthController> _logger;
+
+        private sealed class PasswordResetOtpEntry
+        {
+            public string OtpCode { get; set; } = string.Empty;
+            public int Attempts { get; set; }
+            public DateTime CreatedAtUtc { get; set; }
+        }
 
         private static readonly HashSet<string> AllowedRoles = new(StringComparer.Ordinal)
         {
@@ -35,12 +52,20 @@ namespace MediAssetVN.API.Controllers
             UserManager<ApplicationUser> userManager,
             RoleManager<IdentityRole> roleManager,
             IConfiguration configuration,
-            ApplicationDbContext context)
+            ApplicationDbContext context,
+            IMemoryCache cache,
+            IWebHostEnvironment env,
+            IEmailService emailService,
+            ILogger<AuthController> logger)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _configuration = configuration;
             _context = context;
+            _cache = cache;
+            _env = env;
+            _emailService = emailService;
+            _logger = logger;
         }
 
         /// <summary>
@@ -292,6 +317,272 @@ namespace MediAssetVN.API.Controllers
         }
 
         /// <summary>
+        /// Tự cập nhật thông tin cá nhân của tài khoản đang đăng nhập
+        /// </summary>
+        [Authorize]
+        [HttpPut("me")]
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(new { success = false, message = "Dữ liệu cập nhật không hợp lệ" });
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized();
+            }
+
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return NotFound(new { success = false, message = "Không tìm thấy người dùng" });
+            }
+
+            if (!string.IsNullOrWhiteSpace(model.Email))
+            {
+                var newEmail = model.Email.Trim();
+                if (!string.Equals(newEmail, user.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    var existingEmailUser = await _userManager.FindByEmailAsync(newEmail);
+                    if (existingEmailUser != null && existingEmailUser.Id != user.Id)
+                    {
+                        return BadRequest(new { success = false, message = "Địa chỉ Email (Gmail) này đã được sử dụng bởi tài khoản khác." });
+                    }
+                    user.Email = newEmail;
+                    user.UserName = newEmail;
+                    user.EmailConfirmed = true;
+                }
+            }
+
+            user.HoTen = model.HoTen.Trim();
+            user.PhoneNumber = model.PhoneNumber?.Trim();
+
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join("; ", result.Errors.Select(e => e.Description));
+                return BadRequest(new { success = false, message = $"Cập nhật hồ sơ thất bại: {errors}" });
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+            var primaryRole = roles.FirstOrDefault() ?? "NhanVienYTe";
+
+            string? tenKhoaPhong = null;
+            if (user.KhoaPhongId.HasValue)
+            {
+                var khoa = await _context.KhoaPhongs.AsNoTracking().FirstOrDefaultAsync(k => k.Id == user.KhoaPhongId.Value);
+                tenKhoaPhong = khoa?.TenKhoa;
+            }
+
+            return Ok(new
+            {
+                success = true,
+                message = "Cập nhật thông tin cá nhân thành công",
+                user = new UserDto
+                {
+                    Id = user.Id,
+                    HoTen = user.HoTen,
+                    Email = user.Email ?? string.Empty,
+                    PhoneNumber = user.PhoneNumber,
+                    KhoaPhongId = user.KhoaPhongId,
+                    TenKhoaPhong = tenKhoaPhong,
+                    Role = primaryRole,
+                    RoleName = GetRoleFriendlyName(primaryRole)
+                }
+            });
+        }
+
+        /// <summary>
+        /// Người dùng tự đổi mật khẩu tài khoản đang đăng nhập
+        /// </summary>
+        [Authorize]
+        [HttpPost("change-password")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(new { success = false, message = "Dữ liệu đổi mật khẩu không hợp lệ" });
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized();
+            }
+
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return NotFound(new { success = false, message = "Không tìm thấy người dùng" });
+            }
+
+            var result = await _userManager.ChangePasswordAsync(user, model.OldPassword, model.NewPassword);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join("; ", result.Errors.Select(e => e.Description));
+                return BadRequest(new { success = false, message = $"Đổi mật khẩu thất bại: {errors}" });
+            }
+
+            return Ok(new { success = true, message = "Đổi mật khẩu thành công" });
+        }
+
+        /// <summary>
+        /// Gửi mã OTP 6 chữ số để khôi phục mật khẩu khi người dùng quên mật khẩu
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(new { success = false, message = "Địa chỉ Email không hợp lệ." });
+            }
+
+            var normalizedEmail = model.Email.Trim().ToLowerInvariant();
+            var cacheKey = $"pwd_reset_otp:{normalizedEmail}";
+
+            if (_cache.TryGetValue<PasswordResetOtpEntry>(cacheKey, out var existingEntry) && existingEntry != null)
+            {
+                var elapsedSeconds = (DateTime.UtcNow - existingEntry.CreatedAtUtc).TotalSeconds;
+                if (elapsedSeconds < 20)
+                {
+                    var waitSec = Math.Max(1, (int)Math.Ceiling(20 - elapsedSeconds));
+                    return BadRequest(new { success = false, message = $"Vui lòng đợi {waitSec} giây trước khi yêu cầu gửi lại mã mới." });
+                }
+            }
+
+            var user = await _userManager.FindByEmailAsync(model.Email.Trim());
+            if (user == null)
+            {
+                if (_env.IsDevelopment())
+                {
+                    return NotFound(new { success = false, message = "Không tìm thấy tài khoản sử dụng địa chỉ Email / Gmail này." });
+                }
+
+                return Ok(new
+                {
+                    success = true,
+                    deliveryMode = "smtp",
+                    message = "Nếu địa chỉ Email tồn tại trong hệ thống, mã xác thực khôi phục mật khẩu đã được gửi đi."
+                });
+            }
+
+            var otpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            var entry = new PasswordResetOtpEntry
+            {
+                OtpCode = otpCode,
+                Attempts = 0,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+
+            _cache.Set(cacheKey, entry, TimeSpan.FromMinutes(10));
+
+            bool sentBySmtp = false;
+            try
+            {
+                sentBySmtp = await _emailService.SendPasswordResetOtpAsync(user.Email ?? model.Email.Trim(), user.HoTen, otpCode);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi khi gửi email OTP khôi phục mật khẩu cho {Email}", user.Email);
+            }
+
+            if (sentBySmtp)
+            {
+                return Ok(new
+                {
+                    success = true,
+                    deliveryMode = "smtp",
+                    message = $"Mã xác thực 6 chữ số đã được gửi tới {user.Email}. Mã có hiệu lực trong 10 phút."
+                });
+            }
+
+            if (_env.IsDevelopment())
+            {
+                _logger.LogWarning("DEV OTP khôi phục mật khẩu cho {Email}: {Otp}", user.Email, otpCode);
+                return Ok(new
+                {
+                    success = true,
+                    deliveryMode = "development",
+                    devOtpCode = otpCode,
+                    message = "Máy chủ chưa cấu hình SMTP gửi mail ngoài. Hệ thống cấp mã xác thực kiểm thử (hiệu lực 10 phút) để bạn đặt lại mật khẩu."
+                });
+            }
+
+            return StatusCode(503, new
+            {
+                success = false,
+                message = "Dịch vụ gửi email khôi phục mật khẩu chưa sẵn sàng. Vui lòng liên hệ Quản trị viên."
+            });
+        }
+
+        /// <summary>
+        /// Xác thực mã OTP và đặt lại mật khẩu mới cho tài khoản
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("reset-password-otp")]
+        public async Task<IActionResult> ResetPasswordWithOtp([FromBody] ResetPasswordWithOtpDto model)
+        {
+            if (!ModelState.IsValid)
+            {
+                var modelErrors = string.Join("; ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+                return BadRequest(new { success = false, message = string.IsNullOrWhiteSpace(modelErrors) ? "Dữ liệu đặt lại mật khẩu không hợp lệ." : modelErrors });
+            }
+
+            var normalizedEmail = model.Email.Trim().ToLowerInvariant();
+            var cacheKey = $"pwd_reset_otp:{normalizedEmail}";
+
+            if (!_cache.TryGetValue<PasswordResetOtpEntry>(cacheKey, out var entry) || entry == null)
+            {
+                return BadRequest(new { success = false, message = "Mã xác thực đã hết hạn hoặc chưa được tạo. Vui lòng yêu cầu gửi mã mới." });
+            }
+
+            entry.Attempts += 1;
+            if (entry.Attempts > 5)
+            {
+                _cache.Remove(cacheKey);
+                return BadRequest(new { success = false, message = "Bạn đã nhập sai mã xác thực quá 5 lần. Vui lòng yêu cầu cấp mã mới." });
+            }
+
+            var expectedBytes = Encoding.UTF8.GetBytes(entry.OtpCode);
+            var actualBytes = Encoding.UTF8.GetBytes(model.OtpCode.Trim());
+            bool isMatch = expectedBytes.Length == actualBytes.Length && CryptographicOperations.FixedTimeEquals(expectedBytes, actualBytes);
+
+            if (!isMatch)
+            {
+                _cache.Set(cacheKey, entry, TimeSpan.FromMinutes(10));
+                return BadRequest(new { success = false, message = $"Mã xác thực không chính xác (còn {5 - entry.Attempts} lần thử)." });
+            }
+
+            var user = await _userManager.FindByEmailAsync(model.Email.Trim());
+            if (user == null)
+            {
+                _cache.Remove(cacheKey);
+                return BadRequest(new { success = false, message = "Không tìm thấy tài khoản tương ứng." });
+            }
+
+            var identityResetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var result = await _userManager.ResetPasswordAsync(user, identityResetToken, model.NewPassword);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join("; ", result.Errors.Select(e => e.Description));
+                return BadRequest(new { success = false, message = $"Đặt lại mật khẩu thất bại: {errors}" });
+            }
+
+            _cache.Remove(cacheKey);
+            await _userManager.ResetAccessFailedCountAsync(user);
+            await _userManager.SetLockoutEndDateAsync(user, null);
+
+            return Ok(new
+            {
+                success = true,
+                message = "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ."
+            });
+        }
+
+        /// <summary>
         /// Danh sách cán bộ và người dùng trong hệ thống (dành cho trang Cán bộ và Phân quyền)
         /// </summary>
         [Authorize(Roles = "Admin")]
@@ -393,16 +684,37 @@ namespace MediAssetVN.API.Controllers
         }
 
         /// <summary>
-        /// Cập nhật thông tin cán bộ (Họ tên, SĐT, Khoa phòng, Vai trò)
+        /// Cập nhật thông tin cán bộ (Họ tên, Email, SĐT, Khoa phòng, Vai trò)
         /// </summary>
         [Authorize(Roles = "Admin")]
         [HttpPut("users/{id}")]
         public async Task<IActionResult> UpdateUser(string id, [FromBody] UpdateUserDto model)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(new { success = false, message = "Dữ liệu cập nhật không hợp lệ" });
+            }
+
             var user = await _userManager.FindByIdAsync(id);
             if (user == null)
             {
                 return NotFound(new { success = false, message = "Không tìm thấy cán bộ yêu cầu" });
+            }
+
+            if (!string.IsNullOrWhiteSpace(model.Email))
+            {
+                var newEmail = model.Email.Trim();
+                if (!string.Equals(newEmail, user.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    var existingEmailUser = await _userManager.FindByEmailAsync(newEmail);
+                    if (existingEmailUser != null && existingEmailUser.Id != user.Id)
+                    {
+                        return BadRequest(new { success = false, message = "Địa chỉ Email (Gmail) này đã được sử dụng bởi tài khoản khác." });
+                    }
+                    user.Email = newEmail;
+                    user.UserName = newEmail;
+                    user.EmailConfirmed = true;
+                }
             }
 
             user.HoTen = model.HoTen.Trim();
@@ -412,7 +724,8 @@ namespace MediAssetVN.API.Controllers
             var updateResult = await _userManager.UpdateAsync(user);
             if (!updateResult.Succeeded)
             {
-                return BadRequest(new { success = false, message = "Cập nhật thông tin thất bại" });
+                var errors = string.Join("; ", updateResult.Errors.Select(e => e.Description));
+                return BadRequest(new { success = false, message = $"Cập nhật thông tin thất bại: {errors}" });
             }
 
             if (!string.IsNullOrWhiteSpace(model.Role) && AllowedRoles.Contains(model.Role) && await _roleManager.RoleExistsAsync(model.Role))

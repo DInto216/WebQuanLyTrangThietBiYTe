@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { message } from 'antd';
 import apiClient from '../services/apiClient';
 
 const AuthContext = createContext(null);
@@ -19,8 +20,16 @@ export const AuthProvider = ({ children }) => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const clearAuthStorage = useCallback(() => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    sessionStorage.removeItem('notified_alert');
+    setToken(null);
+    setUser(null);
+  }, []);
+
   useEffect(() => {
-    const initAuth = async () => {
+    const initAuth = () => {
       const storedToken = localStorage.getItem('token');
       const storedUser = localStorage.getItem('user');
 
@@ -31,27 +40,17 @@ export const AuthProvider = ({ children }) => {
           setToken(storedToken);
         } catch (e) {
           console.error('Lỗi phân tích người dùng lưu trữ:', e);
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
-          setUser(null);
-          setToken(null);
-          setIsLoginModalOpen(true);
+          clearAuthStorage();
         }
       } else {
-        // Không tự tạo người dùng giả mạo khi chưa có JWT Token hợp lệ
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        setUser(null);
-        setToken(null);
-        setIsLoginModalOpen(true);
+        clearAuthStorage();
       }
       setLoading(false);
     };
 
     const handleUnauthorized = () => {
-      setToken(null);
-      setUser(null);
-      setIsLoginModalOpen(true);
+      clearAuthStorage();
+      setIsLoginModalOpen(false);
     };
 
     window.addEventListener('mediasset:unauthorized', handleUnauthorized);
@@ -60,7 +59,7 @@ export const AuthProvider = ({ children }) => {
     return () => {
       window.removeEventListener('mediasset:unauthorized', handleUnauthorized);
     };
-  }, []);
+  }, [clearAuthStorage]);
 
   const login = async (email, password) => {
     try {
@@ -71,6 +70,11 @@ export const AuthProvider = ({ children }) => {
         setUser(userData);
         localStorage.setItem('token', jwtToken);
         localStorage.setItem('user', JSON.stringify(userData));
+        sessionStorage.removeItem('notified_alert');
+        message.success({
+          content: `Xin chào ${userData.hoTen} (${userData.roleName})`,
+          key: 'auth-login-ok',
+        });
         return { success: true, user: userData };
       } else {
         return { success: false, message: response.data?.message || 'Đăng nhập không thành công' };
@@ -82,12 +86,19 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    setToken(null);
-    setUser(null);
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setIsLoginModalOpen(true);
+    clearAuthStorage();
+    setIsLoginModalOpen(false);
+    message.success({
+      content: 'Bạn đã đăng xuất an toàn khỏi hệ thống.',
+      key: 'auth-logout-ok',
+    });
   };
+
+  const updateUserProfile = useCallback((updatedUser) => {
+    if (!updatedUser) return;
+    setUser(updatedUser);
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -99,6 +110,7 @@ export const AuthProvider = ({ children }) => {
         setIsLoginModalOpen,
         login,
         logout,
+        updateUserProfile,
         loading,
       }}
     >
