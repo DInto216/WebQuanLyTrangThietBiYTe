@@ -60,7 +60,7 @@ const formatVND = (v) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v || 0);
 
 /**
- * TRUNG TÂM CẢNH BÁO THIẾT BỊ HỎNG, QUÁ HẠN BẢO TRÌ & SẮP HẾT BẢO HÀNH (MediAssetVN)
+ * TRUNG TÂM CẢNH BÁO THIẾT BỊ HỎNG, QUÁ HẠN BẢO TRÌ và SẮP HẾT BẢO HÀNH (MediAssetVN)
  * Đáp ứng đầy đủ 3 nội dung trọng tâm:
  * (1) Cảnh báo thiết bị hỏng: Mức độ ưu tiên (Khẩn cấp/Cao), thời gian ngừng hoạt động (downtime),
  *     linh kiện thay thế, đơn vị sửa chữa, tiếp nhận sửa chữa ngay.
@@ -68,7 +68,7 @@ const formatVND = (v) =>
  *     kỹ sư phụ trách, cho phép tiếp nhận/hoàn thành bảo dưỡng.
  * (3) Cảnh báo sắp hết bảo hành: Theo dõi hợp đồng bảo hành thiết bị y tế trong vòng <= 30 ngày
  *     hoặc đã quá hạn, thông tin nhà cung cấp, hotline, thiết bị áp dụng, nút tái ký/gia hạn.
- * (4) Cảnh báo quá hạn kiểm định & hiệu chuẩn theo quy chuẩn an toàn Bộ Y tế.
+ * (4) Cảnh báo quá hạn kiểm định và hiệu chuẩn theo quy chuẩn an toàn Bộ Y tế.
  */
 export default function CanhBaoSuCo() {
   const navigate = useNavigate();
@@ -143,7 +143,7 @@ export default function CanhBaoSuCo() {
         setDanhSachHopDong(resHopDong.data.data || []);
       }
 
-      // 5. Danh sách kiểm định & hiệu chuẩn
+      // 5. Danh sách kiểm định và hiệu chuẩn
       const resKiemDinh = await apiClient.get('/BaoTriKiemDinh/kiem-dinh');
       if (resKiemDinh.data?.success) {
         setDanhSachKiemDinh(resKiemDinh.data.data || []);
@@ -304,7 +304,7 @@ export default function CanhBaoSuCo() {
     });
   }, [danhSachBaoHong, searchText, filterKhoaPhong, filterMucDo]);
 
-  // ─── Danh sách Bảo trì Quá Hạn & Sắp Đến Hạn ───
+  // ─── Danh sách Bảo trì Quá Hạn và Sắp Đến Hạn ───
   const danhSachHienThiBaoTri = useMemo(() => {
     const now = dayjs().startOf('day');
     return danhSachBaoTri
@@ -388,7 +388,7 @@ export default function CanhBaoSuCo() {
       .sort((a, b) => a.diffDays - b.diffDays);
   }, [danhSachHopDong, searchText]);
 
-  // ─── Danh sách Kiểm định & Hiệu chuẩn Cảnh báo ───
+  // ─── Danh sách Kiểm định và Hiệu chuẩn Cảnh báo ───
   const danhSachHienThiKiemDinh = useMemo(() => {
     return danhSachKiemDinh.filter((item) => {
       const isAlert =
@@ -410,7 +410,7 @@ export default function CanhBaoSuCo() {
     });
   }, [danhSachKiemDinh, searchText]);
 
-  // ─── Xuất file Excel Báo cáo Tổng hợp Cảnh báo & Rủi ro ───
+  // ─── Xuất file Excel Báo cáo Tổng hợp Cảnh báo và Rủi ro ───
   const handleExportExcel = () => {
     try {
       const headers = [
@@ -477,7 +477,7 @@ export default function CanhBaoSuCo() {
         ]);
       });
 
-      // 4. Nhóm Kiểm định & Hiệu chuẩn
+      // 4. Nhóm Kiểm định và Hiệu chuẩn
       danhSachHienThiKiemDinh.forEach((item) => {
         exportRows.push([
           stt++,
@@ -496,7 +496,7 @@ export default function CanhBaoSuCo() {
       exportStyledExcel({
         fileName: `BaoCao_CanhBao_RuiRo_YTe_${dayjs().format('YYYYMMDD')}`,
         sheetName: 'TongHopCanhBao',
-        title: 'BÁO CÁO TỔNG HỢP CẢNH BÁO THIẾT BỊ HỎNG, BẢO TRÌ & BẢO HÀNH',
+        title: 'BÁO CÁO TỔNG HỢP CẢNH BÁO THIẾT BỊ HỎNG, BẢO TRÌ và BẢO HÀNH',
         subTitle: 'HỆ THỐNG GIÁM SÁT RỦI RO KỸ THUẬT LÂM SÀNG • BỆNH VIỆN MEDIASSETVN',
         author: user?.hoTen || 'Kiều Đức Anh',
         headers,
@@ -521,14 +521,14 @@ export default function CanhBaoSuCo() {
   // ════════════════════════════════════════════════════════════════
   const columnsBaoHong = [
     {
-      title: 'Số phiếu & Mã TB',
+      title: 'Số phiếu và Mã TB',
       key: 'maDinhDanh',
-      width: 170,
+      width: 165,
       render: (_, r) => (
         <div>
-          <Text strong style={{ color: '#0f4c81', fontSize: '13px' }}>{r.maDinhDanh}</Text>
-          <div style={{ fontSize: '11px', color: '#8c8c8c' }}>
-            <Tag color="geekblue" style={{ fontSize: '11px', lineHeight: '18px', padding: '0 4px' }}>
+          <Text strong style={{ color: '#0f4c81', fontSize: '13px', fontFamily: 'monospace' }}>{r.maDinhDanh}</Text>
+          <div style={{ fontSize: '11px', color: '#8c8c8c', marginTop: 2 }}>
+            <Tag color="geekblue" style={{ fontSize: '11px', lineHeight: '18px', padding: '0 4px', margin: 0 }}>
               {r.soPhieu || 'PBH-MỚI'}
             </Tag>
           </div>
@@ -538,13 +538,19 @@ export default function CanhBaoSuCo() {
     {
       title: 'Tên thiết bị y tế',
       key: 'tenThietBi',
+      width: 240,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <Text strong style={{ color: '#262626' }}>{r.tenThietBi}</Text>
-          <div style={{ fontSize: '12px', color: '#595959' }}>
-            {r.model && <span>Model: {r.model} | </span>}
-            {r.hangSanXuat && <span>Hãng: {r.hangSanXuat}</span>}
-          </div>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ color: '#262626', display: 'block', maxWidth: 220 }}>{r.tenThietBi}</Text>
+          </Tooltip>
+          <Tooltip title={`${r.model ? `Model: ${r.model} | ` : ''}${r.hangSanXuat ? `Hãng: ${r.hangSanXuat}` : ''}`}>
+            <Text ellipsis style={{ fontSize: '12px', color: '#595959', display: 'block', maxWidth: 220 }}>
+              {r.model && <span>Model: {r.model} | </span>}
+              {r.hangSanXuat && <span>Hãng: {r.hangSanXuat}</span>}
+            </Text>
+          </Tooltip>
           <div style={{ fontSize: '11px', color: '#8c8c8c' }}>
             Khoa: <Text strong style={{ color: '#0958d9' }}>{r.tenKhoaPhong}</Text>
           </div>
@@ -558,13 +564,9 @@ export default function CanhBaoSuCo() {
       render: (_, r) => {
         if (r.mucDoUuTien === 3 || r.mucDoUuTienText === 'Khẩn cấp') {
           return (
-            <Badge.Ribbon text="Khẩn cấp" color="red">
-              <Card size="small" style={{ margin: 0, padding: 0, border: 'none', background: 'transparent' }}>
-                <Tag color="error" icon={<AlertOutlined />} style={{ fontWeight: 'bold' }}>
-                  Khẩn cấp
-                </Tag>
-              </Card>
-            </Badge.Ribbon>
+            <Tag color="error" icon={<AlertOutlined />} style={{ fontWeight: 'bold' }}>
+              Khẩn cấp
+            </Tag>
           );
         }
         if (r.mucDoUuTien === 2 || r.mucDoUuTienText === 'Cao') {
@@ -579,7 +581,7 @@ export default function CanhBaoSuCo() {
     {
       title: 'Downtime (Gián đoạn)',
       key: 'thoiGianNgungHoatDong',
-      width: 130,
+      width: 135,
       render: (_, r) => {
         const hours = r.thoiGianNgungHoatDong || 0;
         return (
@@ -595,23 +597,32 @@ export default function CanhBaoSuCo() {
       title: 'Mô tả hiện tượng hỏng hóc',
       dataIndex: 'moTaLoi',
       key: 'moTaLoi',
+      width: 240,
+      ellipsis: { showTitle: false },
       render: (text) => (
-        <Paragraph ellipsis={{ rows: 2, tooltip: text }} style={{ margin: 0, color: '#cf1322', fontWeight: 500 }}>
-          {text}
-        </Paragraph>
+        <Tooltip title={text}>
+          <Text ellipsis style={{ margin: 0, color: '#cf1322', fontWeight: 500, display: 'block', maxWidth: 220 }}>
+            {text}
+          </Text>
+        </Tooltip>
       ),
     },
     {
-      title: 'Đơn vị & Linh kiện dự kiến',
+      title: 'Đơn vị và Linh kiện dự kiến',
       key: 'donViSuaChua',
-      width: 200,
+      width: 210,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div style={{ fontSize: '12px' }}>
-          <div><Text strong>{r.donViSuaChua || 'Đang xác định'}</Text></div>
+        <div style={{ fontSize: '12px', minWidth: 0 }}>
+          <Tooltip title={r.donViSuaChua || 'Đang xác định'}>
+            <Text strong ellipsis style={{ display: 'block', maxWidth: 190 }}>{r.donViSuaChua || 'Đang xác định'}</Text>
+          </Tooltip>
           {r.linhKienThayThe && (
-            <div style={{ color: '#8c8c8c' }}>
-              <ToolOutlined /> {r.linhKienThayThe}
-            </div>
+            <Tooltip title={r.linhKienThayThe}>
+              <Text ellipsis style={{ color: '#8c8c8c', display: 'block', maxWidth: 190, fontSize: '11.5px' }}>
+                <ToolOutlined style={{ marginRight: 4 }} />{r.linhKienThayThe}
+              </Text>
+            </Tooltip>
           )}
           {r.chiPhi > 0 && (
             <div style={{ color: '#d48806', fontWeight: 500 }}>
@@ -622,12 +633,14 @@ export default function CanhBaoSuCo() {
       ),
     },
     {
-      title: 'Người báo & Ngày',
+      title: 'Người báo và Ngày',
       key: 'nguoiBao',
-      width: 150,
+      width: 155,
       render: (_, r) => (
         <div style={{ fontSize: '12px' }}>
-          <div><Text strong>{r.nguoiBao}</Text></div>
+          <Tooltip title={r.nguoiBao}>
+            <Text strong ellipsis style={{ display: 'block', maxWidth: 135 }}>{r.nguoiBao}</Text>
+          </Tooltip>
           <Text type="secondary">
             {r.ngayBao ? dayjs(r.ngayBao).format('DD/MM/YYYY HH:mm') : '-'}
           </Text>
@@ -637,7 +650,9 @@ export default function CanhBaoSuCo() {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 180,
+      width: 155,
+      fixed: 'right',
+      align: 'center',
       render: (_, record) => (
         <Space direction="vertical" size="small">
           <Button
@@ -669,13 +684,19 @@ export default function CanhBaoSuCo() {
   // ════════════════════════════════════════════════════════════════
   const columnsBaoTri = [
     {
-      title: 'Mã & Tên thiết bị',
+      title: 'Mã và Tên thiết bị',
       key: 'thietBi',
+      width: 240,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <Text strong style={{ color: '#0f4c81' }}>{r.maDinhDanh}</Text>
-          <div><Text strong>{r.tenThietBi}</Text></div>
-          <div style={{ fontSize: '12px', color: '#8c8c8c' }}>Khoa: {r.tenKhoaPhong}</div>
+        <div style={{ minWidth: 0 }}>
+          <Text strong style={{ color: '#0f4c81', fontFamily: 'monospace' }}>{r.maDinhDanh}</Text>
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ display: 'block', maxWidth: 220 }}>{r.tenThietBi}</Text>
+          </Tooltip>
+          <Tooltip title={r.tenKhoaPhong}>
+            <Text ellipsis style={{ fontSize: '12px', color: '#8c8c8c', display: 'block', maxWidth: 220 }}>Khoa: {r.tenKhoaPhong}</Text>
+          </Tooltip>
         </div>
       ),
     },
@@ -715,14 +736,30 @@ export default function CanhBaoSuCo() {
       title: 'Kỹ sư phụ trách',
       dataIndex: 'nguoiThucHien',
       key: 'nguoiThucHien',
-      width: 160,
-      render: (t) => t || <Text type="secondary">Chưa phân công</Text>,
+      width: 165,
+      ellipsis: { showTitle: false },
+      render: (t) =>
+        t ? (
+          <Tooltip title={t}>
+            <Text ellipsis style={{ display: 'block', maxWidth: 145 }}>{t}</Text>
+          </Tooltip>
+        ) : (
+          <Text type="secondary">Chưa phân công</Text>
+        ),
     },
     {
-      title: 'Nội dung bảo dưỡng & Ghi chú',
+      title: 'Nội dung bảo dưỡng và Ghi chú',
       dataIndex: 'ghiChu',
       key: 'ghiChu',
-      render: (t) => t || 'Bảo dưỡng định kỳ theo quy trình kỹ thuật',
+      width: 240,
+      ellipsis: { showTitle: false },
+      render: (t) => (
+        <Tooltip title={t || 'Bảo dưỡng định kỳ theo quy trình kỹ thuật'}>
+          <Text ellipsis style={{ display: 'block', maxWidth: 220 }}>
+            {t || 'Bảo dưỡng định kỳ theo quy trình kỹ thuật'}
+          </Text>
+        </Tooltip>
+      ),
     },
     {
       title: 'Trạng thái',
@@ -738,7 +775,9 @@ export default function CanhBaoSuCo() {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 190,
+      width: 205,
+      fixed: 'right',
+      align: 'center',
       render: (_, record) => (
         <Space size="small">
           {record.trangThai !== 1 && (
@@ -770,12 +809,12 @@ export default function CanhBaoSuCo() {
   // ════════════════════════════════════════════════════════════════
   const columnsHopDong = [
     {
-      title: 'Số hợp đồng & Gói',
+      title: 'Số hợp đồng và Gói',
       key: 'soHopDong',
-      width: 170,
+      width: 175,
       render: (_, r) => (
         <div>
-          <Text strong style={{ color: '#0f4c81' }}>{r.soHopDong}</Text>
+          <Text strong style={{ color: '#0f4c81', fontFamily: 'monospace' }}>{r.soHopDong}</Text>
           <div>
             <Tag color="purple" style={{ fontSize: '11px', marginTop: '2px' }}>
               {r.loaiHopDongText || 'Bảo hành thiết bị'}
@@ -787,12 +826,16 @@ export default function CanhBaoSuCo() {
     {
       title: 'Nhà cung cấp / Đại diện hãng',
       key: 'tenNhaCungCap',
+      width: 240,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <Text strong style={{ color: '#262626' }}>{r.tenNhaCungCap}</Text>
-          <div style={{ fontSize: '12px', marginTop: '2px' }}>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={r.tenNhaCungCap}>
+            <Text strong ellipsis style={{ color: '#262626', display: 'block', maxWidth: 220 }}>{r.tenNhaCungCap}</Text>
+          </Tooltip>
+          <div style={{ fontSize: '12px', marginTop: '2px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {r.sdtNCC && (
-              <a href={`tel:${r.sdtNCC}`} style={{ marginRight: '10px' }}>
+              <a href={`tel:${r.sdtNCC}`}>
                 <PhoneOutlined /> {r.sdtNCC}
               </a>
             )}
@@ -808,6 +851,7 @@ export default function CanhBaoSuCo() {
     {
       title: 'Thiết bị áp dụng bảo hành',
       key: 'thietBiLienQuan',
+      width: 220,
       render: (_, r) => {
         const list = Array.isArray(r.thietBiLienQuan) ? r.thietBiLienQuan : [];
         if (list.length === 0) return <Text type="secondary">Toàn bộ lô máy</Text>;
@@ -835,7 +879,7 @@ export default function CanhBaoSuCo() {
     {
       title: 'Thời gian còn lại',
       key: 'thoiGianConLai',
-      width: 170,
+      width: 175,
       render: (_, r) => {
         if (r.statusTag === 'expired') {
           return (
@@ -872,13 +916,15 @@ export default function CanhBaoSuCo() {
       title: 'Giá trị gói',
       dataIndex: 'giaTriHopDong',
       key: 'giaTriHopDong',
-      width: 130,
+      width: 135,
       render: (v) => <Text strong style={{ color: '#0958d9' }}>{formatVND(v)}</Text>,
     },
     {
       title: 'Thao tác',
       key: 'action',
-      width: 180,
+      width: 165,
+      fixed: 'right',
+      align: 'center',
       render: (_, record) => (
         <Space direction="vertical" size="small">
           {record.sdtNCC && (
@@ -907,22 +953,26 @@ export default function CanhBaoSuCo() {
   ];
 
   // ════════════════════════════════════════════════════════════════
-  // ĐỊNH NGHĨA CỘT BẢNG TAB 4: KIỂM ĐỊNH & HIỆU CHUẨN QUÁ HẠN
+  // ĐỊNH NGHĨA CỘT BẢNG TAB 4: KIỂM ĐỊNH VÀ HIỆU CHUẨN QUÁ HẠN
   // ════════════════════════════════════════════════════════════════
   const columnsKiemDinh = [
     {
       title: 'Mã định danh',
       dataIndex: 'maDinhDanh',
       key: 'maDinhDanh',
-      width: 140,
-      render: (text) => <Text strong style={{ color: '#0f4c81' }}>{text}</Text>,
+      width: 145,
+      render: (text) => <Text strong style={{ color: '#0f4c81', fontFamily: 'monospace' }}>{text}</Text>,
     },
     {
       title: 'Tên thiết bị y tế',
       key: 'tenThietBi',
+      width: 240,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <Text strong>{r.tenThietBi}</Text>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ display: 'block', maxWidth: 220 }}>{r.tenThietBi}</Text>
+          </Tooltip>
           <div style={{ fontSize: '12px', color: '#8c8c8c' }}>Khoa: {r.tenKhoaPhong}</div>
           <div style={{ fontSize: '11px', color: '#595959' }}>Số GCN: {r.soGiayChungNhan || 'Chưa cấp tem'}</div>
         </div>
@@ -942,6 +992,13 @@ export default function CanhBaoSuCo() {
       title: 'Đơn vị đo kiểm',
       dataIndex: 'donViKiemDinh',
       key: 'donViKiemDinh',
+      width: 220,
+      ellipsis: { showTitle: false },
+      render: (t) => (
+        <Tooltip title={t}>
+          <Text ellipsis style={{ display: 'block', maxWidth: 200 }}>{t}</Text>
+        </Tooltip>
+      ),
     },
     {
       title: 'Hạn kiểm định',
@@ -953,7 +1010,7 @@ export default function CanhBaoSuCo() {
     {
       title: 'Thời hạn còn lại',
       key: 'soNgayConLai',
-      width: 160,
+      width: 165,
       render: (_, r) => {
         if (r.soNgayConLai < 0) {
           return (
@@ -971,7 +1028,9 @@ export default function CanhBaoSuCo() {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 150,
+      width: 165,
+      fixed: 'right',
+      align: 'center',
       render: () => (
         <Button
           type="link"
@@ -986,21 +1045,20 @@ export default function CanhBaoSuCo() {
   ];
 
   return (
-    <div style={{ padding: '8px' }}>
-      {/* ─── Header Tiêu Đề & Nút Thao Tác ─── */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* ─── Header Tiêu Đề và Nút Thao Tác ─── */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '20px',
           flexWrap: 'wrap',
           gap: '12px',
         }}
       >
         <div>
           <Title level={3} style={{ margin: 0, color: '#cf1322', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <AlertOutlined /> TRUNG TÂM CẢNH BÁO THIẾT BỊ HỎNG, QUÁ HẠN BẢO TRÌ & SẮP HẾT BẢO HÀNH
+            <AlertOutlined /> TRUNG TÂM CẢNH BÁO THIẾT BỊ HỎNG, QUÁ HẠN BẢO TRÌ và SẮP HẾT BẢO HÀNH
           </Title>
           <Text type="secondary">
             Hệ thống giám sát rủi ro kỹ thuật lâm sàng y tế, cảnh báo gián đoạn vận hành, quá hạn bảo dưỡng và theo dõi thời hạn hợp đồng bảo hành thiết bị.
@@ -1128,7 +1186,7 @@ export default function CanhBaoSuCo() {
           </Card>
         </Col>
 
-        {/* Thẻ 4: Kiểm định & Hiệu chuẩn */}
+        {/* Thẻ 4: Kiểm định và Hiệu chuẩn */}
         <Col xs={24} sm={12} lg={6}>
           <Card
             bordered={false}
@@ -1142,19 +1200,19 @@ export default function CanhBaoSuCo() {
             }}
           >
             <Statistic
-              title={<Text strong style={{ color: '#0958d9' }}><SafetyCertificateOutlined /> Hạn Kiểm Định & Hiệu Chuẩn</Text>}
+              title={<Text strong style={{ color: '#0958d9' }}><SafetyCertificateOutlined /> Hạn Kiểm Định và Hiệu Chuẩn</Text>}
               value={danhSachHienThiKiemDinh.length}
               valueStyle={{ color: '#0958d9', fontWeight: 'bold', fontSize: '28px' }}
               suffix="thiết bị"
             />
             <div style={{ marginTop: '8px', fontSize: '12px', color: '#8c8c8c' }}>
-              Theo Thông tư 39/2016/TT-BYT &amp; QCVN Quốc gia
+              Theo Thông tư 39/2016/TT-BYT và QCVN Quốc gia
             </div>
           </Card>
         </Col>
       </Row>
 
-      {/* ─── Thanh Lọc & Tìm Kiếm ─── */}
+      {/* ─── Thanh Lọc và Tìm Kiếm ─── */}
       <Card bordered={false} style={{ marginBottom: '16px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
         <Row gutter={[16, 12]} align="middle">
           <Col xs={24} sm={10} md={10}>
@@ -1227,6 +1285,7 @@ export default function CanhBaoSuCo() {
                     rowKey="id"
                     loading={loading}
                     pagination={{ pageSize: 6 }}
+                    scroll={{ x: 'max-content' }}
                     locale={{ emptyText: 'Hiện không có thiết bị nào đang báo hỏng chưa xử lý.' }}
                   />
                 </div>
@@ -1255,6 +1314,7 @@ export default function CanhBaoSuCo() {
                     rowKey="id"
                     loading={loading}
                     pagination={{ pageSize: 6 }}
+                    scroll={{ x: 'max-content' }}
                     locale={{ emptyText: 'Tất cả các lịch bảo trì định kỳ đều đúng tiến độ.' }}
                   />
                 </div>
@@ -1283,6 +1343,7 @@ export default function CanhBaoSuCo() {
                     rowKey="id"
                     loading={loading}
                     pagination={{ pageSize: 6 }}
+                    scroll={{ x: 'max-content' }}
                     locale={{ emptyText: 'Không có hợp đồng bảo hành nào sắp hết hạn hoặc quá hạn.' }}
                   />
                 </div>
@@ -1292,14 +1353,14 @@ export default function CanhBaoSuCo() {
               key: '4',
               label: (
                 <span>
-                  <SafetyCertificateOutlined style={{ color: '#1677ff' }} /> Hạn Kiểm Định & Hiệu Chuẩn{' '}
+                  <SafetyCertificateOutlined style={{ color: '#1677ff' }} /> Hạn Kiểm Định và Hiệu Chuẩn{' '}
                   <Badge count={danhSachHienThiKiemDinh.length} overflowCount={99} style={{ backgroundColor: '#1677ff' }} />
                 </span>
               ),
               children: (
                 <div>
                   <Alert
-                    message="Theo Thông tư 39/2016/TT-BYT &amp; Nghị định 98/2021/NĐ-CP:"
+                    message="Theo Thông tư 39/2016/TT-BYT và Nghị định 98/2021/NĐ-CP:"
                     description="Các trang thiết bị y tế loại B, C, D (máy X-quang, máy thở, máy sốc tim, dao mổ điện, monitor) bắt buộc phải kiểm định và hiệu chuẩn định kỳ. Thiết bị hết hạn kiểm định sẽ kích hoạt cơ chế khóa an toàn và không được phép sử dụng trên bệnh nhân."
                     type="error"
                     showIcon
@@ -1311,6 +1372,7 @@ export default function CanhBaoSuCo() {
                     rowKey="id"
                     loading={loading}
                     pagination={{ pageSize: 6 }}
+                    scroll={{ x: 'max-content' }}
                     locale={{ emptyText: 'Tất cả các chứng nhận kiểm định và hiệu chuẩn đều còn hạn.' }}
                   />
                 </div>
@@ -1346,7 +1408,7 @@ export default function CanhBaoSuCo() {
               navigate('/bao-hong');
             }}
           >
-            Mở Sổ Báo Hỏng &amp; Sửa Chữa
+            Mở Sổ Báo Hỏng và Sửa Chữa
           </Button>,
         ]}
       >
@@ -1383,7 +1445,7 @@ export default function CanhBaoSuCo() {
             <Descriptions.Item label="Chi phí dự toán">
               <Text strong style={{ color: '#0958d9' }}>{formatVND(selectedBaoHong.chiPhi)}</Text>
             </Descriptions.Item>
-            <Descriptions.Item label="Người & Ngày báo">
+            <Descriptions.Item label="Người và Ngày báo">
               {selectedBaoHong.nguoiBao} ({dayjs(selectedBaoHong.ngayBao).format('DD/MM/YYYY HH:mm')})
             </Descriptions.Item>
           </Descriptions>
@@ -1396,7 +1458,7 @@ export default function CanhBaoSuCo() {
       <Modal
         title={
           <span style={{ color: '#fa8c16', fontSize: '16px' }}>
-            <FileProtectOutlined /> Chi Tiết Hợp Đồng Bảo Hành &amp; Dịch Vụ
+            <FileProtectOutlined /> Chi Tiết Hợp Đồng Bảo Hành và Dịch Vụ
           </span>
         }
         open={isDetailHopDongOpen}
@@ -1491,7 +1553,7 @@ export default function CanhBaoSuCo() {
       <Modal
         title={
           <span style={{ color: '#cf1322', fontSize: '16px' }}>
-            <PlusOutlined /> Lập Phiếu Báo Hỏng &amp; Yêu Cầu Sửa Chữa Sự Cố
+            <PlusOutlined /> Lập Phiếu Báo Hỏng và Yêu Cầu Sửa Chữa Sự Cố
           </span>
         }
         open={isCreateBaoHongOpen}
@@ -1571,7 +1633,7 @@ export default function CanhBaoSuCo() {
 
           <Form.Item
             name="moTaLoi"
-            label="Mô tả hiện tượng hỏng hóc & Triệu chứng kỹ thuật"
+            label="Mô tả hiện tượng hỏng hóc và Triệu chứng kỹ thuật"
             rules={[{ required: true, message: 'Vui lòng mô tả sự cố hư hỏng' }]}
           >
             <TextArea

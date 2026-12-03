@@ -86,7 +86,7 @@ export default function PermissionMatrixModal({ open, onCancel }) {
       render: (_, r) => {
         const allowed = r.roles.includes('KeToanTaiSan');
         return allowed ? (
-          <Tooltip title="Được phép thực hiện chuyên môn tài chính & tài sản">
+          <Tooltip title="Được phép thực hiện chuyên môn tài chính và tài sản">
             <CheckCircleFilled style={{ color: '#16a34a', fontSize: '18px' }} />
           </Tooltip>
         ) : (
@@ -113,7 +113,7 @@ export default function PermissionMatrixModal({ open, onCancel }) {
             <CheckCircleFilled style={{ color: '#16a34a', fontSize: '18px' }} />
           </Tooltip>
         ) : (
-          <Tooltip title="Không được phép (Chỉ theo dõi & Báo hỏng)">
+          <Tooltip title="Không được phép (Chỉ theo dõi và Báo hỏng)">
             <CloseCircleFilled style={{ color: '#ef4444', fontSize: '18px' }} />
           </Tooltip>
         );
@@ -183,7 +183,7 @@ export default function PermissionMatrixModal({ open, onCancel }) {
           pagination={false}
           size="small"
           bordered
-          scroll={{ y: 380 }}
+          scroll={{ x: 780, y: 380 }}
         />
       </div>
     </Modal>

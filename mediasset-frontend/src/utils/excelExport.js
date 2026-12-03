@@ -144,7 +144,7 @@ export const exportStyledExcel = ({
   rows[1] = { hpt: 18 }; // Tên hệ thống
   rows[2] = { hpt: 10 }; // Cách dòng
   rows[3] = { hpt: 30 }; // Tên báo cáo chính (chữ to, nổi bật)
-  rows[4] = { hpt: 20 }; // Thời gian & cán bộ lập
+  rows[4] = { hpt: 20 }; // Thời gian và cán bộ lập
   rows[5] = { hpt: 12 }; // Cách dòng trước bảng
   rows[headerRowIndex] = { hpt: 28 }; // Tiêu đề bảng
 

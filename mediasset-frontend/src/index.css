@@ -1,5 +1,4 @@
-/* Xóa bỏ toàn bộ cấu hình căn giữa (margin: 0 auto, max-width: 1126px, text-align: center) mặc định của Vite */
-/* Thiết lập layout Full-width (100% chiều rộng và 100vh chiều cao) giúp Sidebar ép sát lề trái và nội dung trải đều toàn màn hình */
+/* Thiết lập layout toàn màn hình giúp thanh điều hướng bên trái ép sát lề và nội dung trải đều */
 
 html,
 body,
@@ -16,12 +15,102 @@ body,
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background-color: #f4f6f9;
+  color: #1e293b;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+/* Chống tràn ngang khi kết hợp Sidebar cố định với các bảng dữ liệu hoặc biểu đồ rộng */
+.ant-layout,
+.ant-layout-content {
+  min-width: 0 !important;
+}
+
+/* Chuẩn hóa lớp phủ nổi cho hộp thoại, lịch chọn ngày và menu xổ xuống không bị cắt hoặc che khuất */
+.ant-modal-root .ant-modal-mask,
+.ant-modal-root .ant-modal-wrap {
+  z-index: 1050;
+}
+
+.ant-modal {
+  max-width: calc(100vw - 24px) !important;
+  margin: 16px auto !important;
+}
+
+.ant-modal-body {
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.ant-picker-dropdown,
+.ant-select-dropdown,
+.ant-dropdown {
+  z-index: 1120 !important;
+  max-width: calc(100vw - 16px) !important;
+}
+
+.ant-popover,
+.ant-popconfirm {
+  z-index: 1130 !important;
+}
+
+.ant-tooltip {
+  z-index: 1140 !important;
+}
+
+/* Đảm bảo cột cố định bên phải trong bảng dữ liệu có nền đặc, không bị chữ cuộn đè qua */
+.ant-table-cell-fix-right,
+.ant-table-cell-fix-left {
+  background: #ffffff !important;
+}
+
+.ant-table-thead > tr > th.ant-table-cell-fix-right,
+.ant-table-thead > tr > th.ant-table-cell-fix-left {
+  background: #fafafa !important;
+}
+
+.ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell-fix-right,
+.ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell-fix-left {
+  background: #f5f9ff !important;
+}
+
+.ant-table-wrapper {
+  max-width: 100%;
+}
+
+/* Tinh chỉnh thanh cuộn bảng và modal gọn gàng */
+.ant-table-body::-webkit-scrollbar,
+.ant-table-content::-webkit-scrollbar,
+.ant-modal-body::-webkit-scrollbar {
+  height: 8px;
+  width: 6px;
+}
+
+.ant-table-body::-webkit-scrollbar-thumb,
+.ant-table-content::-webkit-scrollbar-thumb,
+.ant-modal-body::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.ant-table-body::-webkit-scrollbar-track,
+.ant-table-content::-webkit-scrollbar-track,
+.ant-modal-body::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 999px;
+}
+
+/* Đảm bảo khu vực xem trước in A4 cuộn ngang mượt trên màn hình nhỏ thay vì tràn Modal */
+.print-preview-scroll {
+  width: 100%;
+  overflow-x: auto;
 }
 
 /* Tối ưu hóa khi in ấn toàn hệ thống */
@@ -29,7 +118,7 @@ body {
   @page {
     margin: 8mm 10mm;
   }
-  
+
   /* Ẩn các thành phần không liên quan khi in */
   .no-print,
   .luxury-sidebar,

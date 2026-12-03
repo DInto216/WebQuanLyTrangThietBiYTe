@@ -46,7 +46,7 @@ export const CATEGORIES = [
   },
   {
     key: 'BienBanBanGiao',
-    label: 'Biên bản bàn giao & nghiệm thu kỹ thuật',
+    label: 'Biên bản bàn giao và nghiệm thu kỹ thuật',
     shortTitle: 'Biên bản bàn giao',
     desc: 'Biên bản bàn giao thiết bị, nghiệm thu lắp đặt đưa vào sử dụng',
     icon: <AuditOutlined style={{ fontSize: '20px', color: '#16a34a' }} />,
@@ -58,7 +58,7 @@ export const CATEGORIES = [
   },
   {
     key: 'HuongDanSuDung',
-    label: 'Hướng dẫn sử dụng & Quy trình vận hành',
+    label: 'Hướng dẫn sử dụng và Quy trình vận hành',
     shortTitle: 'Hướng dẫn sử dụng',
     desc: 'User manual tiếng Việt, tài liệu hướng dẫn an toàn người bệnh',
     icon: <BookOutlined style={{ fontSize: '20px', color: '#d97706' }} />,
@@ -187,8 +187,8 @@ export const HoSoDinhKemManager = ({
 
     let title = '';
     if (catKey === 'HoaDon') title = `Hóa đơn GTGT mua sắm ${deviceName} (${hang})`;
-    else if (catKey === 'BienBanBanGiao') title = `Biên bản bàn giao & nghiệm thu kỹ thuật ${deviceName}`;
-    else if (catKey === 'HuongDanSuDung') title = `Tài liệu HDSD & Quy trình vận hành an toàn ${deviceName}`;
+    else if (catKey === 'BienBanBanGiao') title = `Biên bản bàn giao và nghiệm thu kỹ thuật ${deviceName}`;
+    else if (catKey === 'HuongDanSuDung') title = `Tài liệu HDSD và Quy trình vận hành an toàn ${deviceName}`;
     else if (catKey === 'HoSoBaoHanh') title = `Hồ sơ bảo hành chính hãng 24 tháng (${hang})`;
 
     const sampleDoc = {
@@ -231,7 +231,7 @@ export const HoSoDinhKemManager = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <div>
             <Text strong style={{ fontSize: '13px', color: '#1e293b' }}>
-              Quy chuẩn nhập tài sản: Đính kèm đủ 4 nhóm hồ sơ pháp lý & kỹ thuật
+              Quy chuẩn nhập tài sản: Đính kèm đủ 4 nhóm hồ sơ pháp lý và kỹ thuật
             </Text>
             <div style={{ fontSize: '12px', color: '#64748b' }}>
               Hóa đơn mua sắm, Biên bản bàn giao, Hướng dẫn sử dụng (User Manual) và Hồ sơ bảo hành
@@ -265,7 +265,7 @@ export const HoSoDinhKemManager = ({
                   borderRadius: '8px',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
                 }}
-                bodyStyle={{ padding: '12px' }}
+                styles={{ body: { padding: '12px' } }}
               >
                 {/* Header khối danh mục hồ sơ */}
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '8px' }}>

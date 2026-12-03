@@ -231,7 +231,7 @@ const TraCuuQR = () => {
   };
 
   return (
-    <div style={{ padding: '4px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* CSS dành riêng cho chế độ In Ấn (Print Media) */}
       <style>{`
         @media print {
@@ -253,7 +253,7 @@ const TraCuuQR = () => {
       `}</style>
 
       {/* Header trang */}
-      <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+      <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <Title level={3} style={{ margin: 0, color: '#0f4c81', display: 'flex', alignItems: 'center', gap: '10px' }}>
             <QrcodeOutlined /> Định Danh và Tra Cứu Mã QR Thiết Bị Y Tế
@@ -456,7 +456,7 @@ const TraCuuQR = () => {
 
                 {/* Thông tin chi tiết rõ ràng từng mục */}
                 <Col xs={24} sm={16}>
-                  <Descriptions column={2} bordered size="small">
+                  <Descriptions column={{ xs: 1, md: 2 }} bordered size="small">
                     <Descriptions.Item label="Tên thiết bị y tế" span={2}>
                       <Text strong style={{ fontSize: '15px', color: '#0f4c81' }}>
                         {selectedThietBi.tenThietBi}
@@ -540,7 +540,7 @@ const TraCuuQR = () => {
       </Row>
 
       {/* KHU VỰC IN TEM NHÃN (HIỂN THỊ TRÊN MÀN HÌNH VÀ KHI BẤM IN) */}
-      <div id="print-area" style={{ marginTop: '28px' }}>
+      <div id="print-area" style={{ marginTop: '8px' }}>
         <Divider orientation="left" className="no-print">
           <Text strong style={{ color: '#0f4c81' }}>
             <PrinterOutlined /> Mẫu Tem Nhãn Dán Thiết Bị Y Tế Chuẩn (Khổ Tiêu Chuẩn 80mm x 50mm)
@@ -550,7 +550,8 @@ const TraCuuQR = () => {
         {selectedThietBi && (
           <div
             style={{
-              width: '420px',
+              maxWidth: '420px',
+              width: '100%',
               border: '2px solid #0f4c81',
               borderRadius: '8px',
               padding: '14px',

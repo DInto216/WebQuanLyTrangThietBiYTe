@@ -433,13 +433,19 @@ export default function DanhGiaLai() {
       render: (v) => <Text strong style={{ color: '#0f4c81', fontFamily: 'monospace' }}>{v}</Text>,
     },
     {
-      title: 'Thiết bị & Khoa phòng',
+      title: 'Thiết bị và Khoa phòng',
       key: 'thietBi',
+      width: 245,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
+        <div style={{ minWidth: 0 }}>
           <Tag color="blue">{r.maDinhDanh}</Tag>
-          <div style={{ fontWeight: 600, marginTop: 2 }}>{r.tenThietBi}</div>
-          <Text type="secondary" style={{ fontSize: 12 }}>{r.tenKhoaPhong || 'Khoa Lâm sàng'}</Text>
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ marginTop: 2, display: 'block', maxWidth: 225 }}>{r.tenThietBi}</Text>
+          </Tooltip>
+          <Tooltip title={r.tenKhoaPhong || 'Khoa Lâm sàng'}>
+            <Text type="secondary" ellipsis style={{ fontSize: 12, display: 'block', maxWidth: 225 }}>{r.tenKhoaPhong || 'Khoa Lâm sàng'}</Text>
+          </Tooltip>
         </div>
       ),
     },
@@ -487,9 +493,10 @@ export default function DanhGiaLai() {
       ),
     },
     {
-      title: 'Kết luận & Thao tác',
+      title: 'Kết luận và Thao tác',
       key: 'action',
-      width: 170,
+      width: 175,
+      fixed: 'right',
       align: 'center',
       render: (_, r) => (
         <Space wrap>
@@ -530,13 +537,19 @@ export default function DanhGiaLai() {
       render: (v) => <Text strong style={{ color: '#0f4c81', fontFamily: 'monospace' }}>{v}</Text>,
     },
     {
-      title: 'Thiết bị & Khoa phòng',
+      title: 'Thiết bị và Khoa phòng',
       key: 'thietBi',
+      width: 245,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
+        <div style={{ minWidth: 0 }}>
           <Tag color="cyan">{r.maDinhDanh}</Tag>
-          <div style={{ fontWeight: 600, marginTop: 2 }}>{r.tenThietBi}</div>
-          <Text type="secondary" style={{ fontSize: 12 }}>{r.tenKhoaPhong || 'Khoa Quản lý'}</Text>
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ marginTop: 2, display: 'block', maxWidth: 225 }}>{r.tenThietBi}</Text>
+          </Tooltip>
+          <Tooltip title={r.tenKhoaPhong || 'Khoa Quản lý'}>
+            <Text type="secondary" ellipsis style={{ fontSize: 12, display: 'block', maxWidth: 225 }}>{r.tenKhoaPhong || 'Khoa Quản lý'}</Text>
+          </Tooltip>
         </div>
       ),
     },
@@ -589,7 +602,8 @@ export default function DanhGiaLai() {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 160,
+      width: 170,
+      fixed: 'right',
       align: 'center',
       render: (_, r) => (
         <Space wrap>
@@ -622,15 +636,15 @@ export default function DanhGiaLai() {
   ];
 
   return (
-    <div style={{ padding: '24px', background: '#f5f7fa', minHeight: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Header */}
-      <div style={{ marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <Title level={3} style={{ margin: 0, color: '#0f4c81', display: 'flex', alignItems: 'center', gap: 10 }}>
             <SlidersOutlined /> Đánh Giá Lại Trang Thiết Bị Y Tế
           </Title>
           <Text type="secondary">
-            Tách biệt rõ ràng 2 nghiệp vụ: <strong>Đánh giá tình trạng kỹ thuật</strong> &amp; <strong>Đánh giá lại giá trị tài sản</strong> (Không tự động thay đổi số năm khấu hao).
+            Tách biệt rõ ràng 2 nghiệp vụ: <strong>Đánh giá tình trạng kỹ thuật</strong> và <strong>Đánh giá lại giá trị tài sản</strong> (Không tự động thay đổi số năm khấu hao).
           </Text>
         </div>
         <Space wrap>
@@ -665,7 +679,7 @@ export default function DanhGiaLai() {
 
       {/* Banner lưu ý nghiệp vụ tách riêng biệt */}
       <Alert
-        message="QUY TẮC NGHIỆP VỤ ĐÁNH GIÁ LẠI THEO CHUẨN BỘ Y TẾ & BỘ TÀI CHÍNH"
+        message="QUY TẮC NGHIỆP VỤ ĐÁNH GIÁ LẠI THEO CHUẨN BỘ Y TẾ VÀ BỘ TÀI CHÍNH"
         description={
           <div>
             1. <strong>Đánh giá tình trạng kỹ thuật:</strong> Xác định tỷ lệ chất lượng còn lại (%), phân cấp Cấp 1 đến Cấp 4, đo kiểm an toàn điện - bức xạ và kết luận điều kiện tiếp tục vận hành trên bệnh nhân.<br />
@@ -674,11 +688,11 @@ export default function DanhGiaLai() {
         }
         type="info"
         showIcon
-        style={{ marginBottom: 20, borderRadius: 8 }}
+        style={{ borderRadius: 8 }}
       />
 
       {/* Thẻ Thống kê KPI */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+      <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} lg={6}>
           <Card bordered={false} style={{ borderRadius: 10, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #0f4c81' }}>
             <Statistic
@@ -693,7 +707,7 @@ export default function DanhGiaLai() {
         <Col xs={24} sm={12} lg={6}>
           <Card bordered={false} style={{ borderRadius: 10, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #52c41a' }}>
             <Statistic
-              title="Đạt an toàn (Cấp 1 & 2)"
+              title="Đạt an toàn (Cấp 1 và 2)"
               value={(thongKe.thietBiCap1 || 0) + (thongKe.thietBiCap2 || 0)}
               valueStyle={{ color: '#52c41a', fontWeight: 'bold' }}
               prefix={<CheckCircleOutlined />}
@@ -704,7 +718,7 @@ export default function DanhGiaLai() {
         <Col xs={24} sm={12} lg={6}>
           <Card bordered={false} style={{ borderRadius: 10, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #faad14' }}>
             <Statistic
-              title="Cần đại tu / Kém (Cấp 3 & 4)"
+              title="Cần đại tu / Kém (Cấp 3 và 4)"
               value={(thongKe.thietBiCap3 || 0) + (thongKe.thietBiCap4 || 0)}
               valueStyle={{ color: '#faad14', fontWeight: 'bold' }}
               prefix={<ExclamationCircleOutlined />}
@@ -729,7 +743,7 @@ export default function DanhGiaLai() {
       <Card
         bordered={false}
         style={{ borderRadius: 12, boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}
-        bodyStyle={{ padding: '16px 20px' }}
+        styles={{ body: { padding: '16px 20px' } }}
       >
         <Tabs
           activeKey={activeTab}
@@ -777,7 +791,7 @@ export default function DanhGiaLai() {
                     rowKey="id"
                     loading={loading}
                     pagination={{ pageSize: 8, showTotal: (t) => `Tổng ${t} phiếu kỹ thuật` }}
-                    scroll={{ x: 1050 }}
+                    scroll={{ x: 'max-content' }}
                   />
                 </div>
               ),
@@ -810,7 +824,7 @@ export default function DanhGiaLai() {
                     rowKey="id"
                     loading={loading}
                     pagination={{ pageSize: 8, showTotal: (t) => `Tổng ${t} phiếu tài chính` }}
-                    scroll={{ x: 1100 }}
+                    scroll={{ x: 'max-content' }}
                   />
                 </div>
               ),
@@ -1041,7 +1055,7 @@ export default function DanhGiaLai() {
             <Input placeholder="Ghi rõ thành phần hội đồng thẩm định..." />
           </Form.Item>
 
-          <Form.Item label="Ghi chú & Phương án hạch toán chênh lệch" name="ghiChu">
+          <Form.Item label="Ghi chú và Phương án hạch toán chênh lệch" name="ghiChu">
             <TextArea rows={2} placeholder="Hạch toán chênh lệch tăng/giảm vào Quỹ phát triển hoạt động sự nghiệp..." />
           </Form.Item>
 
@@ -1182,7 +1196,7 @@ export default function DanhGiaLai() {
                   </tr>
                   <tr>
                     <td style={{ border: '1px solid #333', padding: '6px 10px', background: '#fafafa', fontWeight: 'bold' }}>Tiêu chuẩn an toàn điện:</td>
-                    <td style={{ border: '1px solid #333', padding: '6px 10px' }}>{selectedRecord.datAnToanDien ? '✓ Đạt chuẩn cách điện & tiếp đất an toàn' : '⛔ Không đạt'}</td>
+                    <td style={{ border: '1px solid #333', padding: '6px 10px' }}>{selectedRecord.datAnToanDien ? '✓ Đạt chuẩn cách điện và tiếp đất an toàn' : '⛔ Không đạt'}</td>
                   </tr>
                   <tr>
                     <td style={{ border: '1px solid #333', padding: '6px 10px', background: '#fafafa', fontWeight: 'bold' }}>Độ chính xác đo lường:</td>
@@ -1216,14 +1230,14 @@ export default function DanhGiaLai() {
                     </td>
                   </tr>
                   <tr>
-                    <td style={{ border: '1px solid #333', padding: '6px 10px', background: '#fafafa', fontWeight: 'bold' }}>Lý do & Căn cứ pháp lý:</td>
+                    <td style={{ border: '1px solid #333', padding: '6px 10px', background: '#fafafa', fontWeight: 'bold' }}>Lý do và Căn cứ pháp lý:</td>
                     <td style={{ border: '1px solid #333', padding: '6px 10px' }}>{selectedRecord.lyDoDanhGia}</td>
                   </tr>
                 </tbody>
               </table>
             )}
 
-            {/* III. Thành phần hội đồng & Chữ ký */}
+            {/* III. Thành phần hội đồng và Chữ ký */}
             <div style={{ fontWeight: 'bold', fontSize: '13px', marginBottom: 6 }}>III. THÀNH PHẦN HỘI ĐỒNG ĐÁNH GIÁ:</div>
             <div style={{ fontSize: '12.5px', marginBottom: 20 }}>
               {selectedRecord.thanhPhanHoiDong || 'ThS. Trần Quang Minh (Trưởng phòng VTTBYT), CN. Phạm Thanh Thảo (Kế toán trưởng), Đại diện Khoa lâm sàng'}

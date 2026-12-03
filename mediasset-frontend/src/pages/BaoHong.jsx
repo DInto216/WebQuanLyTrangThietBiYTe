@@ -93,7 +93,7 @@ export default function BaoHong() {
       }
     } catch (err) {
       console.error('Lỗi khi tải phiếu báo hỏng:', err);
-      message.error('Không thể tải danh sách phiếu báo hỏng & sửa chữa.');
+      message.error('Không thể tải danh sách phiếu báo hỏng và sửa chữa.');
     } finally {
       setLoading(false);
     }
@@ -140,7 +140,7 @@ export default function BaoHong() {
     message.success('Đã nạp thông tin phiếu báo hỏng mẫu!');
   };
 
-  // ─── Tạo phiếu báo hỏng & yêu cầu sửa chữa ───
+  // ─── Tạo phiếu báo hỏng và yêu cầu sửa chữa ───
   const handleCreate = async (values) => {
     try {
       const payload = {
@@ -257,7 +257,7 @@ export default function BaoHong() {
 
     exportStyledExcel({
       fileName: 'SoTheoDoi_BaoHong_SuaChua_TTBYT_2026',
-      sheetName: 'Sửa Chữa & Báo Hỏng',
+      sheetName: 'Sửa Chữa và Báo Hỏng',
       title: 'SỔ THEO DÕI BÁO HỎNG VÀ SỬA CHỮA TRANG THIẾT BỊ Y TẾ',
       subTitle: 'BỘ Y TẾ - BỆNH VIỆN ĐA KHOA MEDIASSET • PHÒNG VẬT TƯ VÀ TRANG THIẾT BỊ Y TẾ',
       author: user?.hoTen || 'Kiều Đức Anh',
@@ -307,7 +307,7 @@ export default function BaoHong() {
   const openNghiemThu = (record) => {
     setSelectedPhieu(record);
     nghiemThuForm.setFieldsValue({
-      donViSuaChua: record.donViSuaChua || 'Phòng Kỹ thuật & Vật tư - Bệnh viện MediAsset (Nội bộ)',
+      donViSuaChua: record.donViSuaChua || 'Phòng Kỹ thuật và Vật tư - Bệnh viện MediAsset (Nội bộ)',
       nguoiXuLy: user?.hoTen || 'Kiều Đức Anh (Kỹ sư TTBYT)',
       nguoiNghiemThu: 'ThS.BS. Trưởng khoa lâm sàng',
       linhKienThayThe: record.linhKienThayThe || 'Đã thay mới linh kiện tiêu chuẩn theo khuyến cáo nhà sản xuất',
@@ -353,7 +353,7 @@ export default function BaoHong() {
     {
       title: 'STT',
       key: 'stt',
-      width: 50,
+      width: 55,
       align: 'center',
       render: (_, __, i) => i + 1,
     },
@@ -361,7 +361,7 @@ export default function BaoHong() {
       title: 'Số phiếu',
       dataIndex: 'soPhieu',
       key: 'soPhieu',
-      width: 130,
+      width: 135,
       render: (v, r, idx) => (
         <Tag color="cyan" style={{ fontFamily: 'monospace', fontWeight: 'bold' }}>
           {v || `PBH-2026-${String(idx + 1).padStart(3, '0')}`}
@@ -371,17 +371,24 @@ export default function BaoHong() {
     {
       title: 'Thiết bị y tế gặp sự cố',
       key: 'thietBi',
-      minWidth: 240,
+      width: 265,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <Space>
-            <Tag color="blue" style={{ fontWeight: 600 }}>{r.maDinhDanh}</Tag>
-            {r.model && <Tag color="default">Model: {r.model}</Tag>}
+        <div style={{ minWidth: 0 }}>
+          <Space size={4} wrap>
+            <Tag color="blue" style={{ fontWeight: 600, margin: 0 }}>{r.maDinhDanh}</Tag>
+            {r.model && <Tag color="default" style={{ margin: 0 }}>Model: {r.model}</Tag>}
           </Space>
-          <div style={{ fontWeight: 600, color: '#0f4c81', marginTop: 3 }}>{r.tenThietBi}</div>
-          <div style={{ fontSize: '11px', color: '#64748b' }}>
-            Khoa: <strong>{r.tenKhoaPhong}</strong> {r.soSerial ? `• SN: ${r.soSerial}` : ''}
-          </div>
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ color: '#0f4c81', marginTop: 4, display: 'block', maxWidth: 245 }}>
+              {r.tenThietBi}
+            </Text>
+          </Tooltip>
+          <Tooltip title={`Khoa: ${r.tenKhoaPhong}${r.soSerial ? ` • SN: ${r.soSerial}` : ''}`}>
+            <Text ellipsis style={{ fontSize: '11px', color: '#64748b', display: 'block', maxWidth: 245 }}>
+              Khoa: <strong>{r.tenKhoaPhong}</strong> {r.soSerial ? `• SN: ${r.soSerial}` : ''}
+            </Text>
+          </Tooltip>
         </div>
       ),
     },
@@ -407,12 +414,15 @@ export default function BaoHong() {
       title: 'Đơn vị sửa chữa',
       dataIndex: 'donViSuaChua',
       key: 'donViSuaChua',
-      width: 200,
+      width: 210,
+      ellipsis: { showTitle: false },
       render: (v) => (
-        <Space>
-          <BuildOutlined style={{ color: '#0f4c81' }} />
-          <Text style={{ fontSize: '12px' }}>{v || 'Phòng VT-TTBYT (Nội bộ)'}</Text>
-        </Space>
+        <Tooltip title={v || 'Phòng VT-TTBYT (Nội bộ)'}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, maxWidth: 190 }}>
+            <BuildOutlined style={{ color: '#0f4c81', flexShrink: 0 }} />
+            <Text ellipsis style={{ fontSize: '12px' }}>{v || 'Phòng VT-TTBYT (Nội bộ)'}</Text>
+          </div>
+        </Tooltip>
       ),
     },
     {
@@ -440,7 +450,7 @@ export default function BaoHong() {
       ),
     },
     {
-      title: 'Trạng thái & Nghiệm thu',
+      title: 'Trạng thái và Nghiệm thu',
       key: 'trangThaiXuLy',
       width: 175,
       render: (_, r) => {
@@ -461,9 +471,10 @@ export default function BaoHong() {
       },
     },
     {
-      title: 'Biên bản & Thao tác',
+      title: 'Biên bản và Thao tác',
       key: 'action',
-      width: 200,
+      width: 225,
+      fixed: 'right',
       align: 'center',
       render: (_, record) => (
         <Space size={4} wrap>
@@ -514,14 +525,13 @@ export default function BaoHong() {
   ];
 
   return (
-    <div style={{ padding: '4px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* ─── Header Tiêu Đề Nghiệp Vụ ─── */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '20px',
           flexWrap: 'wrap',
           gap: '12px',
         }}
@@ -558,20 +568,20 @@ export default function BaoHong() {
                 mucDoUuTien: 2,
                 thoiGianNgungHoatDong: 12,
                 nguoiBao: user?.hoTen || 'Kiều Đức Anh',
-                donViSuaChua: 'Phòng Kỹ thuật & Vật tư - Bệnh viện MediAsset (Nội bộ)',
+                donViSuaChua: 'Phòng Kỹ thuật và Vật tư - Bệnh viện MediAsset (Nội bộ)',
               });
               setIsModalOpen(true);
             }}
           >
-            + Lập Phiếu Báo Hỏng & Sửa Chữa
+            + Lập Phiếu Báo Hỏng và Sửa Chữa
           </Button>
         </Space>
       </div>
 
       {/* ─── Thẻ Chỉ Số Tổng Hợp (KPIs) ─── */}
-      <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
-        <Col xs={24} sm={12} md={6} lg={4.8}>
-          <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #cf1322' }}>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} sm={12} md={8} xl={{ flex: '1 1 0%' }}>
+          <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #cf1322', height: '100%' }}>
             <Statistic
               title={<Text strong style={{ color: '#cf1322' }}>Sự cố khẩn cấp</Text>}
               value={soLuongKhanCap}
@@ -582,8 +592,8 @@ export default function BaoHong() {
           </Card>
         </Col>
 
-        <Col xs={24} sm={12} md={6} lg={4.8}>
-          <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #faad14' }}>
+        <Col xs={24} sm={12} md={8} xl={{ flex: '1 1 0%' }}>
+          <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #faad14', height: '100%' }}>
             <Statistic
               title={<Text strong style={{ color: '#d48806' }}>Đang chờ sửa chữa</Text>}
               value={soLuongChoXuLy}
@@ -594,8 +604,8 @@ export default function BaoHong() {
           </Card>
         </Col>
 
-        <Col xs={24} sm={12} md={6} lg={4.8}>
-          <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #16a34a' }}>
+        <Col xs={24} sm={12} md={8} xl={{ flex: '1 1 0%' }}>
+          <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #16a34a', height: '100%' }}>
             <Statistic
               title={<Text strong style={{ color: '#16a34a' }}>Đã nghiệm thu xong</Text>}
               value={soLuongDaXuLy}
@@ -606,8 +616,8 @@ export default function BaoHong() {
           </Card>
         </Col>
 
-        <Col xs={24} sm={12} md={6} lg={4.8}>
-          <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #0f4c81' }}>
+        <Col xs={24} sm={12} md={12} xl={{ flex: '1 1 0%' }}>
+          <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #0f4c81', height: '100%' }}>
             <Statistic
               title={<Text strong style={{ color: '#0f4c81' }}>Tổng chi phí sửa chữa</Text>}
               value={(tongChiPhi / 1000000).toFixed(1)}
@@ -618,8 +628,8 @@ export default function BaoHong() {
           </Card>
         </Col>
 
-        <Col xs={24} sm={12} md={6} lg={4.8}>
-          <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #722ed1' }}>
+        <Col xs={24} sm={24} md={12} xl={{ flex: '1 1 0%' }}>
+          <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #722ed1', height: '100%' }}>
             <Statistic
               title={<Text strong style={{ color: '#722ed1' }}>Thời gian dừng máy</Text>}
               value={tongGioNgung}
@@ -684,18 +694,18 @@ export default function BaoHong() {
           loading={loading}
           pagination={{ pageSize: 8, showTotal: (t) => `Tổng số ${t} phiếu sửa chữa` }}
           locale={{ emptyText: 'Chưa có phiếu báo hỏng hoặc sửa chữa nào.' }}
-          scroll={{ x: 1200 }}
+          scroll={{ x: 'max-content' }}
         />
       </Card>
 
-      {/* ─── MODAL 1: LẬP PHIẾU BÁO HỎNG & SỬA CHỮA MỚI ─── */}
+      {/* ─── MODAL 1: LẬP PHIẾU BÁO HỎNG và SỬA CHỮA MỚI ─── */}
       <Modal
         title={
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginRight: 24 }}>
             <Space>
               <AlertOutlined style={{ color: '#cf1322' }} />
               <span style={{ fontWeight: 600, color: '#cf1322' }}>
-                Lập Phiếu Báo Hỏng & Yêu Cầu Sửa Chữa Thiết Bị Y Tế
+                Lập Phiếu Báo Hỏng và Yêu Cầu Sửa Chữa Thiết Bị Y Tế
               </span>
             </Space>
             <Button size="small" type="dashed" onClick={handleLoadSample}>
@@ -765,7 +775,7 @@ export default function BaoHong() {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="nguoiBao"
-                label="Họ tên người phát hiện & báo hỏng"
+                label="Họ tên người phát hiện và báo hỏng"
                 rules={[{ required: true, message: 'Vui lòng nhập họ tên người báo' }]}
               >
                 <Input placeholder="Vd: ĐD. Nguyễn Thị Thu Hà" />
@@ -831,7 +841,7 @@ export default function BaoHong() {
             <Space>
               <Button onClick={() => setIsModalOpen(false)}>Hủy bỏ</Button>
               <Button type="primary" danger htmlType="submit">
-                Xác Nhận Lập Phiếu & Khóa Máy Sửa Chữa
+                Xác Nhận Lập Phiếu và Khóa Máy Sửa Chữa
               </Button>
             </Space>
           </div>
@@ -844,7 +854,7 @@ export default function BaoHong() {
           <Space>
             <SafetyCertificateOutlined style={{ color: '#16a34a', fontSize: '18px' }} />
             <span style={{ fontWeight: 600, color: '#16a34a' }}>
-              Nghiệm Thu Sửa Chữa & Bàn Giao Thiết Bị Vào Vận Hành
+              Nghiệm Thu Sửa Chữa và Bàn Giao Thiết Bị Vào Vận Hành
             </span>
           </Space>
         }
@@ -886,7 +896,7 @@ export default function BaoHong() {
                     label="Đơn vị thực hiện sửa chữa thực tế"
                     rules={[{ required: true, message: 'Nhập đơn vị sửa chữa' }]}
                   >
-                    <Input placeholder="Vd: Phòng Kỹ thuật & Vật tư hoặc Tên Hãng" />
+                    <Input placeholder="Vd: Phòng Kỹ thuật và Vật tư hoặc Tên Hãng" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={12}>
@@ -948,7 +958,7 @@ export default function BaoHong() {
 
               <Form.Item
                 name="danhGiaNghiemThu"
-                label="Đánh giá an toàn & Kết luận đưa vào vận hành"
+                label="Đánh giá an toàn và Kết luận đưa vào vận hành"
                 rules={[{ required: true, message: 'Nhập đánh giá an toàn nghiệm thu' }]}
               >
                 <TextArea
@@ -974,7 +984,7 @@ export default function BaoHong() {
                     icon={<CheckCircleOutlined />}
                     style={{ background: '#16a34a', borderColor: '#16a34a' }}
                   >
-                    Xác Nhận Nghiệm Thu & Đưa Vào Sử Dụng
+                    Xác Nhận Nghiệm Thu và Đưa Vào Sử Dụng
                   </Button>
                 </Space>
               </div>
@@ -983,7 +993,7 @@ export default function BaoHong() {
         )}
       </Modal>
 
-      {/* ─── MODAL 3: XEM VÀ IN BIÊN BẢN SỬA CHỮA - NGHIỆM THU (KHỔ A4) & XUẤT PDF ─── */}
+      {/* ─── MODAL 3: XEM VÀ IN BIÊN BẢN SỬA CHỮA - NGHIỆM THU (KHỔ A4) và XUẤT PDF ─── */}
       <Modal
         open={isPrintModalOpen}
         onCancel={() => {
@@ -1018,7 +1028,7 @@ export default function BaoHong() {
       >
         {selectedPhieu && (
           <div id="print-bien-ban-sua-chua-area" style={{ padding: '10px 16px', color: '#1e293b', background: '#fff' }}>
-            {/* Header Quốc hiệu & Đơn vị */}
+            {/* Header Quốc hiệu và Đơn vị */}
             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #0f4c81', paddingBottom: 10, marginBottom: 16 }}>
               <div>
                 <div style={{ fontSize: '11pt', fontWeight: 'bold', color: '#0f4c81' }}>
@@ -1103,7 +1113,7 @@ export default function BaoHong() {
               </Descriptions>
             </div>
 
-            {/* III. NỘI DUNG SỬA CHỮA & LINH KIỆN THAY THẾ */}
+            {/* III. NỘI DUNG SỬA CHỮA và LINH KIỆN THAY THẾ */}
             <div style={{ marginBottom: 14 }}>
               <div style={{ fontSize: '10.5pt', fontWeight: 'bold', color: '#0f4c81', borderBottom: '1px solid #cbd5e1', paddingBottom: 4, marginBottom: 8 }}>
                 III. NỘI DUNG SỬA CHỮA VÀ LINH KIỆN PHỤ TÙNG THAY THẾ
@@ -1113,7 +1123,7 @@ export default function BaoHong() {
                   <Text type="danger">{selectedPhieu.moTaLoi}</Text>
                 </Descriptions.Item>
                 <Descriptions.Item label="Đơn vị thực hiện sửa chữa">
-                  <strong>{selectedPhieu.donViSuaChua || 'Phòng Kỹ thuật & Vật tư (Nội bộ)'}</strong>
+                  <strong>{selectedPhieu.donViSuaChua || 'Phòng Kỹ thuật và Vật tư (Nội bộ)'}</strong>
                 </Descriptions.Item>
                 <Descriptions.Item label="Linh kiện / Phụ tùng thay thế">
                   <Text strong style={{ color: '#0f4c81' }}>
@@ -1131,7 +1141,7 @@ export default function BaoHong() {
               </Descriptions>
             </div>
 
-            {/* IV. KẾT LUẬN & ĐÁNH GIÁ NGHIỆM THU */}
+            {/* IV. KẾT LUẬN và ĐÁNH GIÁ NGHIỆM THU */}
             <div style={{ marginBottom: 24, background: '#f8fafc', padding: '10px 14px', borderRadius: 6, border: '1px solid #cbd5e1' }}>
               <div style={{ fontWeight: 'bold', marginBottom: 4 }}>IV. ĐÁNH GIÁ AN TOÀN VÀ KẾT LUẬN NGHIỆM THU:</div>
               <div style={{ fontSize: '9.5pt', lineHeight: 1.6 }}>
@@ -1170,12 +1180,12 @@ export default function BaoHong() {
         )}
       </Modal>
 
-      {/* ─── MODAL 4: XEM CHI TIẾT PHIẾU BÁO HỎNG & SỬA CHỮA ─── */}
+      {/* ─── MODAL 4: XEM CHI TIẾT PHIẾU BÁO HỎNG và SỬA CHỮA ─── */}
       <Modal
         title={
           <Space>
             <FileSearchOutlined style={{ color: '#0f4c81' }} />
-            <span style={{ fontWeight: 600 }}>Chi Tiết Hồ Sơ Báo Hỏng & Sửa Chữa</span>
+            <span style={{ fontWeight: 600 }}>Chi Tiết Hồ Sơ Báo Hỏng và Sửa Chữa</span>
           </Space>
         }
         open={isDetailModalOpen}
@@ -1238,7 +1248,7 @@ export default function BaoHong() {
             </Descriptions.Item>
             <Descriptions.Item label="Trạng thái xử lý">
               {selectedPhieu.daXuLy ? (
-                <Tag color="success" icon={<CheckCircleOutlined />}>Đã sửa xong & Nghiệm thu</Tag>
+                <Tag color="success" icon={<CheckCircleOutlined />}>Đã sửa xong và Nghiệm thu</Tag>
               ) : (
                 <Tag color="warning" icon={<ExclamationCircleOutlined />}>Đang sửa chữa</Tag>
               )}

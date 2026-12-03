@@ -192,7 +192,7 @@ const QuanLyThietBi = () => {
     fetchDevices(1, pagination.pageSize);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Xử lý tìm kiếm & lọc
+  // Xử lý tìm kiếm và lọc
   const handleFilterSubmit = () => {
     fetchDevices(1, pagination.pageSize);
   };
@@ -450,7 +450,7 @@ const QuanLyThietBi = () => {
                 <div>Cán bộ báo hỏng: <strong>{p.nguoiBao}</strong>. Triệu chứng: <em>"{p.moTaLoi}"</em></div>
                 {p.daXuLy && (
                   <div style={{ marginTop: '4px', color: '#166534', background: '#dcfce7', padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
-                    ✓ Nghiệm thu bởi: <strong>{p.NguoiXuLy || p.nguoiXuLy || 'Kỹ sư TTBYT'}</strong> ({p.ngayXuLy ? dayjs(p.ngayXuLy).format('DD/MM/YYYY') : 'Đã duyệt'}): {p.ketQuaXuLy || 'Hoàn tất sửa chữa & đưa lại hoạt động bình thường.'}
+                    ✓ Nghiệm thu bởi: <strong>{p.NguoiXuLy || p.nguoiXuLy || 'Kỹ sư TTBYT'}</strong> ({p.ngayXuLy ? dayjs(p.ngayXuLy).format('DD/MM/YYYY') : 'Đã duyệt'}): {p.ketQuaXuLy || 'Hoàn tất sửa chữa và đưa lại hoạt động bình thường.'}
                   </div>
                 )}
               </div>
@@ -617,7 +617,7 @@ const QuanLyThietBi = () => {
       title: 'Mã định danh',
       dataIndex: 'maDinhDanh',
       key: 'maDinhDanh',
-      width: 170,
+      width: 175,
       render: (text) => (
         <Space size="small">
           <Text strong style={{ color: '#0f4c81', fontFamily: 'monospace' }}>
@@ -638,18 +638,26 @@ const QuanLyThietBi = () => {
       title: 'Tên thiết bị và Thông số',
       dataIndex: 'tenThietBi',
       key: 'tenThietBi',
+      width: 280,
+      ellipsis: { showTitle: false },
       render: (text, record) => (
-        <div>
-          <Text strong style={{ fontSize: '14px', color: '#1f1f1f' }}>
-            {text}
-          </Text>
-          <div style={{ marginTop: '2px' }}>
-            <Tag color="cyan" style={{ fontSize: '11px', marginInlineEnd: '6px' }}>
-              Model: {record.model}
-            </Tag>
-            <Text type="secondary" style={{ fontSize: '12px' }}>
-              Hãng: {record.hangSanXuat}
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={text}>
+            <Text strong ellipsis style={{ fontSize: '14px', color: '#1f1f1f', display: 'block', maxWidth: 260 }}>
+              {text}
             </Text>
+          </Tooltip>
+          <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <Tooltip title={`Model: ${record.model || '-'}`}>
+              <Tag color="cyan" style={{ fontSize: '11px', marginInlineEnd: 0, maxWidth: 135, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                Model: {record.model || '-'}
+              </Tag>
+            </Tooltip>
+            <Tooltip title={`Hãng: ${record.hangSanXuat || '-'}`}>
+              <Text type="secondary" ellipsis style={{ fontSize: '12px', maxWidth: 120 }}>
+                Hãng: {record.hangSanXuat || '-'}
+              </Text>
+            </Tooltip>
           </div>
         </div>
       ),
@@ -658,21 +666,31 @@ const QuanLyThietBi = () => {
       title: 'Số Serial',
       dataIndex: 'soSerial',
       key: 'soSerial',
-      width: 140,
+      width: 150,
+      ellipsis: { showTitle: false },
       render: (text) => (
-        <Text style={{ fontFamily: 'monospace', color: '#595959' }}>{text || '-'}</Text>
+        <Tooltip title={text || 'Chưa có số Serial'}>
+          <Text ellipsis style={{ fontFamily: 'monospace', color: '#595959', display: 'block', maxWidth: 130 }}>
+            {text || '-'}
+          </Text>
+        </Tooltip>
       ),
     },
     {
       title: 'Khoa / Phòng quản lý',
       dataIndex: 'tenKhoaPhong',
       key: 'tenKhoaPhong',
-      width: 190,
+      width: 195,
+      ellipsis: { showTitle: false },
       render: (text) => (
-        <Space size={6}>
-          <MedicineBoxOutlined style={{ color: '#0f4c81' }} />
-          <Text style={{ fontWeight: 500 }}>{text || '-'}</Text>
-        </Space>
+        <Tooltip title={text || '-'}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, maxWidth: 175 }}>
+            <MedicineBoxOutlined style={{ color: '#0f4c81', flexShrink: 0 }} />
+            <Text ellipsis style={{ fontWeight: 500 }}>
+              {text || '-'}
+            </Text>
+          </div>
+        </Tooltip>
       ),
     },
     {
@@ -683,17 +701,17 @@ const QuanLyThietBi = () => {
       render: (date) => (date ? dayjs(date).format('DD/MM/YYYY') : '-'),
     },
     {
-      title: 'Trạng thái & An toàn',
+      title: 'Trạng thái và An toàn',
       dataIndex: 'trangThai',
       key: 'trangThai',
-      width: 170,
+      width: 175,
       render: (trangThai, record) => {
         const info = TRANG_THAI_MAP[trangThai] || { label: record.trangThaiText || 'Khác', color: 'default' };
         return (
-          <Space direction="vertical" size={2}>
-            <Tag color={info.color}>{info.label}</Tag>
+          <Space direction="vertical" size={3}>
+            <Tag color={info.color} style={{ margin: 0 }}>{info.label}</Tag>
             {record.canKiemDinh && record.canHieuChuan ? (
-              <Tag color="blue" style={{ fontSize: '10px', margin: 0 }}>KĐ & HC bắt buộc</Tag>
+              <Tag color="blue" style={{ fontSize: '10px', margin: 0 }}>KĐ và HC bắt buộc</Tag>
             ) : record.canKiemDinh ? (
               <Tag color="cyan" style={{ fontSize: '10px', margin: 0 }}>Bắt buộc KĐ (TT05)</Tag>
             ) : record.canHieuChuan ? (
@@ -718,7 +736,7 @@ const QuanLyThietBi = () => {
       title: 'Phân loại rủi ro (NĐ 98)',
       dataIndex: 'mucDoRuiRo',
       key: 'mucDoRuiRo',
-      width: 155,
+      width: 165,
       render: (mucDoRuiRo, record) => {
         const info = MUC_DO_RUI_RO_MAP[mucDoRuiRo] || { shortLabel: record.mucDoRuiRoText || 'Loại B', color: 'blue', desc: 'Quy chuẩn NĐ 98/2021' };
         return (
@@ -734,7 +752,8 @@ const QuanLyThietBi = () => {
       title: 'Thao tác',
       key: 'action',
       align: 'center',
-      width: canDelete ? 180 : canCreateOrEdit ? 145 : 100,
+      fixed: 'right',
+      width: canDelete ? 165 : canCreateOrEdit ? 135 : 95,
       render: (_, record) => (
         <Space size="small">
           <Tooltip title="Xem chi tiết hồ sơ kỹ thuật">
@@ -993,11 +1012,11 @@ const QuanLyThietBi = () => {
         bordered={false}
         style={{
           boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-          borderRadius: '8px',
+          borderRadius: '10px',
         }}
       >
-        <Row gutter={[16, 16]} align="middle">
-          <Col xs={24} md={10} lg={9}>
+        <Row gutter={[12, 12]} align="middle">
+          <Col xs={24} sm={24} md={12} lg={7}>
             <Input
               placeholder="Tìm theo Mã định danh, Tên thiết bị, Model, Serial, Hãng..."
               prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
@@ -1008,18 +1027,7 @@ const QuanLyThietBi = () => {
             />
           </Col>
 
-          <Col xs={24} sm={12} md={6} lg={6}>
-            <Input
-              placeholder="Tìm theo Mã, Tên, Model, Serial, Hãng..."
-              prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              onPressEnter={handleFilterSubmit}
-              allowClear
-            />
-          </Col>
-
-          <Col xs={24} sm={12} md={5} lg={4}>
+          <Col xs={24} sm={12} md={6} lg={5}>
             <Select
               placeholder="Chọn Khoa / Phòng"
               value={selectedDept}
@@ -1035,7 +1043,7 @@ const QuanLyThietBi = () => {
             </Select>
           </Col>
 
-          <Col xs={24} sm={12} md={5} lg={4}>
+          <Col xs={24} sm={12} md={6} lg={4}>
             <Select
               placeholder="Trạng thái"
               value={selectedStatus}
@@ -1053,7 +1061,7 @@ const QuanLyThietBi = () => {
             </Select>
           </Col>
 
-          <Col xs={24} sm={12} md={4} lg={5}>
+          <Col xs={24} sm={12} md={12} lg={4}>
             <Select
               placeholder="Rủi ro (Nghị định 98)"
               value={selectedRisk}
@@ -1068,7 +1076,7 @@ const QuanLyThietBi = () => {
             </Select>
           </Col>
 
-          <Col xs={24} md={4} lg={5} style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+          <Col xs={24} sm={12} md={12} lg={4} style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
             <Button type="primary" onClick={handleFilterSubmit} style={{ backgroundColor: '#0f4c81' }}>
               Lọc
             </Button>
@@ -1095,7 +1103,7 @@ const QuanLyThietBi = () => {
           }}
           bordered
           size="middle"
-          scroll={{ x: 1050 }}
+          scroll={{ x: 'max-content' }}
         />
       </Card>
 
@@ -1253,7 +1261,7 @@ const QuanLyThietBi = () => {
 
           <Card
             size="small"
-            title={<Space><SafetyCertificateOutlined style={{ color: '#0f4c81' }} /><span style={{ fontSize: 13, fontWeight: 600 }}>Quy chuẩn Kiểm định & Hiệu chuẩn (Nghị định 98/2021 & Thông tư 05/2022/TT-BYT)</span></Space>}
+            title={<Space><SafetyCertificateOutlined style={{ color: '#0f4c81' }} /><span style={{ fontSize: 13, fontWeight: 600 }}>Quy chuẩn Kiểm định và Hiệu chuẩn (Nghị định 98/2021 và Thông tư 05/2022/TT-BYT)</span></Space>}
             style={{ marginBottom: 16, background: '#f8fafc', borderColor: '#e2e8f0' }}
           >
             <Row gutter={16} align="middle">
@@ -1307,7 +1315,7 @@ const QuanLyThietBi = () => {
 
           <Form.Item
             name="hoSoDinhKem"
-            label="Hồ sơ & Chứng từ đính kèm (Nghiệp vụ Nhập tài sản: Hóa đơn, Biên bản bàn giao, HDSD, Bảo hành)"
+            label="Hồ sơ và Chứng từ đính kèm (Nghiệp vụ Nhập tài sản: Hóa đơn, Biên bản bàn giao, HDSD, Bảo hành)"
           >
             <HoSoDinhKemManager deviceInfo={form.getFieldsValue()} />
           </Form.Item>
@@ -1354,7 +1362,7 @@ const QuanLyThietBi = () => {
                   label: (
                     <span>
                       <MedicineBoxOutlined style={{ marginRight: '6px' }} />
-                      Hồ sơ Kỹ thuật & An toàn
+                      Hồ sơ Kỹ thuật và An toàn
                     </span>
                   ),
                   children: (

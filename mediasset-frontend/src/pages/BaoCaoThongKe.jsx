@@ -12,6 +12,7 @@ import {
   Divider,
   Progress,
   Select,
+  Tooltip,
   message,
 } from 'antd';
 import {
@@ -109,7 +110,7 @@ const BaoCaoThongKe = () => {
     loadReportData();
   }, []);
 
-  // Xuất file Excel (.xlsx) chuẩn nghiệp vụ y tế với Auto Column Width & Tiêu đề
+  // Xuất file Excel (.xlsx) chuẩn nghiệp vụ y tế với Auto Column Width và Tiêu đề
   const handleExportExcel = () => {
     if (filteredList.length === 0) {
       message.warning('Không có dữ liệu phù hợp bộ lọc để xuất báo cáo.');
@@ -128,7 +129,7 @@ const BaoCaoThongKe = () => {
       'Ngày Mua Sắm',
       'Ngày Lắp Đặt',
       'Trạng Thái Hoạt Động',
-      'Điều Kiện Vận Hành & An Toàn Bệnh Nhân',
+      'Điều Kiện Vận Hành và An Toàn Bệnh Nhân',
     ];
 
     const data = filteredList.map((item, idx) => [
@@ -214,12 +215,12 @@ const BaoCaoThongKe = () => {
   const tongNguyenGia = thietBiList.reduce((sum, item) => sum + (Number(item.nguyenGia) || 0), 0);
 
   const columns = [
-    { title: 'STT', width: 50, render: (_, __, i) => i + 1 },
+    { title: 'STT', width: 55, align: 'center', render: (_, __, i) => i + 1 },
     {
       title: 'Mã định danh',
       dataIndex: 'maDinhDanh',
       key: 'maDinhDanh',
-      width: 130,
+      width: 140,
       render: (t) => (
         <Text strong style={{ color: '#0f4c81', fontFamily: 'monospace' }}>
           {t}
@@ -230,7 +231,13 @@ const BaoCaoThongKe = () => {
       title: 'Tên thiết bị y tế',
       dataIndex: 'tenThietBi',
       key: 'tenThietBi',
-      render: (t) => <Text strong>{t}</Text>,
+      width: 240,
+      ellipsis: { showTitle: false },
+      render: (t) => (
+        <Tooltip title={t}>
+          <Text strong ellipsis style={{ display: 'block', maxWidth: 220 }}>{t}</Text>
+        </Tooltip>
+      ),
     },
     {
       title: 'Phân loại rủi ro (NĐ 98)',
@@ -247,13 +254,18 @@ const BaoCaoThongKe = () => {
     {
       title: 'Model / Serial',
       key: 'model',
-      width: 160,
+      width: 175,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <div>{r.model || 'N/A'}</div>
-          <Text type="secondary" style={{ fontSize: '11.5px', fontFamily: 'monospace' }}>
-            SN: {r.soSerial || 'N/A'}
-          </Text>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={r.model || 'N/A'}>
+            <Text ellipsis style={{ display: 'block', maxWidth: 155 }}>{r.model || 'N/A'}</Text>
+          </Tooltip>
+          <Tooltip title={`SN: ${r.soSerial || 'N/A'}`}>
+            <Text type="secondary" ellipsis style={{ fontSize: '11.5px', fontFamily: 'monospace', display: 'block', maxWidth: 155 }}>
+              SN: {r.soSerial || 'N/A'}
+            </Text>
+          </Tooltip>
         </div>
       ),
     },
@@ -261,18 +273,28 @@ const BaoCaoThongKe = () => {
       title: 'Hãng sản xuất',
       dataIndex: 'hangSanXuat',
       key: 'hangSanXuat',
-      width: 140,
-      render: (t) => t || '-',
+      width: 155,
+      ellipsis: { showTitle: false },
+      render: (t) => (
+        <Tooltip title={t || '-'}>
+          <Text ellipsis style={{ display: 'block', maxWidth: 135 }}>{t || '-'}</Text>
+        </Tooltip>
+      ),
     },
     {
       title: 'Khoa/Phòng quản lý',
       dataIndex: 'tenKhoaPhong',
       key: 'tenKhoaPhong',
-      width: 160,
-      render: (t) => <Text strong>{t || '-'}</Text>,
+      width: 175,
+      ellipsis: { showTitle: false },
+      render: (t) => (
+        <Tooltip title={t || '-'}>
+          <Text strong ellipsis style={{ display: 'block', maxWidth: 155 }}>{t || '-'}</Text>
+        </Tooltip>
+      ),
     },
     {
-      title: 'Tình trạng & An toàn',
+      title: 'Tình trạng và An toàn',
       dataIndex: 'trangThaiText',
       key: 'trangThaiText',
       width: 165,
@@ -634,19 +656,20 @@ const BaoCaoThongKe = () => {
             </Select>
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', width: '100%' }}>
               <Select
                 placeholder="Điều kiện an toàn"
                 value={filterSafety}
                 onChange={setFilterSafety}
                 allowClear
-                style={{ width: 175 }}
+                style={{ flex: 1, minWidth: 0 }}
               >
                 <Option value="safe">Đủ điều kiện</Option>
                 <Option value="unsafe">CẤM SỬ DỤNG</Option>
               </Select>
               <Button
                 icon={<ReloadOutlined />}
+                style={{ flexShrink: 0 }}
                 onClick={() => {
                   setFilterDept(undefined);
                   setFilterRisk(undefined);
@@ -656,7 +679,7 @@ const BaoCaoThongKe = () => {
               >
                 Đặt lại
               </Button>
-            </Space>
+            </div>
           </Col>
         </Row>
       </Card>
@@ -688,7 +711,7 @@ const BaoCaoThongKe = () => {
               rowKey="id"
               loading={loading}
               pagination={false}
-              scroll={{ x: 1050 }}
+              scroll={{ x: 'max-content' }}
             />
           </div>
 

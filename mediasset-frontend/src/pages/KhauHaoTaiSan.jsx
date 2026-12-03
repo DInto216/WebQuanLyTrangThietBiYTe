@@ -280,7 +280,7 @@ export default function KhauHaoTaiSan() {
     }
   };
 
-  // 1. Cấu hình Biểu đồ Doughnut Chart.js: Cơ cấu tài sản & Tỷ lệ hao mòn
+  // 1. Cấu hình Biểu đồ Doughnut Chart.js: Cơ cấu tài sản và Tỷ lệ hao mòn
   const daKhauHaoTong = stats?.tongNguyenGia && stats?.tongGiaTriConLai
     ? Math.max(stats.tongNguyenGia - stats.tongGiaTriConLai, 0)
     : 0;
@@ -392,39 +392,49 @@ export default function KhauHaoTaiSan() {
     {
       title: 'Mã TB',
       dataIndex: 'maDinhDanh',
-      width: 110,
-      render: (v) => <Tag color="blue">{v}</Tag>,
+      width: 120,
+      render: (v) => <Tag color="blue" style={{ fontFamily: 'monospace', fontWeight: 600 }}>{v}</Tag>,
     },
     {
       title: 'Tên thiết bị',
       dataIndex: 'tenThietBi',
-      ellipsis: true,
-      render: (v) => <Text strong>{v}</Text>,
+      width: 240,
+      ellipsis: { showTitle: false },
+      render: (v) => (
+        <Tooltip title={v}>
+          <Text strong ellipsis style={{ display: 'block', maxWidth: 220 }}>{v}</Text>
+        </Tooltip>
+      ),
     },
     {
       title: 'Khoa phòng',
       dataIndex: 'tenKhoa',
-      width: 160,
-      render: (v) => <Tag color="geekblue">{v}</Tag>,
+      width: 170,
+      ellipsis: { showTitle: false },
+      render: (v) => (
+        <Tooltip title={v}>
+          <Tag color="geekblue" style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'inline-block' }}>{v}</Tag>
+        </Tooltip>
+      ),
     },
     {
       title: 'Nguyên giá',
       dataIndex: 'nguyenGia',
-      width: 140,
+      width: 145,
       align: 'right',
       render: (v) => <Text style={{ color: '#0f4c81', fontWeight: 600 }}>{formatVND(v)}</Text>,
     },
     {
       title: 'KH/tháng',
       dataIndex: 'khauHaoHangThang',
-      width: 130,
+      width: 135,
       align: 'right',
       render: (v) => formatVND(v),
     },
     {
       title: 'Giá trị còn lại',
       dataIndex: 'giaTriConLai',
-      width: 140,
+      width: 145,
       align: 'right',
       render: (v) => <Text style={{ color: '#52c41a', fontWeight: 600 }}>{formatVND(v)}</Text>,
     },
@@ -451,7 +461,8 @@ export default function KhauHaoTaiSan() {
     {
       title: 'Trạng thái',
       dataIndex: 'trangThaiText',
-      width: 130,
+      width: 135,
+      fixed: 'right',
       render: (v, r) => (
         <Tag color={r.trangThai === 0 ? 'processing' : 'default'}>{v}</Tag>
       ),
@@ -459,9 +470,9 @@ export default function KhauHaoTaiSan() {
   ];
 
   return (
-    <div style={{ padding: '24px', background: '#f5f7fa', minHeight: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Header */}
-      <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <Title level={3} style={{ margin: 0, color: '#0f4c81' }}>
             <DollarOutlined style={{ marginRight: 10 }} />
@@ -491,7 +502,7 @@ export default function KhauHaoTaiSan() {
       </div>
 
       {/* Stats */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+      <Row gutter={[16, 16]}>
         {[
           {
             title: 'Tổng tài sản tính KH',
@@ -533,7 +544,7 @@ export default function KhauHaoTaiSan() {
         ].map((item, idx) => (
           <Col xs={24} sm={12} lg={idx < 3 ? 8 : 12} key={idx}>
             <Card
-              bodyStyle={{ padding: '20px 24px' }}
+              styles={{ body: { padding: '20px 24px' } }}
               style={{
                 borderRadius: 12,
                 border: 'none',
@@ -547,12 +558,12 @@ export default function KhauHaoTaiSan() {
                     width: 48, height: 48, borderRadius: 12,
                     background: item.color, display: 'flex',
                     alignItems: 'center', justifyContent: 'center',
-                    color: '#fff', fontSize: 20,
+                    color: '#fff', fontSize: 20, flexShrink: 0,
                   }}
                 >
                   {item.icon}
                 </div>
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <Text type="secondary" style={{ fontSize: 12 }}>{item.title}</Text>
                   <div style={{ fontSize: item.isText ? 16 : 28, fontWeight: 700, color: item.color, lineHeight: 1.2 }}>
                     {item.value}
@@ -565,12 +576,12 @@ export default function KhauHaoTaiSan() {
       </Row>
 
       {/* Charts Row - Trực quan hóa bằng Chart.js */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+      <Row gutter={[16, 16]}>
         <Col xs={24} lg={8}>
           <Card
-            title="Cơ cấu giá trị & Tỷ lệ hao mòn toàn viện"
+            title="Cơ cấu giá trị và Tỷ lệ hao mòn toàn viện"
             style={{ borderRadius: 12, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', border: 'none' }}
-            bodyStyle={{ height: 260, position: 'relative' }}
+            styles={{ body: { height: 260, position: 'relative' } }}
           >
             <div style={{ height: '220px', position: 'relative' }}>
               <Doughnut data={structureChartData} options={structureChartOptions} />
@@ -581,7 +592,7 @@ export default function KhauHaoTaiSan() {
           <Card
             title={expandedRecord ? `Tiến trình hao mòn tài sản: [${expandedRecord.maDinhDanh}] ${expandedRecord.tenThietBi}` : 'Chọn một thiết bị trong bảng để xem tiến trình hao mòn theo thời gian'}
             style={{ borderRadius: 12, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', border: 'none' }}
-            bodyStyle={{ height: 260, position: 'relative' }}
+            styles={{ body: { height: 260, position: 'relative' } }}
           >
             {expandedRecord ? (
               <div style={{ height: '220px', position: 'relative' }}>
@@ -599,7 +610,7 @@ export default function KhauHaoTaiSan() {
       {/* Table Card */}
       <Card
         style={{ borderRadius: 12, boxShadow: '0 2px 12px rgba(0,0,0,0.06)', border: 'none' }}
-        bodyStyle={{ padding: 0 }}
+        styles={{ body: { padding: 0 } }}
       >
         {/* Toolbar */}
         <div style={{ padding: '16px 24px', borderBottom: '1px solid #f0f0f0' }}>
@@ -665,7 +676,7 @@ export default function KhauHaoTaiSan() {
             showTotal: (total) => `Tổng ${total} tài sản`,
             showSizeChanger: false,
           }}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 'max-content' }}
           style={{ padding: '0 8px' }}
         />
       </Card>
@@ -783,7 +794,7 @@ export default function KhauHaoTaiSan() {
         )}
       </Modal>
 
-      {/* Modal: Xem & In Bảng Khấu hao A4 Khổ ngang */}
+      {/* Modal: Xem và In Bảng Khấu hao A4 Khổ ngang */}
       <Modal
         title={
           <Space>

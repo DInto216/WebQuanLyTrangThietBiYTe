@@ -23,6 +23,7 @@ import {
   InputNumber,
   Popconfirm,
   Descriptions,
+  Alert,
 } from 'antd';
 import {
   InboxOutlined,
@@ -101,7 +102,7 @@ const NhapKho = () => {
     },
   ]);
 
-  // Modal Chi tiết & In biên bản nghiệm thu nhập kho
+  // Modal Chi tiết và In biên bản nghiệm thu nhập kho
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedPhieu, setSelectedPhieu] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -208,7 +209,7 @@ const NhapKho = () => {
       },
       {
         key: 's3',
-        tenThietBi: 'Máy theo dõi nồng độ oxy bão hòa SpO2 & nhịp tim cầm tay',
+        tenThietBi: 'Máy theo dõi nồng độ oxy bão hòa SpO2 và nhịp tim cầm tay',
         model: 'Rad-57 Handheld',
         soSerial: `SN-OX-${dayjs().format('HHmmss')}-03`,
         hangSanXuat: 'Masimo (Mỹ)',
@@ -317,7 +318,7 @@ const NhapKho = () => {
     }
   };
 
-  // Mở modal Chi tiết & In biên bản
+  // Mở modal Chi tiết và In biên bản
   const handleOpenDetail = async (id) => {
     setIsDetailModalOpen(true);
     setLoadingDetail(true);
@@ -434,16 +435,25 @@ const NhapKho = () => {
       title: 'Nguồn gốc tiếp nhận',
       dataIndex: 'nguonNhap',
       key: 'nguonNhap',
-      render: (t) => <Text strong>{t}</Text>,
+      width: 230,
+      ellipsis: { showTitle: false },
+      render: (t) => (
+        <Tooltip title={t}>
+          <Text strong ellipsis style={{ display: 'block', maxWidth: 210 }}>{t}</Text>
+        </Tooltip>
+      ),
     },
     {
       title: 'Nhà cung cấp / Bàn giao',
       dataIndex: 'nhaCungCap',
       key: 'nhaCungCap',
-      width: 220,
+      width: 230,
+      ellipsis: { showTitle: false },
       render: (t, r) => (
-        <div>
-          <div>{t}</div>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={t}>
+            <Text ellipsis style={{ display: 'block', maxWidth: 210 }}>{t}</Text>
+          </Tooltip>
           {r.soHopDong && (
             <Text type="secondary" style={{ fontSize: '11.5px' }}>
               HĐ: {r.soHopDong}
@@ -456,11 +466,14 @@ const NhapKho = () => {
       title: 'Kho lưu trữ',
       dataIndex: 'tenKhoaPhong',
       key: 'tenKhoaPhong',
-      width: 200,
+      width: 205,
+      ellipsis: { showTitle: false },
       render: (t) => (
-        <Tag color="geekblue" icon={<ApartmentOutlined />}>
-          {t || 'Kho tổng TTBYT'}
-        </Tag>
+        <Tooltip title={t || 'Kho tổng TTBYT'}>
+          <Tag color="geekblue" icon={<ApartmentOutlined />} style={{ maxWidth: 185, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'inline-block' }}>
+            {t || 'Kho tổng TTBYT'}
+          </Tag>
+        </Tooltip>
       ),
     },
     {
@@ -487,12 +500,19 @@ const NhapKho = () => {
       title: 'Cán bộ nhận',
       dataIndex: 'nguoiNhan',
       key: 'nguoiNhan',
-      width: 160,
+      width: 165,
+      ellipsis: { showTitle: false },
+      render: (t) => (
+        <Tooltip title={t}>
+          <Text ellipsis style={{ display: 'block', maxWidth: 145 }}>{t}</Text>
+        </Tooltip>
+      ),
     },
     {
       title: 'Thao tác',
       key: 'action',
-      width: 120,
+      width: 125,
+      fixed: 'right',
       align: 'center',
       render: (_, r) => (
         <Button
@@ -502,7 +522,7 @@ const NhapKho = () => {
           onClick={() => handleOpenDetail(r.id)}
           style={{ backgroundColor: '#0f4c81' }}
         >
-          Xem & In
+          Xem và In
         </Button>
       ),
     },
@@ -554,10 +574,10 @@ const NhapKho = () => {
       >
         <div>
           <Title level={4} style={{ margin: 0, color: '#0f4c81', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <InboxOutlined /> Quản Lý Nhập Kho & Tiếp Nhận Trang Thiết Bị Y Tế
+            <InboxOutlined /> Quản Lý Nhập Kho và Tiếp Nhận Trang Thiết Bị Y Tế
           </Title>
           <Text type="secondary" style={{ fontSize: '13px' }}>
-            Quản trị nguồn gốc xuất xứ, lập chứng từ Phiếu Nhập Kho, nghiệm thu kỹ thuật và tự động khởi tạo Hồ sơ số & Tem QR định danh.
+            Quản trị nguồn gốc xuất xứ, lập chứng từ Phiếu Nhập Kho, nghiệm thu kỹ thuật và tự động khởi tạo Hồ sơ số và Tem QR định danh.
           </Text>
         </div>
 
@@ -671,7 +691,7 @@ const NhapKho = () => {
               label: (
                 <Space>
                   <FileDoneOutlined />
-                  <span>Sổ Theo Dõi & Lịch Sử Phiếu Nhập Kho ({totalCount})</span>
+                  <span>Sổ Theo Dõi và Lịch Sử Phiếu Nhập Kho ({totalCount})</span>
                 </Space>
               ),
               children: (
@@ -732,19 +752,19 @@ const NhapKho = () => {
                       total: totalCount,
                       onChange: (p) => setPage(p),
                     }}
-                    scroll={{ x: 1200 }}
+                    scroll={{ x: 'max-content' }}
                   />
                 </div>
               ),
             },
 
-            // TAB 2: LẬP PHIẾU NHẬP KHO & TIẾP NHẬN MỚI
+            // TAB 2: LẬP PHIẾU NHẬP KHO và TIẾP NHẬN MỚI
             {
               key: 'lap-phieu',
               label: (
                 <Space>
                   <PlusOutlined />
-                  <span>Lập Phiếu Nhập Kho & Tiếp Nhận Thiết Bị Mới</span>
+                  <span>Lập Phiếu Nhập Kho và Tiếp Nhận Thiết Bị Mới</span>
                 </Space>
               ),
               children: (
@@ -752,7 +772,7 @@ const NhapKho = () => {
                   <Form form={formPhieu} layout="vertical" onFinish={handleSavePhieuNhap}>
                     {/* Phần I: Thông tin chứng từ nhập kho */}
                     <Divider orientation="left" style={{ borderColor: '#0f4c81', color: '#0f4c81', fontWeight: 600 }}>
-                      I. THÔNG TIN CHỨNG TỪ & NGUỒN GỐC NHẬP THIẾT BỊ
+                      I. THÔNG TIN CHỨNG TỪ và NGUỒN GỐC NHẬP THIẾT BỊ
                     </Divider>
                     <Row gutter={[16, 16]}>
                       <Col xs={24} sm={8}>
@@ -767,7 +787,7 @@ const NhapKho = () => {
                       <Col xs={24} sm={8}>
                         <Form.Item
                           name="ngayNhap"
-                          label="Ngày tiếp nhận & Nhập kho"
+                          label="Ngày tiếp nhận và Nhập kho"
                           rules={[{ required: true, message: 'Vui lòng chọn ngày nhập' }]}
                           initialValue={dayjs()}
                         >
@@ -951,7 +971,7 @@ const NhapKho = () => {
                       </table>
                     </div>
 
-                    {/* Phần III: Hồ sơ pháp lý & Kỹ thuật đính kèm (Nghiệp vụ Nhập tài sản) */}
+                    {/* Phần III: Hồ sơ pháp lý và Kỹ thuật đính kèm (Nghiệp vụ Nhập tài sản) */}
                     <div style={{ marginTop: '24px' }}>
                       <Divider orientation="left" style={{ borderColor: '#0f4c81', color: '#0f4c81', fontWeight: 600, margin: '16px 0' }}>
                         III. HỒ SƠ CHỨNG TỪ ĐÍNH KÈM LÔ NHẬP TÀI SẢN (HÓA ĐƠN, BÀN GIAO, HDSD, BẢO HÀNH)
@@ -1005,7 +1025,7 @@ const NhapKho = () => {
                           icon={<CheckCircleOutlined />}
                           style={{ backgroundColor: '#16a34a', borderColor: '#16a34a', height: '40px', padding: '0 24px' }}
                         >
-                          Xác nhận Nhập kho & Tự động Sinh Mã QR
+                          Xác nhận Nhập kho và Tự động Sinh Mã QR
                         </Button>
                       </Space>
                     </div>
@@ -1086,7 +1106,7 @@ const NhapKho = () => {
                 <Descriptions.Item label="Kho lưu trữ tiếp nhận">
                   <strong>{selectedPhieu.tenKhoaPhong}</strong>
                 </Descriptions.Item>
-                <Descriptions.Item label="Cán bộ kiểm tra & nhận">
+                <Descriptions.Item label="Cán bộ kiểm tra và nhận">
                   <strong>{selectedPhieu.nguoiNhan}</strong>
                 </Descriptions.Item>
                 <Descriptions.Item label="Tổng nguyên giá lô hàng" span={2}>
@@ -1100,7 +1120,7 @@ const NhapKho = () => {
               {/* Bảng danh sách thiết bị trong biên bản */}
               <div style={{ marginBottom: '16px' }}>
                 <Text strong style={{ display: 'block', marginBottom: '6px' }}>
-                  Danh mục chi tiết thiết bị bàn giao & kiểm định kỹ thuật:
+                  Danh mục chi tiết thiết bị bàn giao và kiểm định kỹ thuật:
                 </Text>
                 <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #1e293b', fontSize: '9pt' }}>
                   <thead>
@@ -1149,7 +1169,7 @@ const NhapKho = () => {
                 <div style={{ marginBottom: '20px' }}>
                   <Text strong style={{ display: 'block', marginBottom: '8px', color: '#0f4c81' }}>
                     <PaperClipOutlined style={{ marginRight: '6px' }} />
-                    Hồ sơ pháp lý & chứng từ kỹ thuật đính kèm theo lô nhập:
+                    Hồ sơ pháp lý và chứng từ kỹ thuật đính kèm theo lô nhập:
                   </Text>
                   <HoSoDinhKemManager value={selectedPhieu.hoSoDinhKem} readOnly={true} deviceInfo={selectedPhieu} />
                 </div>

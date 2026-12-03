@@ -272,7 +272,7 @@ const QuanLyNguoiDung = () => {
       fileName: 'DanhSach_CanBo_PhanQuyen_MediAsset',
       sheetName: 'Cán Bộ Y Tế',
       title: 'DANH SÁCH CÁN BỘ VÀ PHÂN QUYỀN TRUY CẬP HỆ THỐNG',
-      subTitle: 'BỆNH VIỆN ĐA KHOA MEDIASSET • PHÒNG CÔNG NGHỆ THÔNG TIN & TỔ CHỨC CÁN BỘ',
+      subTitle: 'BỆNH VIỆN ĐA KHOA MEDIASSET • PHÒNG CÔNG NGHỆ THÔNG TIN và TỔ CHỨC CÁN BỘ',
       author: currentUser?.hoTen || 'Quản trị viên',
       headers,
       data,
@@ -314,10 +314,13 @@ const QuanLyNguoiDung = () => {
     {
       title: 'Cán bộ / Nhân viên',
       key: 'hoTen',
+      width: 245,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <Space size="middle">
+        <Space size="middle" style={{ maxWidth: 225 }}>
           <Avatar
             style={{
+              flexShrink: 0,
               backgroundColor:
                 r.role === 'Admin'
                   ? '#cf1322'
@@ -331,13 +334,17 @@ const QuanLyNguoiDung = () => {
           >
             {r.hoTen?.charAt(r.hoTen.lastIndexOf(' ') + 1) || 'U'}
           </Avatar>
-          <div>
-            <Text strong style={{ color: '#0f4c81', display: 'block', fontSize: '13.5px' }}>
-              {r.hoTen}
-            </Text>
-            <Text type="secondary" style={{ fontSize: '12px' }}>
-              {r.email}
-            </Text>
+          <div style={{ minWidth: 0 }}>
+            <Tooltip title={r.hoTen}>
+              <Text strong ellipsis style={{ color: '#0f4c81', display: 'block', fontSize: '13.5px', maxWidth: 165 }}>
+                {r.hoTen}
+              </Text>
+            </Tooltip>
+            <Tooltip title={r.email}>
+              <Text type="secondary" ellipsis style={{ fontSize: '12px', display: 'block', maxWidth: 165 }}>
+                {r.email}
+              </Text>
+            </Tooltip>
           </div>
         </Space>
       ),
@@ -346,10 +353,14 @@ const QuanLyNguoiDung = () => {
       title: 'Khoa / Đơn vị công tác',
       dataIndex: 'tenKhoaPhong',
       key: 'tenKhoaPhong',
+      width: 210,
+      ellipsis: { showTitle: false },
       render: (text) => (
-        <Tag color="geekblue" icon={<ApartmentOutlined />}>
-          {text || 'Phòng CNTT & Quản trị'}
-        </Tag>
+        <Tooltip title={text || 'Phòng CNTT và Quản trị'}>
+          <Tag color="geekblue" icon={<ApartmentOutlined />} style={{ maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'inline-block' }}>
+            {text || 'Phòng CNTT và Quản trị'}
+          </Tag>
+        </Tooltip>
       ),
     },
     {
@@ -384,13 +395,14 @@ const QuanLyNguoiDung = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 160,
+      width: 145,
+      fixed: 'right',
       align: 'center',
       render: (_, r) => {
         const isSelf = currentUser?.email === r.email;
         return (
           <Space size="small">
-            <Tooltip title="Chỉnh sửa thông tin & Vai trò">
+            <Tooltip title="Chỉnh sửa thông tin và Vai trò">
               <Button size="small" icon={<EditOutlined />} onClick={() => handleOpenEdit(r)} />
             </Tooltip>
             <Tooltip title="Đặt lại mật khẩu">
@@ -511,7 +523,7 @@ const QuanLyNguoiDung = () => {
         </Col>
       </Row>
 
-      {/* 3. Bảng Dữ liệu & Bộ lọc Tra cứu */}
+      {/* 3. Bảng Dữ liệu và Bộ lọc Tra cứu */}
       <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderRadius: 10 }}>
         <Row gutter={[12, 12]} style={{ marginBottom: '16px' }} align="middle">
           <Col xs={24} sm={12} md={8}>
@@ -572,7 +584,7 @@ const QuanLyNguoiDung = () => {
           rowKey="id"
           loading={loading}
           pagination={{ pageSize: 8 }}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 'max-content' }}
         />
       </Card>
 
@@ -671,7 +683,7 @@ const QuanLyNguoiDung = () => {
         title={
           <Space>
             <EditOutlined style={{ color: '#0f4c81' }} />
-            <span style={{ color: '#0f4c81', fontWeight: 600 }}>Cập Nhật Thông Tin & Quyền Hạn Cán Bộ</span>
+            <span style={{ color: '#0f4c81', fontWeight: 600 }}>Cập Nhật Thông Tin và Quyền Hạn Cán Bộ</span>
           </Space>
         }
         open={isEditModalOpen}

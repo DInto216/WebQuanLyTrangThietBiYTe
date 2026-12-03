@@ -89,13 +89,13 @@ const LoginModal = () => {
       title={
         <Space align="center" size="small">
           <SafetyCertificateOutlined style={{ color: '#0ea5e9', fontSize: '20px' }} />
-          <span style={{ fontWeight: 700, color: '#0f4c81' }}>Đăng Nhập Cán Bộ & Phân Quyền</span>
+          <span style={{ fontWeight: 700, color: '#0f4c81' }}>Đăng Nhập Cán Bộ và Phân Quyền</span>
         </Space>
       }
     >
       <div style={{ marginTop: '12px' }}>
         <Paragraph type="secondary" style={{ fontSize: '12.5px', marginBottom: '16px' }}>
-          Hệ thống xác thực chuẩn <strong>ASP.NET Core Identity & JWT</strong> dành cho các phân hệ bệnh viện.
+          Hệ thống xác thực chuẩn <strong>ASP.NET Core Identity và JWT</strong> dành cho các phân hệ bệnh viện.
         </Paragraph>
 
         {errorMessage && (

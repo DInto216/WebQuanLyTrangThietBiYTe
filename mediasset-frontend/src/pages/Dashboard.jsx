@@ -275,16 +275,22 @@ const Dashboard = () => {
     {
       title: 'Mã TB',
       dataIndex: 'maDinhDanh',
-      width: 120,
-      render: (t) => <Text strong style={{ color: '#0f4c81' }}>{t}</Text>,
+      width: 130,
+      render: (t) => <Text strong style={{ color: '#0f4c81', fontFamily: 'monospace' }}>{t}</Text>,
     },
     {
       title: 'Thiết bị',
       dataIndex: 'tenThietBi',
+      width: 260,
+      ellipsis: { showTitle: false },
       render: (t, r) => (
-        <div>
-          <div style={{ fontWeight: 600 }}>{t}</div>
-          <Text type="secondary" style={{ fontSize: 12 }}>{r.tenKhoaPhong}</Text>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={t}>
+            <Text strong ellipsis style={{ display: 'block', maxWidth: 240 }}>{t}</Text>
+          </Tooltip>
+          <Tooltip title={r.tenKhoaPhong}>
+            <Text type="secondary" ellipsis style={{ fontSize: 12, display: 'block', maxWidth: 240 }}>{r.tenKhoaPhong}</Text>
+          </Tooltip>
         </div>
       ),
     },
@@ -315,9 +321,11 @@ const Dashboard = () => {
       },
     },
     {
-      title: '',
+      title: 'Thao tác',
       key: 'action',
-      width: 90,
+      width: 100,
+      fixed: 'right',
+      align: 'center',
       render: () => (
         <Button
           type="link" size="small" icon={<EyeOutlined />}
@@ -510,6 +518,7 @@ const Dashboard = () => {
           rowKey="id"
           pagination={false}
           size="middle"
+          scroll={{ x: 'max-content' }}
         />
       </Card>
     </div>

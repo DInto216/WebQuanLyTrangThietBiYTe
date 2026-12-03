@@ -44,6 +44,7 @@ import {
   SyncOutlined,
   ExperimentOutlined,
   ApartmentOutlined,
+  InfoCircleOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import apiClient from '../services/apiClient';
@@ -81,7 +82,7 @@ const BaoTriKiemDinh = () => {
   const [editingM, setEditingM] = useState(null);
   const [mForm] = Form.useForm();
 
-  // Tab 2: Kiểm định & Hiệu chuẩn
+  // Tab 2: Kiểm định và Hiệu chuẩn
   const [inspectionList, setInspectionList] = useState([]);
   const [iKeyword, setIKeyword] = useState('');
   const [iWarning, setIWarning] = useState(null);
@@ -147,7 +148,7 @@ const BaoTriKiemDinh = () => {
     }
   }, [mKeyword, mStatus]);
 
-  // 4. Tải Lịch kiểm định & Hiệu chuẩn
+  // 4. Tải Lịch kiểm định và Hiệu chuẩn
   const fetchInspection = useCallback(async () => {
     setLoading(true);
     try {
@@ -295,7 +296,7 @@ const BaoTriKiemDinh = () => {
     }
   };
 
-  // ==================== XỬ LÝ TAB 2: KIỂM ĐỊNH & HIỆU CHUẨN ====================
+  // ==================== XỬ LÝ TAB 2: KIỂM ĐỊNH và HIỆU CHUẨN ====================
   const handleOpenIModal = (record = null) => {
     if (!hasPermission(user?.role, 'baotri.create')) {
       notifyPermissionDenied(user, 'baotri.create', () => setIsLoginModalOpen(true));
@@ -329,7 +330,7 @@ const BaoTriKiemDinh = () => {
         donViKiemDinh: 'Trung tâm Kỹ thuật Tiêu chuẩn Đo lường Chất lượng 1 (Quatest 1)',
         kiemDinhVien: 'KS. Phan Trọng Tín (Thẻ KĐV: ATBX-0914)',
         chiPhi: 5500000,
-        quyChuanApDung: defaultDev?.quyChuanKiemDinh || 'QCVN 02:2019/BYT & Thông tư 05/2022/TT-BYT',
+        quyChuanApDung: defaultDev?.quyChuanKiemDinh || 'QCVN 02:2019/BYT và Thông tư 05/2022/TT-BYT',
         noiDungKetLuan: 'Thiết bị đo kiểm các chỉ tiêu an toàn điện môi, sai số đo lường trong phạm vi cho phép. ĐẠT TIÊU CHUẨN AN TOÀN VẬN HÀNH.',
       });
     }
@@ -417,10 +418,10 @@ const BaoTriKiemDinh = () => {
     }
   };
 
-  // Nạp toàn bộ dữ liệu mẫu KĐ & HC vào CSDL
+  // Nạp toàn bộ dữ liệu mẫu KĐ và HC vào CSDL
   const handleSeedInspectionSample = async () => {
     try {
-      message.loading({ content: 'Đang nạp 3 hồ sơ mẫu Kiểm định & Hiệu chuẩn chuẩn y tế...', key: 'seedKD' });
+      message.loading({ content: 'Đang nạp 3 hồ sơ mẫu Kiểm định và Hiệu chuẩn chuẩn y tế...', key: 'seedKD' });
       const res = await apiClient.post('/BaoTriKiemDinh/kiem-dinh/nap-mau');
       if (res.data?.success) {
         message.success({ content: res.data.message || 'Đã nạp dữ liệu mẫu thành công!', key: 'seedKD' });
@@ -590,7 +591,7 @@ const BaoTriKiemDinh = () => {
       'Ngày Bảo Trì Dự Kiến',
       'Kỹ Sư Phụ Trách',
       'Trạng Thái',
-      'Ghi Chú Kỹ Thuật & Hạng Mục Bảo Dưỡng',
+      'Ghi Chú Kỹ Thuật và Hạng Mục Bảo Dưỡng',
     ];
     const data = maintenanceList.map((m, index) => [
       index + 1,
@@ -643,7 +644,7 @@ const BaoTriKiemDinh = () => {
     }
   };
 
-  // Xuất sổ theo dõi Kiểm định & Hiệu chuẩn (Excel .xlsx chuẩn)
+  // Xuất sổ theo dõi Kiểm định và Hiệu chuẩn (Excel .xlsx chuẩn)
   const handleExportInspectionExcel = () => {
     if (!inspectionList.length) {
       message.warning('Không có dữ liệu kiểm định để xuất.');
@@ -669,7 +670,7 @@ const BaoTriKiemDinh = () => {
     ];
     const data = inspectionList.map((k, index) => {
       let dienBatBuoc = 'Không bắt buộc';
-      if (k.canKiemDinh && k.canHieuChuan) dienBatBuoc = 'Bắt buộc Kiểm định & Hiệu chuẩn';
+      if (k.canKiemDinh && k.canHieuChuan) dienBatBuoc = 'Bắt buộc Kiểm định và Hiệu chuẩn';
       else if (k.canKiemDinh) dienBatBuoc = 'Bắt buộc Kiểm định (TT 05/2022/TT-BYT)';
       else if (k.canHieuChuan) dienBatBuoc = 'Bắt buộc Hiệu chuẩn (Đo lường ĐLVN)';
 
@@ -697,16 +698,16 @@ const BaoTriKiemDinh = () => {
 
     exportStyledExcel({
       fileName: 'SoTheoDoi_KiemDinh_HieuChuan_TTBYT_2026',
-      sheetName: 'Kiểm Định & Hiệu Chuẩn',
+      sheetName: 'Kiểm Định và Hiệu Chuẩn',
       title: 'SỔ THEO DÕI KIỂM ĐỊNH AN TOÀN VÀ HIỆU CHUẨN ĐO LƯỜNG TRANG THIẾT BỊ Y TẾ',
-      subTitle: 'BỆNH VIỆN ĐA KHOA MEDIASSET • PHÒNG VẬT TƯ VÀ TRANG THIẾT BỊ Y TẾ (Theo NĐ 98/2021 & TT 05/2022)',
+      subTitle: 'BỆNH VIỆN ĐA KHOA MEDIASSET • PHÒNG VẬT TƯ VÀ TRANG THIẾT BỊ Y TẾ (Theo NĐ 98/2021 và TT 05/2022)',
       headers,
       data,
       columnWidths,
       signatures: true,
     });
 
-    message.success(`Đã xuất Sổ kiểm định & hiệu chuẩn cho ${inspectionList.length} thiết bị ra file Excel thành công!`);
+    message.success(`Đã xuất Sổ kiểm định và hiệu chuẩn cho ${inspectionList.length} thiết bị ra file Excel thành công!`);
   };
 
   // Xuất Báo cáo sự cố và Báo hỏng (Excel .xlsx chuẩn)
@@ -748,7 +749,7 @@ const BaoTriKiemDinh = () => {
 
     exportStyledExcel({
       fileName: 'BaoCao_SuCo_BaoHong_TTBYT',
-      sheetName: 'Sự Cố & Sửa Chữa',
+      sheetName: 'Sự Cố và Sửa Chữa',
       title: 'BÁO CÁO TỔNG HỢP SỰ CỐ VÀ SỬA CHỮA THIẾT BỊ Y TẾ',
       subTitle: 'BỆNH VIỆN ĐA KHOA MEDIASSET • PHÒNG VẬT TƯ VÀ TRANG THIẾT BỊ Y TẾ',
       headers,
@@ -772,11 +773,16 @@ const BaoTriKiemDinh = () => {
     {
       title: 'Thiết bị và Khoa phòng',
       key: 'thietBi',
+      width: 260,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <Text strong>{r.tenThietBi}</Text>
-          <br />
-          <Text type="secondary" style={{ fontSize: '12px' }}>{r.tenKhoaPhong}</Text>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ display: 'block', maxWidth: 240 }}>{r.tenThietBi}</Text>
+          </Tooltip>
+          <Tooltip title={r.tenKhoaPhong}>
+            <Text type="secondary" ellipsis style={{ fontSize: '12px', display: 'block', maxWidth: 240 }}>{r.tenKhoaPhong}</Text>
+          </Tooltip>
         </div>
       ),
     },
@@ -791,7 +797,16 @@ const BaoTriKiemDinh = () => {
       title: 'Người thực hiện',
       dataIndex: 'nguoiThucHien',
       key: 'nguoiThucHien',
-      render: (text) => text || <Text type="secondary" italic>Chưa phân công</Text>,
+      width: 170,
+      ellipsis: { showTitle: false },
+      render: (text) =>
+        text ? (
+          <Tooltip title={text}>
+            <Text ellipsis style={{ display: 'block', maxWidth: 150 }}>{text}</Text>
+          </Tooltip>
+        ) : (
+          <Text type="secondary" italic>Chưa phân công</Text>
+        ),
     },
     {
       title: 'Trạng thái',
@@ -811,13 +826,19 @@ const BaoTriKiemDinh = () => {
       title: 'Ghi chú kỹ thuật',
       dataIndex: 'ghiChu',
       key: 'ghiChu',
-      ellipsis: true,
-      render: (text) => text || '-',
+      width: 220,
+      ellipsis: { showTitle: false },
+      render: (text) => (
+        <Tooltip title={text || 'Không có ghi chú'}>
+          <Text ellipsis style={{ display: 'block', maxWidth: 200 }}>{text || '-'}</Text>
+        </Tooltip>
+      ),
     },
     {
       title: 'Thao tác',
       key: 'action',
       width: 170,
+      fixed: 'right',
       align: 'center',
       render: (_, r) => (
         <Space size="small">
@@ -848,20 +869,22 @@ const BaoTriKiemDinh = () => {
     },
   ];
 
-  // Cấu hình cột Bảng Kiểm định & Hiệu chuẩn
+  // Cấu hình cột Bảng Kiểm định và Hiệu chuẩn
   const iColumns = [
     {
-      title: 'Mã TB & Số GCN/Tem',
+      title: 'Mã TB và Số GCN/Tem',
       key: 'maSoGcn',
-      width: 170,
+      width: 175,
       render: (_, r) => (
         <div>
           <Text strong style={{ color: '#0f4c81', fontFamily: 'monospace', fontSize: 13 }}>{r.maDinhDanh}</Text>
           {r.soGiayChungNhan && (
             <div style={{ marginTop: 2 }}>
-              <Tag color="cyan" style={{ fontSize: 11, padding: '0 4px', margin: 0, fontFamily: 'monospace' }}>
-                {r.soGiayChungNhan}
-              </Tag>
+              <Tooltip title={r.soGiayChungNhan}>
+                <Tag color="cyan" style={{ fontSize: 11, padding: '0 4px', margin: 0, fontFamily: 'monospace', maxWidth: 155, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'inline-block' }}>
+                  {r.soGiayChungNhan}
+                </Tag>
+              </Tooltip>
             </div>
           )}
         </div>
@@ -870,25 +893,38 @@ const BaoTriKiemDinh = () => {
     {
       title: 'Thiết bị và Khoa phòng',
       key: 'thietBi',
+      width: 260,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <Text strong style={{ color: '#1e293b' }}>{r.tenThietBi}</Text>
-          {r.model && <Text type="secondary" style={{ fontSize: 12 }}> - Model: {r.model}</Text>}
-          <br />
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            <ApartmentOutlined style={{ marginRight: 4 }} />
-            {r.tenKhoaPhong}
-          </Text>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={`${r.tenThietBi}${r.model ? ` - Model: ${r.model}` : ''}`}>
+            <Text strong ellipsis style={{ color: '#1e293b', display: 'block', maxWidth: 240 }}>
+              {r.tenThietBi}
+            </Text>
+          </Tooltip>
+          {r.model && (
+            <Tooltip title={`Model: ${r.model}`}>
+              <Text type="secondary" ellipsis style={{ fontSize: 12, display: 'block', maxWidth: 240 }}>
+                Model: {r.model}
+              </Text>
+            </Tooltip>
+          )}
+          <Tooltip title={r.tenKhoaPhong}>
+            <Text type="secondary" ellipsis style={{ fontSize: 12, display: 'block', maxWidth: 240 }}>
+              <ApartmentOutlined style={{ marginRight: 4 }} />
+              {r.tenKhoaPhong}
+            </Text>
+          </Tooltip>
         </div>
       ),
     },
     {
       title: 'Diện bắt buộc',
       key: 'dienBatBuoc',
-      width: 150,
+      width: 155,
       render: (_, r) => {
         if (r.canKiemDinh && r.canHieuChuan) {
-          return <Tag color="blue" style={{ fontSize: 11 }}>Bắt buộc KĐ & HC</Tag>;
+          return <Tag color="blue" style={{ fontSize: 11 }}>Bắt buộc KĐ và HC</Tag>;
         }
         if (r.canKiemDinh) {
           return <Tag color="cyan" style={{ fontSize: 11 }}>Bắt buộc KĐ (TT05)</Tag>;
@@ -909,32 +945,40 @@ const BaoTriKiemDinh = () => {
           return <Tag color="purple" style={{ fontWeight: 600 }}><ExperimentOutlined style={{ marginRight: 4 }} />Hiệu chuẩn</Tag>;
         }
         if (lh === 2) {
-          return <Tag color="cyan" style={{ fontWeight: 600 }}><SafetyCertificateOutlined style={{ marginRight: 4 }} />KĐ & HC</Tag>;
+          return <Tag color="cyan" style={{ fontWeight: 600 }}><SafetyCertificateOutlined style={{ marginRight: 4 }} />KĐ và HC</Tag>;
         }
         return <Tag color="geekblue" style={{ fontWeight: 600 }}><SafetyCertificateOutlined style={{ marginRight: 4 }} />Kiểm định</Tag>;
       },
     },
     {
-      title: 'Đơn vị & Kỹ sư thực hiện',
+      title: 'Đơn vị và Kỹ sư thực hiện',
       key: 'donViKiemDinh',
+      width: 220,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <div style={{ fontWeight: 500, color: '#334155', fontSize: 12 }}>{r.donViKiemDinh}</div>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={r.donViKiemDinh}>
+            <Text ellipsis style={{ fontWeight: 500, color: '#334155', fontSize: 12, display: 'block', maxWidth: 200 }}>{r.donViKiemDinh}</Text>
+          </Tooltip>
           {r.kiemDinhVien && (
-            <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-              KĐV: {r.kiemDinhVien}
-            </div>
+            <Tooltip title={`KĐV: ${r.kiemDinhVien}`}>
+              <Text ellipsis style={{ fontSize: 11, color: '#64748b', marginTop: 2, display: 'block', maxWidth: 200 }}>
+                KĐV: {r.kiemDinhVien}
+              </Text>
+            </Tooltip>
           )}
         </div>
       ),
     },
     {
-      title: 'Quy chuẩn & Chi phí',
+      title: 'Quy chuẩn và Chi phí',
       key: 'quyChuanChiPhi',
       width: 170,
       render: (_, r) => (
         <div>
-          <div style={{ fontSize: 11, color: '#475569' }}>{r.quyChuanApDung || 'QCVN / ĐLVN'}</div>
+          <Tooltip title={r.quyChuanApDung || 'QCVN / ĐLVN'}>
+            <Text ellipsis style={{ fontSize: 11, color: '#475569', display: 'block', maxWidth: 150 }}>{r.quyChuanApDung || 'QCVN / ĐLVN'}</Text>
+          </Tooltip>
           {r.chiPhi > 0 && (
             <div style={{ fontSize: 12, fontWeight: 600, color: '#059669', marginTop: 2 }}>
               {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(r.chiPhi)}
@@ -944,7 +988,7 @@ const BaoTriKiemDinh = () => {
       ),
     },
     {
-      title: 'Thời hạn & Cảnh báo',
+      title: 'Thời hạn và Cảnh báo',
       key: 'thoiHan',
       width: 180,
       render: (_, r) => {
@@ -972,7 +1016,7 @@ const BaoTriKiemDinh = () => {
       title: 'Kết quả',
       dataIndex: 'ketQua',
       key: 'ketQua',
-      width: 110,
+      width: 120,
       align: 'center',
       render: (kq, r) => (
         <Tag color={kq === 1 ? 'success' : 'error'} style={{ fontWeight: 600 }}>
@@ -983,7 +1027,8 @@ const BaoTriKiemDinh = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 180,
+      width: 175,
+      fixed: 'right',
       align: 'center',
       render: (_, r) => (
         <Space size="small">
@@ -1031,11 +1076,16 @@ const BaoTriKiemDinh = () => {
     {
       title: 'Thiết bị và Khoa phòng',
       key: 'thietBi',
+      width: 260,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <Text strong>{r.tenThietBi}</Text>
-          <br />
-          <Text type="secondary" style={{ fontSize: '12px' }}>{r.tenKhoaPhong}</Text>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ display: 'block', maxWidth: 240 }}>{r.tenThietBi}</Text>
+          </Tooltip>
+          <Tooltip title={r.tenKhoaPhong}>
+            <Text type="secondary" ellipsis style={{ fontSize: '12px', display: 'block', maxWidth: 240 }}>{r.tenKhoaPhong}</Text>
+          </Tooltip>
         </div>
       ),
     },
@@ -1043,14 +1093,20 @@ const BaoTriKiemDinh = () => {
       title: 'Ngày báo',
       dataIndex: 'ngayBao',
       key: 'ngayBao',
-      width: 140,
+      width: 145,
       render: (date) => dayjs(date).format('DD/MM/YYYY HH:mm'),
     },
     {
       title: 'Người báo hỏng',
       dataIndex: 'nguoiBao',
       key: 'nguoiBao',
-      width: 160,
+      width: 165,
+      ellipsis: { showTitle: false },
+      render: (text) => (
+        <Tooltip title={text}>
+          <Text ellipsis style={{ display: 'block', maxWidth: 145 }}>{text}</Text>
+        </Tooltip>
+      ),
     },
     {
       title: 'Mức độ ưu tiên',
@@ -1069,7 +1125,13 @@ const BaoTriKiemDinh = () => {
       title: 'Mô tả sự cố lỗi',
       dataIndex: 'moTaLoi',
       key: 'moTaLoi',
-      ellipsis: true,
+      width: 240,
+      ellipsis: { showTitle: false },
+      render: (text) => (
+        <Tooltip title={text || 'Không có mô tả'}>
+          <Text ellipsis style={{ display: 'block', maxWidth: 220 }}>{text || '-'}</Text>
+        </Tooltip>
+      ),
     },
     {
       title: 'Downtime',
@@ -1081,7 +1143,8 @@ const BaoTriKiemDinh = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 100,
+      width: 105,
+      fixed: 'right',
       align: 'center',
       render: (_, r) => (
         <Space size="small">
@@ -1287,6 +1350,7 @@ const BaoTriKiemDinh = () => {
                     pagination={{ pageSize: 6 }}
                     bordered
                     size="middle"
+                    scroll={{ x: 'max-content' }}
                   />
                 </div>
               ),
@@ -1336,7 +1400,7 @@ const BaoTriKiemDinh = () => {
                         >
                           <Option value={0}>Kiểm định an toàn</Option>
                           <Option value={1}>Hiệu chuẩn đo lường</Option>
-                          <Option value={2}>Kiểm định & Hiệu chuẩn</Option>
+                          <Option value={2}>Kiểm định và Hiệu chuẩn</Option>
                         </Select>
                         <Select
                           placeholder="Cảnh báo hạn"
@@ -1370,7 +1434,7 @@ const BaoTriKiemDinh = () => {
                           style={{ color: '#0284c7', borderColor: '#7dd3fc' }}
                           title="Nạp dữ liệu mẫu Kiểm định an toàn và Hiệu chuẩn đo lường để kiểm thử"
                         >
-                          Nạp mẫu KĐ & HC
+                          Nạp mẫu KĐ và HC
                         </Button>
                         <Button
                           icon={<FileExcelOutlined />}
@@ -1399,6 +1463,7 @@ const BaoTriKiemDinh = () => {
                     pagination={{ pageSize: 6 }}
                     bordered
                     size="middle"
+                    scroll={{ x: 'max-content' }}
                   />
                 </div>
               ),
@@ -1476,6 +1541,7 @@ const BaoTriKiemDinh = () => {
                     pagination={{ pageSize: 6 }}
                     bordered
                     size="middle"
+                    scroll={{ x: 'max-content' }}
                   />
                 </div>
               ),
@@ -1531,9 +1597,9 @@ const BaoTriKiemDinh = () => {
         </Form>
       </Modal>
 
-      {/* MODAL 2: Ghi nhận Kiểm định & Hiệu chuẩn */}
+      {/* MODAL 2: Ghi nhận Kiểm định và Hiệu chuẩn */}
       <Modal
-        title={editingI ? 'Cập nhật Hồ sơ Kiểm định / Hiệu chuẩn' : 'Ghi nhận Kết quả Kiểm định an toàn & Hiệu chuẩn đo lường'}
+        title={editingI ? 'Cập nhật Hồ sơ Kiểm định / Hiệu chuẩn' : 'Ghi nhận Kết quả Kiểm định an toàn và Hiệu chuẩn đo lường'}
         open={isIModalOpen}
         onOk={handleSaveI}
         onCancel={() => setIsIModalOpen(false)}
@@ -1544,8 +1610,8 @@ const BaoTriKiemDinh = () => {
       >
         <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8, padding: "10px 14px", marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <Text style={{ color: "#15803d", fontSize: 13, fontWeight: 600 }}>Thực hiện theo Luật Đo lường & Thông tư 05/2022/TT-BYT</Text>
-            <div style={{ fontSize: 11, color: '#166534' }}>Đo kiểm tra các chỉ tiêu an toàn bức xạ, an toàn điện môi & sai số đo lường lâm sàng.</div>
+            <Text style={{ color: "#15803d", fontSize: 13, fontWeight: 600 }}>Thực hiện theo Luật Đo lường và Thông tư 05/2022/TT-BYT</Text>
+            <div style={{ fontSize: 11, color: '#166534' }}>Đo kiểm tra các chỉ tiêu an toàn bức xạ, an toàn điện môi và sai số đo lường lâm sàng.</div>
           </div>
           <Space>
             <Button size="small" type="dashed" onClick={handleFillSampleKD} style={{ color: '#0369a1', borderColor: '#38bdf8' }}>
@@ -1558,13 +1624,13 @@ const BaoTriKiemDinh = () => {
         </div>
         <Form form={iForm} layout="vertical">
           <Row gutter={16}>
-            <Col span={editingI ? 24 : 14}>
-              {!editingI && (
+            {!editingI && (
+              <Col xs={24} sm={14}>
                 <Form.Item name="thietBiId" label="Thiết bị y tế thực hiện" rules={[{ required: true, message: 'Chọn thiết bị' }]}>
                   <Select placeholder="Chọn thiết bị y tế" showSearch optionFilterProp="children">
                     {devices.map((d) => {
                       let tagNote = '';
-                      if (d.canKiemDinh && d.canHieuChuan) tagNote = ' [KĐ & HC bắt buộc]';
+                      if (d.canKiemDinh && d.canHieuChuan) tagNote = ' [KĐ và HC bắt buộc]';
                       else if (d.canKiemDinh) tagNote = ' [Bắt buộc KĐ]';
                       else if (d.canHieuChuan) tagNote = ' [Bắt buộc HC]';
                       return (
@@ -1575,19 +1641,19 @@ const BaoTriKiemDinh = () => {
                     })}
                   </Select>
                 </Form.Item>
-              )}
-            </Col>
-            <Col span={editingI ? 12 : 10}>
+              </Col>
+            )}
+            <Col xs={24} sm={editingI ? 12 : 10}>
               <Form.Item name="loaiHinh" label="Hình thức thực hiện" rules={[{ required: true, message: 'Chọn hình thức' }]}>
                 <Select>
                   <Option value={0}>🛡️ Kiểm định kỹ thuật an toàn (Verification)</Option>
                   <Option value={1}>⚖️ Hiệu chuẩn đo lường (Calibration)</Option>
-                  <Option value={2}>🔄 Kiểm định & Hiệu chuẩn đồng thời</Option>
+                  <Option value={2}>🔄 Kiểm định và Hiệu chuẩn đồng thời</Option>
                 </Select>
               </Form.Item>
             </Col>
             {editingI && (
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item name="soGiayChungNhan" label="Số Giấy chứng nhận / Số Tem">
                   <Input placeholder="VD: GCKD-ATBX-2026/088 hoặc GCHC-DLVN-2026/142" />
                 </Form.Item>
@@ -1692,7 +1758,7 @@ const BaoTriKiemDinh = () => {
             </Select>
           </Form.Item>
 
-          <Form.Item name="noiDungKetLuan" label="Ghi chú sai số đo kiểm & Khuyến nghị kỹ thuật">
+          <Form.Item name="noiDungKetLuan" label="Ghi chú sai số đo kiểm và Khuyến nghị kỹ thuật">
             <Input.TextArea
               rows={2}
               placeholder="Ghi rõ sai số điện áp kVp, thời gian phát tia, sai số thể tích khí thở, dòng rò an toàn điện môi..."
@@ -1700,7 +1766,7 @@ const BaoTriKiemDinh = () => {
           </Form.Item>
 
           <Alert
-            message="Quy định an toàn y tế (NĐ 98/2021/NĐ-CP & Thông tư 05/2022/TT-BYT)"
+            message="Quy định an toàn y tế (NĐ 98/2021/NĐ-CP và Thông tư 05/2022/TT-BYT)"
             description="Thiết bị thuộc diện bắt buộc kiểm định/hiệu chuẩn nếu quá hạn hoặc không đạt sẽ tự động bị KHÓA KHÔNG CHO PHÉP ĐƯA VÀO SỬ DỤNG ĐIỀU TRỊ LÂM SÀNG cho đến khi hoàn thành tái kiểm định đạt chuẩn."
             type="info"
             showIcon
@@ -1801,17 +1867,19 @@ const BaoTriKiemDinh = () => {
         ]}
       >
         {printData && (
-          <div
-            id="print-bao-tri-kiem-dinh-area"
-            style={{
-              padding: '30px 36px',
-              backgroundColor: '#fff',
-              color: '#000',
-              fontFamily: 'Times New Roman, serif',
-              fontSize: '13pt',
-              lineHeight: 1.45,
-            }}
-          >
+          <div className="print-preview-scroll">
+            <div
+              id="print-bao-tri-kiem-dinh-area"
+              style={{
+                padding: '30px 36px',
+                backgroundColor: '#fff',
+                color: '#000',
+                fontFamily: 'Times New Roman, serif',
+                fontSize: '13pt',
+                lineHeight: 1.45,
+                minWidth: 720,
+              }}
+            >
             {printData.type === 'kiemDinh' ? (
               <div>
                 {/* Header Giấy chứng nhận */}
@@ -1849,14 +1917,14 @@ const BaoTriKiemDinh = () => {
                   </div>
                   <div style={{ fontSize: '11pt', fontStyle: 'italic', color: '#64748b' }}>
                     {printData.record?.loaiHinh === 1
-                      ? '(CALIBRATION CERTIFICATE & TEST REPORT)'
+                      ? '(CALIBRATION CERTIFICATE và TEST REPORT)'
                       : '(MEDICAL DEVICE SAFETY VERIFICATION CERTIFICATE)'}
                   </div>
                 </div>
 
                 {/* Phần 1: Thông tin thiết bị và đơn vị sử dụng */}
                 <div style={{ fontWeight: 'bold', fontSize: '12pt', textTransform: 'uppercase', marginBottom: 6, color: '#0f4c81' }}>
-                  I. THÔNG TIN THIẾT BỊ ĐO KIỂM & ĐƠN VỊ SỬ DỤNG
+                  I. THÔNG TIN THIẾT BỊ ĐO KIỂM và ĐƠN VỊ SỬ DỤNG
                 </div>
                 <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 16 }}>
                   <tbody>
@@ -1873,19 +1941,19 @@ const BaoTriKiemDinh = () => {
                       <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1' }}>Model: <strong>{printData.record?.model || 'Tiêu chuẩn'}</strong> | Số Serial: <strong>{printData.record?.soSerial || 'Đang cập nhật'}</strong></td>
                     </tr>
                     <tr>
-                      <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', fontWeight: 'bold', background: '#f8fafc' }}>Cơ sở quản lý & sử dụng:</td>
+                      <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', fontWeight: 'bold', background: '#f8fafc' }}>Cơ sở quản lý và sử dụng:</td>
                       <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1' }}><strong>{printData.record?.tenKhoaPhong}</strong> - Bệnh viện Đa khoa MediAsset</td>
                     </tr>
                     <tr>
                       <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', fontWeight: 'bold', background: '#f8fafc' }}>Tiêu chuẩn / Quy chuẩn:</td>
-                      <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', color: '#0369a1' }}><strong>{printData.record?.quyChuanApDung || 'QCVN 02:2019/BYT & ĐLVN (Bộ Y tế chỉ định)'}</strong></td>
+                      <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', color: '#0369a1' }}><strong>{printData.record?.quyChuanApDung || 'QCVN 02:2019/BYT và ĐLVN (Bộ Y tế chỉ định)'}</strong></td>
                     </tr>
                   </tbody>
                 </table>
 
                 {/* Phần 2: Kết quả đo kiểm */}
                 <div style={{ fontWeight: 'bold', fontSize: '12pt', textTransform: 'uppercase', marginBottom: 6, color: '#0f4c81' }}>
-                  II. KẾT QUẢ ĐO KIỂM & KẾT LUẬN KỸ THUẬT
+                  II. KẾT QUẢ ĐO KIỂM và KẾT LUẬN KỸ THUẬT
                 </div>
                 <div style={{ border: '1px solid #cbd5e1', padding: '12px 14px', borderRadius: 4, background: '#fafafa', marginBottom: 16 }}>
                   <div style={{ marginBottom: 6 }}>
@@ -1913,7 +1981,7 @@ const BaoTriKiemDinh = () => {
                 {/* Phần 3: Thời hạn hiệu lực */}
                 <div style={{ border: '2px dashed #0284c7', padding: '10px 14px', background: '#f0f9ff', borderRadius: 6, marginBottom: 24, textAlign: 'center' }}>
                   <div style={{ fontSize: '11.5pt', fontWeight: 'bold', color: '#0369a1' }}>
-                    GIẤY CHỨNG NHẬN & TEM NIÊM PHONG CÓ HIỆU LỰC ĐẾN NGÀY:
+                    GIẤY CHỨNG NHẬN và TEM NIÊM PHONG CÓ HIỆU LỰC ĐẾN NGÀY:
                   </div>
                   <div style={{ fontSize: '16pt', fontWeight: 'bold', color: '#0f4c81', margin: '4px 0' }}>
                     {dayjs(printData.record?.ngayHetHan).format('DD / MM / YYYY')}
@@ -2023,6 +2091,7 @@ const BaoTriKiemDinh = () => {
                 </div>
               </div>
             )}
+            </div>
           </div>
         )}
       </Modal>

@@ -304,7 +304,7 @@ const HopDongBaoHanh = () => {
     exportStyledExcel({
       fileName: "Danh_Sach_Hop_Dong_Bao_Hanh_2026",
       sheetName: "Hợp Đồng Bảo Hành",
-      title: "DANH MỤC HỢP ĐỒNG BẢO HÀNH & BẢO TRÌ TRANG THIẾT BỊ Y TẾ",
+      title: "DANH MỤC HỢP ĐỒNG BẢO HÀNH và BẢO TRÌ TRANG THIẾT BỊ Y TẾ",
       subTitle: "HỆ THỐNG QUẢN LÝ TÀI SẢN KỸ THUẬT BỆNH VIỆN MEDIASSET",
       headers,
       data: excelData,
@@ -359,36 +359,46 @@ const HopDongBaoHanh = () => {
     {
       title: "Nhà cung cấp / Đơn vị dịch vụ",
       dataIndex: "tenNhaCungCap",
+      width: 240,
+      ellipsis: { showTitle: false },
       render: (v, r) => (
-        <div>
-          <Text strong style={{ color: "#1e293b" }}>{v}</Text>
-          <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={v}>
+            <Text strong ellipsis style={{ color: "#1e293b", display: "block", maxWidth: 220 }}>{v}</Text>
+          </Tooltip>
+          <div style={{ fontSize: 12, color: "#64748b", marginTop: 2, display: "flex", flexWrap: "wrap", gap: "8px" }}>
             {r.sdtNCC && (
-              <span style={{ marginRight: 10 }}>
+              <span>
                 <PhoneOutlined style={{ marginRight: 4 }} />
                 {r.sdtNCC}
               </span>
             )}
             {r.emailNCC && (
-              <span>
-                <MailOutlined style={{ marginRight: 4 }} />
-                {r.emailNCC}
-              </span>
+              <Tooltip title={r.emailNCC}>
+                <Text type="secondary" ellipsis style={{ fontSize: 12, maxWidth: 160 }}>
+                  <MailOutlined style={{ marginRight: 4 }} />
+                  {r.emailNCC}
+                </Text>
+              </Tooltip>
             )}
           </div>
         </div>
       ),
     },
     {
-      title: "Nội dung & Thiết bị liên quan",
+      title: "Nội dung và Thiết bị liên quan",
       dataIndex: "moTa",
+      width: 260,
+      ellipsis: { showTitle: false },
       render: (v, r) => (
-        <div>
-          <Text style={{ fontSize: 13, display: "block" }}>{v || "Không có mô tả"}</Text>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={v || "Không có mô tả"}>
+            <Text ellipsis style={{ fontSize: 13, display: "block", maxWidth: 240 }}>{v || "Không có mô tả"}</Text>
+          </Tooltip>
           {r.thietBiLienQuan && r.thietBiLienQuan.length > 0 && (
-            <div style={{ marginTop: 4 }}>
+            <div style={{ marginTop: 4, display: "flex", flexWrap: "wrap", gap: 4 }}>
               {r.thietBiLienQuan.map((code) => (
-                <Tag key={code} color="cyan" style={{ fontSize: 11, fontFamily: "monospace" }}>
+                <Tag key={code} color="cyan" style={{ fontSize: 11, fontFamily: "monospace", margin: 0 }}>
                   <MedicineBoxOutlined style={{ marginRight: 3 }} />
                   {code}
                 </Tag>
@@ -405,7 +415,7 @@ const HopDongBaoHanh = () => {
       render: (v) => <Text strong style={{ color: "#0f4c81" }}>{formatVND(v)}</Text>,
     },
     {
-      title: "Thời hạn & Hiệu lực",
+      title: "Thời hạn và Hiệu lực",
       key: "thoiHan",
       width: 175,
       render: (_, r) => {
@@ -451,7 +461,8 @@ const HopDongBaoHanh = () => {
     {
       title: "Thao tác",
       key: "action",
-      width: 140,
+      width: 150,
+      fixed: "right",
       align: "center",
       render: (_, r) => (
         <Space size="small">
@@ -496,7 +507,7 @@ const HopDongBaoHanh = () => {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* Tiêu đề & Nút thêm mới */}
+      {/* Tiêu đề và Nút thêm mới */}
       <div
         style={{
           display: "flex",
@@ -509,7 +520,7 @@ const HopDongBaoHanh = () => {
         <div>
           <Title level={4} style={{ margin: 0, color: "#0f4c81" }}>
             <FileTextOutlined style={{ marginRight: 8 }} />
-            Quản Lý Hợp Đồng &amp; Bảo Hành Thiết Bị Y Tế
+            Quản Lý Hợp Đồng và Bảo Hành Thiết Bị Y Tế
           </Title>
           <Text type="secondary" style={{ fontSize: 13 }}>
             Theo dõi hợp đồng bảo hành thiết bị, kế hoạch dịch vụ bảo trì định kỳ và cảnh báo thời hạn từ nhà cung cấp
@@ -652,7 +663,7 @@ const HopDongBaoHanh = () => {
             pageSize: 8,
             showTotal: (total) => `Tổng số ${total} hợp đồng`,
           }}
-          scroll={{ x: 1050 }}
+          scroll={{ x: "max-content" }}
         />
       </Card>
 
@@ -947,7 +958,7 @@ const HopDongBaoHanh = () => {
                   <Text type="secondary">Toàn bộ trang thiết bị của khoa/hệ thống</Text>
                 )}
               </Descriptions.Item>
-              <Descriptions.Item label="Ghi chú & SLA">
+              <Descriptions.Item label="Ghi chú và SLA">
                 {selectedContract.ghiChu || "Tuân thủ SLA tiêu chuẩn của Bộ Y tế"}
               </Descriptions.Item>
             </Descriptions>
@@ -960,7 +971,7 @@ const HopDongBaoHanh = () => {
         title={
           <Space>
             <PrinterOutlined style={{ color: "#0f4c81" }} />
-            <span>Phụ Lục Cam Kết Bảo Hành &amp; Dịch Vụ Kỹ Thuật</span>
+            <span>Phụ Lục Cam Kết Bảo Hành và Dịch Vụ Kỹ Thuật</span>
           </Space>
         }
         open={isPrintModalOpen}
@@ -1029,7 +1040,7 @@ const HopDongBaoHanh = () => {
 
             <div style={{ textAlign: "center", margin: "16px 0 14px" }}>
               <div style={{ fontSize: "17px", fontWeight: "bold", textTransform: "uppercase" }}>
-                PHỤ LỤC THỎA THUẬN CAM KẾT BẢO HÀNH &amp; DỊCH VỤ BẢO TRÌ
+                PHỤ LỤC THỎA THUẬN CAM KẾT BẢO HÀNH và DỊCH VỤ BẢO TRÌ
               </div>
               <div style={{ fontSize: "12px", fontStyle: "italic" }}>
                 (Đính kèm theo Hợp đồng số: {selectedContract.soHopDong})

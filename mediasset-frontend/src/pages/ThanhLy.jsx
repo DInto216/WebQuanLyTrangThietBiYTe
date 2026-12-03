@@ -28,7 +28,7 @@ const TRANG_THAI_CONFIG = {
   1: { label: '2. Đã duyệt - Chờ về kho', color: 'processing', icon: <AuditOutlined /> },
   2: { label: '3. Đã về kho - Khóa sử dụng', color: 'volcano', icon: <LockOutlined /> },
   3: { label: '4. Đã có quyết định xử lý', color: 'purple', icon: <FileProtectOutlined /> },
-  4: { label: '5. Đã lưu chứng từ & Xóa sổ', color: 'success', icon: <CheckCircleOutlined /> },
+  4: { label: '5. Đã lưu chứng từ và Xóa sổ', color: 'success', icon: <CheckCircleOutlined /> },
 };
 
 const HINH_THUC_CONFIG = {
@@ -198,7 +198,7 @@ export default function ThanhLyThietBi() {
     }
   };
 
-  // BƯỚC 3: Bàn giao về kho thu hồi (Thiết bị chuyển Chờ thu hồi & BỊ KHÓA SỬ DỤNG)
+  // BƯỚC 3: Bàn giao về kho thu hồi (Thiết bị chuyển Chờ thu hồi và BỊ KHÓA SỬ DỤNG)
   const handleBanGiaoKho = async (values) => {
     if (!selectedRecord) return;
     setSubmitting(true);
@@ -212,7 +212,7 @@ export default function ThanhLyThietBi() {
         bienBanBanGiaoKho: values.bienBanBanGiaoKho,
       });
       if (res.data?.success) {
-        message.success(res.data.message || 'Đã tiếp nhận bàn giao về kho thu hồi & KHÓA sử dụng thiết bị!');
+        message.success(res.data.message || 'Đã tiếp nhận bàn giao về kho thu hồi và KHÓA sử dụng thiết bị!');
         setModalBanGiaoKho(false);
         formBanGiaoKho.resetFields();
         setSelectedRecord(null);
@@ -256,7 +256,7 @@ export default function ThanhLyThietBi() {
     }
   };
 
-  // BƯỚC 5: Lưu chứng từ thanh lý & Xóa sổ tài sản
+  // BƯỚC 5: Lưu chứng từ thanh lý và Xóa sổ tài sản
   const handleHoanThanh = async (values) => {
     if (!selectedRecord) return;
     setSubmitting(true);
@@ -359,7 +359,7 @@ export default function ThanhLyThietBi() {
     message.success(`Đã xuất file Excel thành công cho ${data.length} hồ sơ thanh lý!`);
   };
 
-  // In Biên bản & Quyết định A4
+  // In Biên bản và Quyết định A4
   const handleOpenPrint = (record, type = 'bienBanHoiDong') => {
     setSelectedRecord(record);
     setPrintType(type);
@@ -394,18 +394,31 @@ export default function ThanhLyThietBi() {
 
   const columns = [
     {
-      title: 'Hồ sơ & Thiết bị',
+      title: 'Hồ sơ và Thiết bị',
       key: 'thietBi',
-      width: 250,
+      width: 260,
+      ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
+        <div style={{ minWidth: 0 }}>
           <Space wrap size={4}>
-            <Tag color="cyan" style={{ fontWeight: 600 }}>{r.soPhieu || 'HỒ SƠ'}</Tag>
-            <Tag color="blue">{r.maDinhDanh}</Tag>
+            <Tag color="cyan" style={{ fontWeight: 600, margin: 0 }}>{r.soPhieu || 'HỒ SƠ'}</Tag>
+            <Tag color="blue" style={{ margin: 0 }}>{r.maDinhDanh}</Tag>
           </Space>
-          <div style={{ fontWeight: 600, marginTop: 4, color: '#1f2937' }}>{r.tenThietBi}</div>
-          <Text type="secondary" style={{ fontSize: 12 }}>Khoa: {r.tenKhoa}</Text>
-          {r.model && <Text type="secondary" style={{ fontSize: 11, display: 'block' }}>Model: {r.model} {r.soSerial ? `(SN: ${r.soSerial})` : ''}</Text>}
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ marginTop: 4, color: '#1f2937', display: 'block', maxWidth: 240 }}>
+              {r.tenThietBi}
+            </Text>
+          </Tooltip>
+          <Tooltip title={`Khoa: ${r.tenKhoa || '-'}`}>
+            <Text type="secondary" ellipsis style={{ fontSize: 12, display: 'block', maxWidth: 240 }}>Khoa: {r.tenKhoa}</Text>
+          </Tooltip>
+          {r.model && (
+            <Tooltip title={`Model: ${r.model} ${r.soSerial ? `(SN: ${r.soSerial})` : ''}`}>
+              <Text type="secondary" ellipsis style={{ fontSize: 11, display: 'block', maxWidth: 240 }}>
+                Model: {r.model} {r.soSerial ? `(SN: ${r.soSerial})` : ''}
+              </Text>
+            </Tooltip>
+          )}
         </div>
       ),
     },
@@ -443,7 +456,7 @@ export default function ThanhLyThietBi() {
       },
     },
     {
-      title: 'Hình thức & Lý do',
+      title: 'Hình thức và Lý do',
       key: 'hinhThuc',
       width: 220,
       render: (_, r) => (
@@ -531,7 +544,7 @@ export default function ThanhLyThietBi() {
             </Button>
           )}
 
-          {/* BƯỚC 2 -> BƯỚC 3: Bàn giao về kho thu hồi & KHÓA SỬ DỤNG */}
+          {/* BƯỚC 2 -> BƯỚC 3: Bàn giao về kho thu hồi và KHÓA SỬ DỤNG */}
           {r.trangThai === 1 && (
             <Button
               size="small"
@@ -584,7 +597,7 @@ export default function ThanhLyThietBi() {
             </Button>
           )}
 
-          {/* BƯỚC 4 -> BƯỚC 5: Lưu chứng từ & Xóa sổ tài sản */}
+          {/* BƯỚC 4 -> BƯỚC 5: Lưu chứng từ và Xóa sổ tài sản */}
           {r.trangThai === 3 && (
             <Button
               size="small"
@@ -600,7 +613,7 @@ export default function ThanhLyThietBi() {
                   ngayHoanThanh: dayjs(),
                   nguoiThucHien: user?.hoTen || 'CN. Phạm Thanh Thảo (Kế toán tài sản)',
                   giaTriThucTeThuHoi: r.giaTriUocTinhThuHoi || 15500000,
-                  donViTiepNhanXuLy: 'Công ty CP Môi trường Đô thị & Xử lý chất thải y tế URENCO',
+                  donViTiepNhanXuLy: 'Công ty CP Môi trường Đô thị và Xử lý chất thải y tế URENCO',
                   chungTuDinhKem: '[{"ten":"BienBan_TieuHuy_URENCO.pdf","url":"/uploads/samples/BienBan_TieuHuy.pdf"},{"ten":"HoaDon_ThanhLy.pdf","url":"/uploads/samples/HoaDon_ThanhLy.pdf"},{"ten":"GiayNopTien_KhoBac.pdf","url":"/uploads/samples/GiayNopTien.pdf"}]',
                   ghiChuXoaSo: 'Đã nộp toàn bộ số tiền thu được vào tài khoản tạm giữ Kho bạc Nhà nước, kế toán hoàn tất ghi giảm TSCĐ trong phần mềm.',
                 });
@@ -608,7 +621,7 @@ export default function ThanhLyThietBi() {
               }}
               style={{ backgroundColor: '#52c41a' }}
             >
-              Lưu chứng từ & Xóa sổ
+              Lưu chứng từ và Xóa sổ
             </Button>
           )}
 
@@ -631,16 +644,16 @@ export default function ThanhLyThietBi() {
   ];
 
   return (
-    <div style={{ padding: '24px', background: '#f8fafc', minHeight: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Header */}
-      <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <Title level={3} style={{ margin: 0, color: '#0f4c81' }}>
             <FileProtectOutlined style={{ marginRight: 10 }} />
             Thu hồi và Thanh lý Trang thiết bị Y tế
           </Title>
           <Text type="secondary">
-            Quy trình 5 bước khép kín chuẩn tài sản công & y tế: Đề xuất → Phê duyệt → Bàn giao về kho (Khóa sử dụng) → Quyết định xử lý → Lưu chứng từ & Xóa sổ
+            Quy trình 5 bước khép kín chuẩn tài sản công và y tế: Đề xuất → Phê duyệt → Bàn giao về kho (Khóa sử dụng) → Quyết định xử lý → Lưu chứng từ và Xóa sổ
           </Text>
         </div>
         <Space wrap>
@@ -689,19 +702,19 @@ export default function ThanhLyThietBi() {
       )}
 
       {/* KPI Cards cho 5 bước quy trình */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+      <Row gutter={[16, 16]}>
         {[
           { title: '1. Đề xuất chờ duyệt', value: stats?.choDuyet ?? 0, color: '#d97706', bg: '#fffbe6', icon: <ClockCircleOutlined /> },
           { title: '2. Đã duyệt (Chờ về kho)', value: stats?.daPheDuyet ?? 0, color: '#2563eb', bg: '#eff6ff', icon: <AuditOutlined /> },
           { title: '3. Đã về kho (Khóa sử dụng)', value: stats?.daBanGiaoKho ?? 0, color: '#dc2626', bg: '#fef2f2', icon: <LockOutlined /> },
           { title: '4. Đã có quyết định xử lý', value: stats?.daCoQuyetDinh ?? 0, color: '#7c3aed', bg: '#f5f3ff', icon: <FileProtectOutlined /> },
-          { title: '5. Hoàn tất & Xóa sổ', value: stats?.hoanThanh ?? 0, color: '#059669', bg: '#ecfdf5', icon: <CheckCircleOutlined /> },
+          { title: '5. Hoàn tất và Xóa sổ', value: stats?.hoanThanh ?? 0, color: '#059669', bg: '#ecfdf5', icon: <CheckCircleOutlined /> },
           { title: 'Tổng thiết bị bị khóa', value: stats?.dangKhoaSuDung ?? 0, color: '#b91c1c', bg: '#fee2e2', icon: <StopOutlined /> },
         ].map((item, idx) => (
           <Col xs={12} sm={8} lg={4} key={idx}>
             <Card
-              bodyStyle={{ padding: '16px 18px' }}
-              style={{ borderRadius: 10, border: 'none', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', background: item.bg }}
+              styles={{ body: { padding: '16px 18px' } }}
+              style={{ borderRadius: 10, border: 'none', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', background: item.bg, height: '100%' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{
@@ -722,13 +735,13 @@ export default function ThanhLyThietBi() {
 
       {/* Sơ đồ quy trình 5 bước trực quan */}
       <Card
-        style={{ borderRadius: 12, boxShadow: '0 2px 12px rgba(0,0,0,0.05)', border: 'none', marginBottom: 24 }}
-        bodyStyle={{ padding: '20px 28px' }}
+        style={{ borderRadius: 12, boxShadow: '0 2px 12px rgba(0,0,0,0.05)', border: 'none' }}
+        styles={{ body: { padding: '20px 28px' } }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <Text strong style={{ color: '#0f4c81', fontSize: 14 }}>
             <SafetyCertificateOutlined style={{ marginRight: 6 }} />
-            Quy trình chuẩn 5 bước Thu hồi & Thanh lý Tài sản Y tế (Nghị định 98/2021/NĐ-CP & Luật Quản lý TS công)
+            Quy trình chuẩn 5 bước Thu hồi và Thanh lý Tài sản Y tế (Nghị định 98/2021/NĐ-CP và Luật Quản lý TS công)
           </Text>
           <Tag color="volcano" icon={<LockOutlined />}>Bước 3 tự động khóa thiết bị không cho phân công</Tag>
         </div>
@@ -749,19 +762,19 @@ export default function ThanhLyThietBi() {
             },
             {
               title: '3. Bàn giao về kho',
-              description: 'Thu hồi về kho & KHÓA SỬ DỤNG',
+              description: 'Thu hồi về kho và KHÓA SỬ DỤNG',
               status: 'process',
               icon: <LockOutlined />
             },
             {
               title: '4. Quyết định xử lý',
-              description: 'Định giá & hình thức xử lý',
+              description: 'Định giá và hình thức xử lý',
               status: 'process',
               icon: <FileProtectOutlined />
             },
             {
-              title: '5. Lưu chứng từ & Xóa sổ',
-              description: 'Nộp ngân sách & Xóa sổ TSCĐ',
+              title: '5. Lưu chứng từ và Xóa sổ',
+              description: 'Nộp ngân sách và Xóa sổ TSCĐ',
               status: 'process',
               icon: <FileDoneOutlined />
             },
@@ -772,7 +785,7 @@ export default function ThanhLyThietBi() {
       {/* Table Card */}
       <Card
         style={{ borderRadius: 12, boxShadow: '0 2px 12px rgba(0,0,0,0.05)', border: 'none' }}
-        bodyStyle={{ padding: 0 }}
+        styles={{ body: { padding: 0 } }}
       >
         <div style={{ padding: '16px 24px', borderBottom: '1px solid #f0f0f0' }}>
           <Row gutter={[12, 12]} align="middle">
@@ -797,7 +810,7 @@ export default function ThanhLyThietBi() {
                   <Option value={1}>2. Đã duyệt - Chờ về kho</Option>
                   <Option value={2}>3. Đã về kho (Khóa sử dụng)</Option>
                   <Option value={3}>4. Đã có quyết định xử lý</Option>
-                  <Option value={4}>5. Đã lưu chứng từ & Xóa sổ</Option>
+                  <Option value={4}>5. Đã lưu chứng từ và Xóa sổ</Option>
                 </Select>
                 <Button
                   icon={<ReloadOutlined />}
@@ -818,9 +831,9 @@ export default function ThanhLyThietBi() {
           pagination={{
             current: page, pageSize: PAGE_SIZE, total: totalCount,
             onChange: (p) => setPage(p),
-            showTotal: (t) => `Tổng số ${t} hồ sơ thu hồi & thanh lý`,
+            showTotal: (t) => `Tổng số ${t} hồ sơ thu hồi và thanh lý`,
           }}
-          scroll={{ x: 1100 }}
+          scroll={{ x: 'max-content' }}
           style={{ padding: '0 8px' }}
         />
       </Card>
@@ -935,7 +948,7 @@ export default function ThanhLyThietBi() {
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item label="Ý kiến chỉ đạo & Kết luận phê duyệt" name="yKienPheDuyet" rules={[{ required: true, message: 'Nhập ý kiến phê duyệt' }]}>
+          <Form.Item label="Ý kiến chỉ đạo và Kết luận phê duyệt" name="yKienPheDuyet" rules={[{ required: true, message: 'Nhập ý kiến phê duyệt' }]}>
             <TextArea rows={3} placeholder="Đồng ý chủ trương thanh lý. Yêu cầu Phòng VTTBYT phối hợp các bên tiến hành thu hồi về kho tập trung niêm phong..." />
           </Form.Item>
           <div style={{ textAlign: 'right' }}>
@@ -953,7 +966,7 @@ export default function ThanhLyThietBi() {
       {/* MODAL 3: BƯỚC 3 - BÀN GIAO VỀ KHO THU HỒI (KHÓA SỬ DỤNG) */}
       {/* ============================================================ */}
       <Modal
-        title={<><InboxOutlined style={{ marginRight: 8, color: '#fa8c16' }} />Biên bản Bàn giao về Kho Thu hồi & Niêm phong (Bước 3)</>}
+        title={<><InboxOutlined style={{ marginRight: 8, color: '#fa8c16' }} />Biên bản Bàn giao về Kho Thu hồi và Niêm phong (Bước 3)</>}
         open={modalBanGiaoKho}
         onCancel={() => { setModalBanGiaoKho(false); formBanGiaoKho.resetFields(); setSelectedRecord(null); }}
         footer={null}
@@ -998,7 +1011,7 @@ export default function ThanhLyThietBi() {
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item label="Hiện trạng khi thu hồi & Số tem niêm phong" name="tinhTrangKhiThuHoi" rules={[{ required: true, message: 'Mô tả hiện trạng và số tem niêm phong' }]}>
+          <Form.Item label="Hiện trạng khi thu hồi và Số tem niêm phong" name="tinhTrangKhiThuHoi" rules={[{ required: true, message: 'Mô tả hiện trạng và số tem niêm phong' }]}>
             <TextArea rows={2} placeholder="Đã ngắt nguồn điện, dán tem NIÊM PHONG CẤM PHÂN CÔNG SỬ DỤNG số NP-..." />
           </Form.Item>
           <Form.Item label="Biên bản bàn giao đính kèm" name="bienBanBanGiaoKho">
@@ -1008,7 +1021,7 @@ export default function ThanhLyThietBi() {
             <Space>
               <Button onClick={() => { setModalBanGiaoKho(false); setSelectedRecord(null); }}>Hủy</Button>
               <Button type="primary" htmlType="submit" loading={submitting} style={{ backgroundColor: '#fa8c16' }}>
-                Xác nhận Thu hồi về kho & KHÓA sử dụng
+                Xác nhận Thu hồi về kho và KHÓA sử dụng
               </Button>
             </Space>
           </div>
@@ -1087,10 +1100,10 @@ export default function ThanhLyThietBi() {
       </Modal>
 
       {/* ============================================================ */}
-      {/* MODAL 5: BƯỚC 5 - LƯU CHỨNG TỪ & XÓA SỔ TÀI SẢN */}
+      {/* MODAL 5: BƯỚC 5 - LƯU CHỨNG TỪ và XÓA SỔ TÀI SẢN */}
       {/* ============================================================ */}
       <Modal
-        title={<><FileDoneOutlined style={{ marginRight: 8, color: '#52c41a' }} />Lưu Chứng từ Thanh lý & Xóa sổ Tài sản (Bước 5)</>}
+        title={<><FileDoneOutlined style={{ marginRight: 8, color: '#52c41a' }} />Lưu Chứng từ Thanh lý và Xóa sổ Tài sản (Bước 5)</>}
         open={modalHoanThanh}
         onCancel={() => { setModalHoanThanh(false); formHoanThanh.resetFields(); setSelectedRecord(null); }}
         footer={null}
@@ -1098,7 +1111,7 @@ export default function ThanhLyThietBi() {
         destroyOnClose
       >
         <Alert
-          message="HOÀN TẤT QUY TRÌNH & XÓA SỔ KẾ TOÁN"
+          message="HOÀN TẤT QUY TRÌNH và XÓA SỔ KẾ TOÁN"
           description="Sau khi lưu đầy đủ chứng từ thanh lý, thiết bị sẽ chuyển sang trạng thái 'Đã thanh lý' và hoàn tất quy trình xóa sổ tài sản trong sổ kế toán viện."
           type="success"
           showIcon
@@ -1139,7 +1152,7 @@ export default function ThanhLyThietBi() {
             <Space>
               <Button onClick={() => { setModalHoanThanh(false); setSelectedRecord(null); }}>Hủy</Button>
               <Button type="primary" htmlType="submit" loading={submitting} style={{ backgroundColor: '#52c41a' }}>
-                Lưu chứng từ & Hoàn tất xóa sổ
+                Lưu chứng từ và Hoàn tất xóa sổ
               </Button>
             </Space>
           </div>
@@ -1153,7 +1166,7 @@ export default function ThanhLyThietBi() {
         title={
           <Space>
             <EyeOutlined style={{ color: '#0f4c81' }} />
-            <span>Hồ sơ Chi tiết Quy trình Thu hồi & Thanh lý Thiết bị Y tế</span>
+            <span>Hồ sơ Chi tiết Quy trình Thu hồi và Thanh lý Thiết bị Y tế</span>
           </Space>
         }
         open={modalDetail}
@@ -1249,7 +1262,7 @@ export default function ThanhLyThietBi() {
                   color: selectedRecord.trangThai >= 2 ? 'red' : 'gray',
                   children: (
                     <div>
-                      <strong>BƯỚC 3: BÀN GIAO VỀ KHO THU HỒI & KHÓA SỬ DỤNG</strong>
+                      <strong>BƯỚC 3: BÀN GIAO VỀ KHO THU HỒI và KHÓA SỬ DỤNG</strong>
                       {selectedRecord.ngayBanGiaoKho ? (
                         <>
                           <div style={{ fontSize: 12, color: '#4b5563', marginTop: 2 }}>
@@ -1303,7 +1316,7 @@ export default function ThanhLyThietBi() {
                   color: selectedRecord.trangThai >= 4 ? 'green' : 'gray',
                   children: (
                     <div>
-                      <strong>BƯỚC 5: LƯU CHỨNG TỪ & XÓA SỔ TÀI SẢN KẾ TOÁN</strong>
+                      <strong>BƯỚC 5: LƯU CHỨNG TỪ và XÓA SỔ TÀI SẢN KẾ TOÁN</strong>
                       {selectedRecord.ngayHoanThanh ? (
                         <>
                           <div style={{ fontSize: 12, color: '#4b5563', marginTop: 2 }}>
@@ -1326,7 +1339,7 @@ export default function ThanhLyThietBi() {
                           )}
                         </>
                       ) : (
-                        <div style={{ fontSize: 12, color: '#9ca3af' }}>Chưa hoàn tất lưu chứng từ & xóa sổ</div>
+                        <div style={{ fontSize: 12, color: '#9ca3af' }}>Chưa hoàn tất lưu chứng từ và xóa sổ</div>
                       )}
                     </div>
                   ),
@@ -1338,13 +1351,13 @@ export default function ThanhLyThietBi() {
       </Modal>
 
       {/* ============================================================ */}
-      {/* MODAL 7: XEM & IN BIÊN BẢN / QUYẾT ĐỊNH A4 */}
+      {/* MODAL 7: XEM và IN BIÊN BẢN / QUYẾT ĐỊNH A4 */}
       {/* ============================================================ */}
       <Modal
         title={
           <Space>
             <PrinterOutlined style={{ color: '#0f4c81' }} />
-            <span>In Chứng từ Quy trình Thu hồi & Thanh lý Trang thiết bị Y tế</span>
+            <span>In Chứng từ Quy trình Thu hồi và Thanh lý Trang thiết bị Y tế</span>
           </Space>
         }
         open={modalPrint}
@@ -1377,8 +1390,8 @@ export default function ThanhLyThietBi() {
             <Text strong>Chọn mẫu chứng từ cần in:</Text>
             <Select value={printType} onChange={(v) => setPrintType(v)} style={{ width: 340 }}>
               <Option value="bienBanHoiDong">1. Biên bản Họp Hội đồng Thanh lý TTBYT</Option>
-              <Option value="bienBanBanGiaoKho">2. Biên bản Bàn giao & Niêm phong về Kho thu hồi</Option>
-              <Option value="quyetDinhXuLy">3. Quyết định Thanh lý & Xóa sổ Tài sản</Option>
+              <Option value="bienBanBanGiaoKho">2. Biên bản Bàn giao và Niêm phong về Kho thu hồi</Option>
+              <Option value="quyetDinhXuLy">3. Quyết định Thanh lý và Xóa sổ Tài sản</Option>
             </Select>
           </Space>
         </div>
@@ -1466,7 +1479,7 @@ export default function ThanhLyThietBi() {
                       <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 'bold' }}>{selectedRecord.hinhThucXuLyText}</td>
                     </tr>
                     <tr>
-                      <td style={{ border: '1px solid #333', padding: '6px 10px', background: '#fafafa', fontWeight: 'bold' }}>Tình trạng kỹ thuật & Lý do:</td>
+                      <td style={{ border: '1px solid #333', padding: '6px 10px', background: '#fafafa', fontWeight: 'bold' }}>Tình trạng kỹ thuật và Lý do:</td>
                       <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>{selectedRecord.lyDoThanhLy}</td>
                     </tr>
                   </tbody>
@@ -1530,7 +1543,7 @@ export default function ThanhLyThietBi() {
               </>
             )}
 
-            {/* MẪU 3: QUYẾT ĐỊNH XỬ LÝ & XÓA SỔ */}
+            {/* MẪU 3: QUYẾT ĐỊNH XỬ LÝ và XÓA SỔ */}
             {printType === 'quyetDinhXuLy' && (
               <>
                 <div style={{ textAlign: 'center', margin: '20px 0 16px' }}>

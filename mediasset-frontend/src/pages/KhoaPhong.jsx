@@ -115,7 +115,7 @@ const KhoaPhong = () => {
     const samples = [
       {
         maKhoa: 'K-UB',
-        tenKhoa: 'Khoa Ung bướu & Xạ trị',
+        tenKhoa: 'Khoa Ung bướu và Xạ trị',
         truongKhoa: 'PGS.TS. Trần Đình Cường',
         viTri: 'Tầng 3 - Tòa nhà Kỹ thuật cao',
         soDienThoai: '024-3825-1120',
@@ -131,7 +131,7 @@ const KhoaPhong = () => {
       },
       {
         maKhoa: 'K-TK',
-        tenKhoa: 'Khoa Nội Thần kinh & Đột quỵ',
+        tenKhoa: 'Khoa Nội Thần kinh và Đột quỵ',
         truongKhoa: 'BS.CKII. Nguyễn Thị Bích',
         viTri: 'Tầng 4 - Nhà C',
         soDienThoai: '024-3825-1125',
@@ -261,7 +261,7 @@ const KhoaPhong = () => {
     exportStyledExcel({
       fileName: 'Danh_Muc_Khoa_Phong_Benh_Vien_2026',
       sheetName: 'Khoa Phòng',
-      title: 'DANH MỤC KHOA / PHÒNG CHỨC NĂNG & PHÂN BỔ THIẾT BỊ Y TẾ',
+      title: 'DANH MỤC KHOA / PHÒNG CHỨC NĂNG và PHÂN BỔ THIẾT BỊ Y TẾ',
       subTitle: 'HỆ THỐNG QUẢN LÝ TÀI SẢN BỆNH VIỆN MEDIASSET',
       headers,
       data: excelData,
@@ -291,15 +291,20 @@ const KhoaPhong = () => {
       title: 'Tên Khoa / Phòng',
       dataIndex: 'tenKhoa',
       key: 'tenKhoa',
-      width: 240,
+      width: 245,
+      ellipsis: { showTitle: false },
       render: (text, record) => (
-        <div>
-          <Space>
-            <ApartmentOutlined style={{ color: '#0f4c81', fontSize: '15px' }} />
-            <Text strong style={{ fontSize: '14px', color: '#0f4c81' }}>{text}</Text>
-          </Space>
+        <div style={{ minWidth: 0 }}>
+          <Tooltip title={text}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, maxWidth: 225 }}>
+              <ApartmentOutlined style={{ color: '#0f4c81', fontSize: '15px', flexShrink: 0 }} />
+              <Text strong ellipsis style={{ fontSize: '14px', color: '#0f4c81' }}>{text}</Text>
+            </div>
+          </Tooltip>
           {record.ghiChu && (
-            <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>{record.ghiChu}</div>
+            <Tooltip title={record.ghiChu}>
+              <Text ellipsis style={{ fontSize: 11, color: '#6b7280', marginTop: 2, display: 'block', maxWidth: 225 }}>{record.ghiChu}</Text>
+            </Tooltip>
           )}
         </div>
       ),
@@ -309,23 +314,29 @@ const KhoaPhong = () => {
       dataIndex: 'truongKhoa',
       key: 'truongKhoa',
       width: 190,
+      ellipsis: { showTitle: false },
       render: (leader) => (
-        <Space>
-          <UserOutlined style={{ color: '#0284c7' }} />
-          <span>{leader || <Text type="secondary">—</Text>}</span>
-        </Space>
+        <Tooltip title={leader || 'Chưa cập nhật'}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, maxWidth: 170 }}>
+            <UserOutlined style={{ color: '#0284c7', flexShrink: 0 }} />
+            <Text ellipsis>{leader || '—'}</Text>
+          </div>
+        </Tooltip>
       ),
     },
     {
       title: 'Vị trí / Khu nhà',
       dataIndex: 'viTri',
       key: 'viTri',
-      width: 180,
+      width: 185,
+      ellipsis: { showTitle: false },
       render: (loc) => (
-        <Space>
-          <EnvironmentOutlined style={{ color: '#f59e0b' }} />
-          <span>{loc || <Text type="secondary">—</Text>}</span>
-        </Space>
+        <Tooltip title={loc || 'Chưa cập nhật'}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, maxWidth: 165 }}>
+            <EnvironmentOutlined style={{ color: '#f59e0b', flexShrink: 0 }} />
+            <Text ellipsis>{loc || '—'}</Text>
+          </div>
+        </Tooltip>
       ),
     },
     {
@@ -422,9 +433,9 @@ const KhoaPhong = () => {
   const totalDevices = danhSachKhoa.reduce((acc, k) => acc + (k.soLuongThietBi || 0), 0);
 
   return (
-    <div style={{ padding: '24px', background: '#f8fafc', minHeight: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Header trang */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <Title level={3} style={{ margin: 0, color: '#0f4c81', display: 'flex', alignItems: 'center', gap: '10px' }}>
             <HomeOutlined /> Danh Mục Khoa / Phòng Bệnh Viện
@@ -477,7 +488,7 @@ const KhoaPhong = () => {
       )}
 
       {/* Thẻ thống kê KPI */}
-      <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
+      <Row gutter={[16, 16]}>
         <Col xs={24} sm={8}>
           <Card bordered={false} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '4px solid #0f4c81', borderRadius: 8 }}>
             <Statistic
@@ -536,7 +547,7 @@ const KhoaPhong = () => {
           rowKey="id"
           loading={loading}
           pagination={{ pageSize: 10, showTotal: (t) => `Tổng số ${t} khoa phòng` }}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 'max-content' }}
         />
       </Card>
 
@@ -609,7 +620,7 @@ const KhoaPhong = () => {
             <Input placeholder="VD: Tầng 3 - Tòa nhà Kỹ thuật cao, Khu A..." prefix={<EnvironmentOutlined />} />
           </Form.Item>
 
-          <Form.Item name="ghiChu" label="Ghi chú chức năng & quản lý thiết bị">
+          <Form.Item name="ghiChu" label="Ghi chú chức năng và quản lý thiết bị">
             <TextArea rows={2} placeholder="Mô tả chức năng nhiệm vụ, trang thiết bị trọng điểm của khoa..." />
           </Form.Item>
 
@@ -679,7 +690,7 @@ const KhoaPhong = () => {
             <Input placeholder="VD: Tầng 1 - Nhà A..." prefix={<EnvironmentOutlined />} />
           </Form.Item>
 
-          <Form.Item name="ghiChu" label="Ghi chú chức năng & quản lý thiết bị">
+          <Form.Item name="ghiChu" label="Ghi chú chức năng và quản lý thiết bị">
             <TextArea rows={2} placeholder="Ghi chú chức năng..." />
           </Form.Item>
 

@@ -254,7 +254,7 @@ export default function LuanChuyen() {
     if (bgData.length === 0) { message.warning('Không có dữ liệu bàn giao để xuất Excel.'); return; }
     exportStyledExcel({
       fileName: 'SoBanGiao_DuaVaoSuDung_TTBYT_2026',
-      sheetName: 'Bàn Giao & Đưa Vào Sử Dụng',
+      sheetName: 'Bàn Giao và Đưa Vào Sử Dụng',
       title: 'SỔ THEO DÕI BÀN GIAO VÀ ĐƯA VÀO SỬ DỤNG TRANG THIẾT BỊ Y TẾ',
       subTitle: 'BỘ Y TẾ - BỆNH VIỆN ĐA KHOA MEDIASSET • PHÒNG VẬT TƯ VÀ TRANG THIẾT BỊ Y TẾ',
       author: user?.hoTen || 'Kiều Đức Anh',
@@ -297,7 +297,7 @@ export default function LuanChuyen() {
     message.success(`Đã xuất ${dcData.length} lệnh điều chuyển ra file Excel!`);
   };
 
-  // ─── In & Xuất PDF Biên bản Bàn giao ───
+  // ─── In và Xuất PDF Biên bản Bàn giao ───
   const handlePrintBanGiao = () => {
     printHtmlElement('print-bien-ban-area', {
       title: `BienBan_BanGiao_${selectedBanGiao?.maDinhDanh || 'TTBYT'}`,
@@ -319,7 +319,7 @@ export default function LuanChuyen() {
     }
   };
 
-  // ─── In & Xuất PDF Biên bản Điều chuyển ───
+  // ─── In và Xuất PDF Biên bản Điều chuyển ───
   const handlePrintDieuChuyen = () => {
     printHtmlElement('print-bien-ban-dc-area', {
       title: `BienBan_DieuChuyen_${selectedDieuChuyen?.maDinhDanh || 'TTBYT'}`,
@@ -348,51 +348,66 @@ export default function LuanChuyen() {
       render: (_, __, index) => (bgPage - 1) * PAGE_SIZE + index + 1
     },
     {
-      title: 'Thiết bị y tế bàn giao', key: 'thietBi', minWidth: 260,
+      title: 'Thiết bị y tế bàn giao', key: 'thietBi', width: 260, ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
-          <Space>
-            <Tag color="blue" style={{ fontWeight: 'bold' }}>{r.maDinhDanh}</Tag>
-            {r.model && <Tag color="cyan">Model: {r.model}</Tag>}
+        <div style={{ minWidth: 0 }}>
+          <Space size={4} wrap>
+            <Tag color="blue" style={{ fontWeight: 'bold', margin: 0 }}>{r.maDinhDanh}</Tag>
+            {r.model && <Tag color="cyan" style={{ margin: 0 }}>Model: {r.model}</Tag>}
           </Space>
-          <div style={{ fontWeight: 600, color: '#0f4c81', marginTop: 4, fontSize: '13.5px' }}>{r.tenThietBi}</div>
-          <div style={{ fontSize: '11px', color: '#64748b' }}>SN: {r.soSerial || '—'} {r.hangSanXuat ? `• ${r.hangSanXuat}` : ''}</div>
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ color: '#0f4c81', marginTop: 4, fontSize: '13.5px', display: 'block', maxWidth: 240 }}>
+              {r.tenThietBi}
+            </Text>
+          </Tooltip>
+          <Tooltip title={`SN: ${r.soSerial || '—'}${r.hangSanXuat ? ` • ${r.hangSanXuat}` : ''}`}>
+            <Text ellipsis style={{ fontSize: '11px', color: '#64748b', display: 'block', maxWidth: 240 }}>
+              SN: {r.soSerial || '—'} {r.hangSanXuat ? `• ${r.hangSanXuat}` : ''}
+            </Text>
+          </Tooltip>
         </div>
       ),
     },
     {
-      title: 'Người bàn giao (Bên giao)', dataIndex: 'nguoiBanGiao', width: 200,
+      title: 'Người bàn giao (Bên giao)', dataIndex: 'nguoiBanGiao', width: 205, ellipsis: { showTitle: false },
       render: (v) => (
-        <Space>
-          <Avatar size={24} icon={<UserOutlined />} style={{ background: '#0284c7' }} />
-          <div>
-            <div style={{ fontWeight: 600, color: '#1e293b', fontSize: '12.5px' }}>{v}</div>
-            <div style={{ fontSize: '10.5px', color: '#64748b' }}>Phòng Vật tư - TTBYT</div>
-          </div>
-        </Space>
+        <Tooltip title={v}>
+          <Space style={{ maxWidth: 185 }}>
+            <Avatar size={24} icon={<UserOutlined />} style={{ background: '#0284c7', flexShrink: 0 }} />
+            <div style={{ minWidth: 0 }}>
+              <Text strong ellipsis style={{ color: '#1e293b', fontSize: '12.5px', display: 'block', maxWidth: 145 }}>{v}</Text>
+              <div style={{ fontSize: '10.5px', color: '#64748b' }}>Phòng Vật tư - TTBYT</div>
+            </div>
+          </Space>
+        </Tooltip>
       ),
     },
     {
-      title: 'Người nhận (Bên nhận)', dataIndex: 'nguoiNhan', width: 200,
+      title: 'Người nhận (Bên nhận)', dataIndex: 'nguoiNhan', width: 205, ellipsis: { showTitle: false },
       render: (v, r) => (
-        <Space>
-          <Avatar size={24} icon={<UserOutlined />} style={{ background: '#16a34a' }} />
-          <div>
-            <div style={{ fontWeight: 600, color: '#1e293b', fontSize: '12.5px' }}>{v}</div>
-            <div style={{ fontSize: '10.5px', color: '#16a34a' }}>{r.tenKhoaPhongNhan || 'Khoa lâm sàng'}</div>
-          </div>
-        </Space>
+        <Tooltip title={`${v} (${r.tenKhoaPhongNhan || 'Khoa lâm sàng'})`}>
+          <Space style={{ maxWidth: 185 }}>
+            <Avatar size={24} icon={<UserOutlined />} style={{ background: '#16a34a', flexShrink: 0 }} />
+            <div style={{ minWidth: 0 }}>
+              <Text strong ellipsis style={{ color: '#1e293b', fontSize: '12.5px', display: 'block', maxWidth: 145 }}>{v}</Text>
+              <Text ellipsis style={{ fontSize: '10.5px', color: '#16a34a', display: 'block', maxWidth: 145 }}>{r.tenKhoaPhongNhan || 'Khoa lâm sàng'}</Text>
+            </div>
+          </Space>
+        </Tooltip>
       ),
     },
     {
-      title: 'Vị trí & Địa điểm lắp đặt', dataIndex: 'viTriBanGiao', width: 220,
+      title: 'Vị trí và Địa điểm lắp đặt', dataIndex: 'viTriBanGiao', width: 220, ellipsis: { showTitle: false },
       render: (v, r) => (
-        <div>
+        <div style={{ minWidth: 0 }}>
           {r.tenKhoaPhongNhan && <Tag color="purple" style={{ marginBottom: 4, display: 'inline-block' }}>{r.tenKhoaPhongNhan}</Tag>}
           {v ? (
-            <div style={{ fontSize: '12px', color: '#334155', display: 'flex', alignItems: 'center', gap: 4 }}>
-              <EnvironmentOutlined style={{ color: '#ea580c' }} /><span>{v}</span>
-            </div>
+            <Tooltip title={v}>
+              <div style={{ fontSize: '12px', color: '#334155', display: 'flex', alignItems: 'center', gap: 4, maxWidth: 200 }}>
+                <EnvironmentOutlined style={{ color: '#ea580c', flexShrink: 0 }} />
+                <Text ellipsis style={{ fontSize: '12px' }}>{v}</Text>
+              </div>
+            </Tooltip>
           ) : <Text type="secondary" italic>Chưa chỉ định phòng</Text>}
         </div>
       ),
@@ -407,7 +422,7 @@ export default function LuanChuyen() {
       ),
     },
     {
-      title: 'Biên bản & Hồ sơ', key: 'bienBan', width: 160, align: 'center',
+      title: 'Biên bản và Hồ sơ', key: 'bienBan', width: 155, align: 'center',
       render: (_, r) => (
         <Space direction="vertical" size={2} style={{ width: '100%', alignItems: 'center' }}>
           <Button type="primary" size="small" ghost icon={<PrinterOutlined />}
@@ -426,7 +441,7 @@ export default function LuanChuyen() {
       ),
     },
     {
-      title: 'Thao tác', key: 'action', width: 70, align: 'center',
+      title: 'Thao tác', key: 'action', width: 85, fixed: 'right', align: 'center',
       render: (_, r) => (
         <Button danger size="small" type="text" icon={<DeleteOutlined />}
           onClick={() => Modal.confirm({
@@ -442,22 +457,24 @@ export default function LuanChuyen() {
   // ─── Cột Điều chuyển ───
   const dcColumns = [
     {
-      title: 'STT', key: 'stt', width: 50, align: 'center',
+      title: 'STT', key: 'stt', width: 55, align: 'center',
       render: (_, __, index) => (dcPage - 1) * PAGE_SIZE + index + 1
     },
     {
-      title: 'Thiết bị y tế điều chuyển', key: 'thietBi', minWidth: 240,
+      title: 'Thiết bị y tế điều chuyển', key: 'thietBi', width: 250, ellipsis: { showTitle: false },
       render: (_, r) => (
-        <div>
+        <div style={{ minWidth: 0 }}>
           <Tag color="blue">{r.maDinhDanh}</Tag>
-          <div style={{ fontWeight: 600, color: '#0f4c81', marginTop: 2 }}>{r.tenThietBi}</div>
+          <Tooltip title={r.tenThietBi}>
+            <Text strong ellipsis style={{ color: '#0f4c81', marginTop: 2, display: 'block', maxWidth: 230 }}>{r.tenThietBi}</Text>
+          </Tooltip>
         </div>
       ),
     },
     {
       title: 'Luân chuyển giữa các khoa', key: 'route', width: 300,
       render: (_, r) => (
-        <Space>
+        <Space wrap size={4}>
           <Tag color="orange">{r.tenKhoaCu || 'Kho tổng vật tư'}</Tag>
           <ArrowRightOutlined style={{ color: '#0f4c81' }} />
           <Tag color="green">{r.tenKhoaMoi}</Tag>
@@ -474,20 +491,26 @@ export default function LuanChuyen() {
       ),
     },
     {
-      title: 'Người phê duyệt', dataIndex: 'nguoiPheDuyet', width: 180,
+      title: 'Người phê duyệt', dataIndex: 'nguoiPheDuyet', width: 185, ellipsis: { showTitle: false },
       render: (v) => v ? (
-        <Space>
-          <Avatar size={22} icon={<UserOutlined />} style={{ background: '#0f4c81' }} />
-          <Text style={{ fontSize: '12px' }}>{v}</Text>
-        </Space>
+        <Tooltip title={v}>
+          <Space style={{ maxWidth: 165 }}>
+            <Avatar size={22} icon={<UserOutlined />} style={{ background: '#0f4c81', flexShrink: 0 }} />
+            <Text ellipsis style={{ fontSize: '12px', maxWidth: 130 }}>{v}</Text>
+          </Space>
+        </Tooltip>
       ) : <Text type="secondary">—</Text>,
     },
     {
-      title: 'Tình trạng khi chuyển', dataIndex: 'tinhTrangKhiChuyen', ellipsis: true,
-      render: (v) => v || <Text type="secondary">—</Text>,
+      title: 'Tình trạng khi chuyển', dataIndex: 'tinhTrangKhiChuyen', width: 220, ellipsis: { showTitle: false },
+      render: (v) => v ? (
+        <Tooltip title={v}>
+          <Text ellipsis style={{ display: 'block', maxWidth: 200 }}>{v}</Text>
+        </Tooltip>
+      ) : <Text type="secondary">—</Text>,
     },
     {
-      title: 'Biên bản & Hồ sơ', key: 'bienBanDC', width: 160, align: 'center',
+      title: 'Biên bản và Hồ sơ', key: 'bienBanDC', width: 155, align: 'center',
       render: (_, r) => (
         <Space direction="vertical" size={2} style={{ width: '100%', alignItems: 'center' }}>
           <Button type="primary" size="small" ghost icon={<PrinterOutlined />}
@@ -506,7 +529,7 @@ export default function LuanChuyen() {
       ),
     },
     {
-      title: 'Thao tác', key: 'action', width: 70, align: 'center',
+      title: 'Thao tác', key: 'action', width: 85, fixed: 'right', align: 'center',
       render: (_, r) => (
         <Button danger size="small" type="text" icon={<DeleteOutlined />}
           onClick={() => Modal.confirm({
@@ -523,9 +546,9 @@ export default function LuanChuyen() {
   // RENDER
   // ═══════════════════════════════════════════════════════
   return (
-    <div style={{ padding: '24px', background: '#f8fafc', minHeight: '100vh' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* ─── Header ─── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
         <div>
           <Title level={3} style={{ margin: 0, color: '#0f4c81', display: 'flex', alignItems: 'center', gap: 10 }}>
             <SwapOutlined style={{ color: '#0284c7' }} />
@@ -640,7 +663,7 @@ export default function LuanChuyen() {
                   </Row>
                   <Table columns={bgColumns} dataSource={bgData} loading={bgLoading} rowKey="id"
                     pagination={{ current: bgPage, pageSize: PAGE_SIZE, total: bgTotal, onChange: (p) => setBgPage(p), showTotal: (t) => `Tổng số ${t} biên bản bàn giao` }}
-                    scroll={{ x: 1100 }} />
+                    scroll={{ x: 'max-content' }} />
                 </div>
               ),
             },
@@ -674,7 +697,7 @@ export default function LuanChuyen() {
                   </Row>
                   <Table columns={dcColumns} dataSource={dcData} loading={dcLoading} rowKey="id"
                     pagination={{ current: dcPage, pageSize: PAGE_SIZE, total: dcTotal, onChange: (p) => setDcPage(p), showTotal: (t) => `Tổng số ${t} lệnh điều chuyển` }}
-                    scroll={{ x: 1100 }} />
+                    scroll={{ x: 'max-content' }} />
                 </div>
               ),
             },
@@ -703,7 +726,7 @@ export default function LuanChuyen() {
           <Alert
             type="info"
             showIcon
-            message="Quy định kiểm soát thu hồi & phân công sử dụng:"
+            message="Quy định kiểm soát thu hồi và phân công sử dụng:"
             description="Thiết bị y tế đã thu hồi (đang lưu kho thu hồi, chờ thanh lý hoặc đã thanh lý) sẽ tự động chuyển trạng thái KHÓA SỬ DỤNG, không tiếp tục được phân công bàn giao hoặc điều chuyển lâm sàng theo quy định quản lý tài sản bệnh viện."
             style={{ marginBottom: 16 }}
           />
@@ -755,7 +778,7 @@ export default function LuanChuyen() {
           </Row>
           <Row gutter={16}>
             <Col xs={24} sm={12}>
-              <Form.Item label="Ngày bàn giao & đưa vào vận hành" name="ngayBanGiao"
+              <Form.Item label="Ngày bàn giao và đưa vào vận hành" name="ngayBanGiao"
                 rules={[{ required: true, message: 'Chọn ngày bàn giao' }]}>
                 <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" />
               </Form.Item>
@@ -954,8 +977,8 @@ export default function LuanChuyen() {
                   <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
                     <div style={{ fontWeight: 'bold', color: '#0284c7', marginBottom: 4 }}>1. BÊN GIAO (Đơn vị quản lý tài sản):</div>
                     <div style={{ fontSize: '10pt' }}>• Họ tên: <strong>{selectedBanGiao.nguoiBanGiao}</strong></div>
-                    <div style={{ fontSize: '9.5pt', color: '#64748b' }}>• Đơn vị: Phòng Vật tư & Trang thiết bị y tế</div>
-                    <div style={{ fontSize: '9.5pt', color: '#64748b' }}>• Trách nhiệm: Bàn giao máy, tài liệu kỹ thuật & đào tạo HDSD</div>
+                    <div style={{ fontSize: '9.5pt', color: '#64748b' }}>• Đơn vị: Phòng Vật tư và Trang thiết bị y tế</div>
+                    <div style={{ fontSize: '9.5pt', color: '#64748b' }}>• Trách nhiệm: Bàn giao máy, tài liệu kỹ thuật và đào tạo HDSD</div>
                   </div>
                 </Col>
                 <Col span={12}>
@@ -986,7 +1009,7 @@ export default function LuanChuyen() {
                 </Descriptions.Item>
                 <Descriptions.Item label="Hãng sản xuất">{selectedBanGiao.hangSanXuat || 'Chính hãng'}</Descriptions.Item>
                 <Descriptions.Item label="Thời điểm bàn giao">{dayjs(selectedBanGiao.ngayBanGiao).format('DD/MM/YYYY HH:mm')}</Descriptions.Item>
-                <Descriptions.Item label="Địa điểm & Vị trí lắp đặt" span={2}>
+                <Descriptions.Item label="Địa điểm và Vị trí lắp đặt" span={2}>
                   <EnvironmentOutlined style={{ color: '#ea580c', marginRight: 4 }} />
                   <strong>{selectedBanGiao.viTriBanGiao}</strong> ({selectedBanGiao.tenKhoaPhongNhan})
                 </Descriptions.Item>
@@ -1167,7 +1190,7 @@ export default function LuanChuyen() {
               </Descriptions>
             </div>
 
-            {/* III. Tình trạng & kết luận */}
+            {/* III. Tình trạng và kết luận */}
             <div style={{ marginBottom: 24, background: '#f8fafc', padding: '10px 14px', borderRadius: 6, border: '1px solid #cbd5e1' }}>
               <div style={{ fontWeight: 'bold', marginBottom: 4 }}>III. TÌNH TRẠNG THIẾT BỊ VÀ KẾT LUẬN ĐIỀU CHUYỂN:</div>
               <div style={{ fontSize: '9.5pt', lineHeight: 1.6 }}>

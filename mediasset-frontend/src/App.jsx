@@ -27,6 +27,7 @@ function App() {
   return (
     <ConfigProvider
       locale={viVN}
+      getPopupContainer={() => document.body}
       theme={{
         token: {
           colorPrimary: '#0f4c81',

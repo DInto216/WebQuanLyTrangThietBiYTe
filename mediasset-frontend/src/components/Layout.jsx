@@ -66,6 +66,7 @@ const MainLayout = () => {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+  const [isCompactHeader, setIsCompactHeader] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1120);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const { user, logout, setIsLoginModalOpen } = useAuth();
   const navigate = useNavigate();
@@ -74,8 +75,10 @@ const MainLayout = () => {
   // Lắng nghe thay đổi kích thước màn hình để kích hoạt chế độ Drawer co giãn trên thiết bị di động
   useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth < 768;
+      const w = window.innerWidth;
+      const mobile = w < 768;
       setIsMobile(mobile);
+      setIsCompactHeader(w < 1120);
       if (!mobile) {
         setMobileDrawerOpen(false);
       }
@@ -398,12 +401,12 @@ const MainLayout = () => {
           }}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="3" y="3" width="18" height="13" rx="2" stroke="#38bdf8" strokeWidth="1.8" fill="none"/>
-            <polyline points="6,10 8,10 9.5,6 11,13 12.5,8 14,10 15,10 16.5,7 18,10" stroke="#38bdf8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-            <line x1="12" y1="16" x2="12" y2="19" stroke="#38bdf8" strokeWidth="1.8" strokeLinecap="round"/>
-            <line x1="8" y1="19" x2="16" y2="19" stroke="#38bdf8" strokeWidth="1.8" strokeLinecap="round"/>
-            <line x1="19" y1="2" x2="19" y2="6" stroke="#10b981" strokeWidth="1.5" strokeLinecap="round"/>
-            <line x1="17" y1="4" x2="21" y2="4" stroke="#10b981" strokeWidth="1.5" strokeLinecap="round"/>
+            <rect x="3" y="3" width="18" height="13" rx="2" stroke="#38bdf8" strokeWidth="1.8" fill="none" />
+            <polyline points="6,10 8,10 9.5,6 11,13 12.5,8 14,10 15,10 16.5,7 18,10" stroke="#38bdf8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <line x1="12" y1="16" x2="12" y2="19" stroke="#38bdf8" strokeWidth="1.8" strokeLinecap="round" />
+            <line x1="8" y1="19" x2="16" y2="19" stroke="#38bdf8" strokeWidth="1.8" strokeLinecap="round" />
+            <line x1="19" y1="2" x2="19" y2="6" stroke="#10b981" strokeWidth="1.5" strokeLinecap="round" />
+            <line x1="17" y1="4" x2="21" y2="4" stroke="#10b981" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
         </div>
 
@@ -586,7 +589,7 @@ const MainLayout = () => {
         </Sider>
       )}
 
-      {/* 2. Drawer trượt thông minh trên Thiết bị di động (Mobile / Tablet < 768px) */}
+      {/* 2. Drawer trượt thông minh trên Thiết bị di động (Mobile / Tablet dưới 768px) */}
       {isMobile && (
         <Drawer
           placement="left"
@@ -594,7 +597,12 @@ const MainLayout = () => {
           onClose={() => setMobileDrawerOpen(false)}
           closable={false}
           width={280}
-          styles={{ body: { padding: 0 } }}
+          styles={{
+            body: {
+              padding: 0,
+              background: 'linear-gradient(180deg, #071527 0%, #0d223f 50%, #061120 100%)',
+            },
+          }}
           className="luxury-sidebar"
         >
           {renderSidebarContent(true)}
@@ -605,34 +613,37 @@ const MainLayout = () => {
       <AntLayout
         style={{
           marginLeft: isMobile ? 0 : collapsed ? 80 : 275,
-          transition: 'all 0.2s ease',
+          transition: 'margin-left 0.2s ease',
           minHeight: '100vh',
-          background: '#f8fafc',
+          minWidth: 0,
+          flex: 1,
+          background: '#f4f6f9',
           display: 'flex',
           flexDirection: 'column',
         }}
       >
-        {/* Header - Thanh công cụ phía trên Glassmorphism */}
+        {/* Header - Thanh công cụ phía trên Glassmorphism chống đè chữ */}
         <Header
           style={{
             height: '64px',
             lineHeight: 'normal',
             padding: isMobile ? '0 12px' : '0 24px',
-            background: 'rgba(255, 255, 255, 0.95)',
+            background: 'rgba(255, 255, 255, 0.96)',
             backdropFilter: 'blur(10px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: isMobile ? '8px' : '16px',
             boxShadow: '0 1px 6px rgba(15, 23, 42, 0.06)',
             position: 'sticky',
             top: 0,
             zIndex: 90,
-            borderBottom: '1px solid #f1f5f9',
-            overflow: 'visible',
+            borderBottom: '1px solid #e2e8f0',
+            overflow: 'hidden',
           }}
         >
-          {/* Nút Đóng / Mở Sidebar và Tiêu đề trang */}
-          <Space size="middle" align="center" style={{ lineHeight: 'normal' }}>
+          {/* Nút Đóng / Mở Sidebar và Tiêu đề trang (tự thu gọn khi màn hình hẹp để không đè nút phải) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px', flex: 1, minWidth: 0, overflow: 'hidden' }}>
             <Button
               type="text"
               icon={
@@ -641,19 +652,20 @@ const MainLayout = () => {
                     ? <MenuFoldOutlined />
                     : <MenuUnfoldOutlined />
                   : collapsed
-                  ? <MenuUnfoldOutlined />
-                  : <MenuFoldOutlined />
+                    ? <MenuUnfoldOutlined />
+                    : <MenuFoldOutlined />
               }
               onClick={() => (isMobile ? setMobileDrawerOpen(!mobileDrawerOpen) : setCollapsed(!collapsed))}
               style={{
                 fontSize: '18px',
                 width: 40,
                 height: 40,
+                flexShrink: 0,
                 color: '#0f4c81',
                 borderRadius: '8px',
               }}
             />
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0, flex: 1, overflow: 'hidden' }}>
               <Title
                 level={4}
                 style={{
@@ -662,9 +674,16 @@ const MainLayout = () => {
                   fontSize: isMobile ? '15px' : '16.5px',
                   fontWeight: 700,
                   lineHeight: '22px',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
                 }}
               >
-                {isMobile ? 'MediAssetVN v2.5' : 'Hệ Thống Quản Lý Vòng Đời và Định Danh Trang Thiết Bị Y Tế'}
+                {isMobile
+                  ? 'MediAssetVN v2.5'
+                  : isCompactHeader
+                  ? 'Quản Lý Vòng Đời Thiết Bị Y Tế'
+                  : 'Hệ Thống Quản Lý Vòng Đời và Định Danh Trang Thiết Bị Y Tế'}
               </Title>
               {!isMobile && (
                 <Text
@@ -674,16 +693,19 @@ const MainLayout = () => {
                     lineHeight: '16px',
                     color: '#64748b',
                     marginTop: '1px',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
                   }}
                 >
                   Bệnh viện Đa khoa MediAsset • Phân hệ Quản trị Tài sản và Kỹ thuật
                 </Text>
               )}
             </div>
-          </Space>
+          </div>
 
           {/* Công cụ góc phải: Nút quét camera, Chuông thông báo, Ma trận phân quyền và Profile Cán bộ */}
-          <Space size="middle" align="center" style={{ lineHeight: 'normal' }}>
+          <Space size={isMobile ? 'small' : 'middle'} align="center" style={{ lineHeight: 'normal', flexShrink: 0 }}>
             <Tooltip title="Xem chi tiết phân quyền của các vai trò trong hệ thống">
               <Button
                 icon={<SafetyCertificateOutlined style={{ color: '#0284c7' }} />}
@@ -696,7 +718,7 @@ const MainLayout = () => {
                   fontSize: '12px',
                 }}
               >
-                {!isMobile && 'Phân Quyền Cán Bộ'}
+                {!isCompactHeader && 'Phân Quyền Cán Bộ'}
               </Button>
             </Tooltip>
 
@@ -706,15 +728,15 @@ const MainLayout = () => {
                 shape="circle"
                 onClick={() => setIsScannerOpen(true)}
                 style={{
-                  width: 40,
-                  height: 40,
+                  width: 38,
+                  height: 38,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: '#f0fdf4',
                   color: '#10b981',
                 }}
-                icon={<ScanOutlined style={{ fontSize: '19px' }} />}
+                icon={<ScanOutlined style={{ fontSize: '18px' }} />}
               />
             </Tooltip>
 
@@ -732,38 +754,40 @@ const MainLayout = () => {
                   shape="circle"
                   onClick={() => navigate('/canh-bao')}
                   style={{
-                    width: 40,
-                    height: 40,
+                    width: 38,
+                    height: 38,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: alertCount > 0 ? '#fff1f0' : '#f8fafc',
                   }}
-                  icon={<BellOutlined style={{ fontSize: '19px', color: alertCount > 0 ? '#cf1322' : '#64748b' }} />}
+                  icon={<BellOutlined style={{ fontSize: '18px', color: alertCount > 0 ? '#cf1322' : '#64748b' }} />}
                 />
               </Badge>
             </Tooltip>
 
-            <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
-              <Space style={{ cursor: 'pointer', padding: '4px 10px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+            <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
+              <Space style={{ cursor: 'pointer', padding: isMobile ? '4px' : '4px 10px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                 <Avatar style={{ backgroundColor: '#0f4c81', fontWeight: 'bold' }}>
                   {user?.hoTen ? user.hoTen.split(' ').pop()?.[0]?.toUpperCase() || 'K' : 'K'}
                 </Avatar>
-                <div style={{ lineHeight: 1.25, textAlign: 'left' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Text strong style={{ fontSize: '13px', color: '#1e293b' }}>
-                      {user?.hoTen || 'Kiều Đức Anh'}
+                {!isMobile && (
+                  <div style={{ lineHeight: 1.25, textAlign: 'left', maxWidth: 165, overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Text strong style={{ fontSize: '13px', color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {user?.hoTen || 'Kiều Đức Anh'}
+                      </Text>
+                      {user?.roleName && (
+                        <Tag color="blue" style={{ fontSize: '10px', margin: 0, padding: '0 4px', lineHeight: '16px', flexShrink: 0 }}>
+                          {user.roleName.replace('Quản trị viên Hệ thống', 'Admin').replace('Kỹ sư Thiết bị Y tế', 'Kỹ sư')}
+                        </Tag>
+                      )}
+                    </div>
+                    <Text type="secondary" style={{ fontSize: '11px', color: '#64748b', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {user?.tenKhoaPhong || user?.roleName || 'Phòng Vật tư TTBYT'}
                     </Text>
-                    {user?.roleName && (
-                      <Tag color="blue" style={{ fontSize: '10px', margin: 0, padding: '0 4px', lineHeight: '16px' }}>
-                        {user.roleName.replace('Quản trị viên Hệ thống', 'Admin').replace('Kỹ sư Thiết bị Y tế', 'Kỹ sư')}
-                      </Tag>
-                    )}
                   </div>
-                  <Text type="secondary" style={{ fontSize: '11px', color: '#64748b' }}>
-                    {user?.tenKhoaPhong || user?.roleName || 'Phòng Vật tư TTBYT'}
-                  </Text>
-                </div>
+                )}
               </Space>
             </Dropdown>
           </Space>
@@ -772,13 +796,14 @@ const MainLayout = () => {
         {/* Content - Khu vực hiển thị màn hình chính */}
         <Content
           style={{
-            margin: '16px 20px',
-            padding: '24px',
+            margin: isMobile ? '12px' : '16px 20px',
+            padding: isMobile ? '16px' : '24px',
             background: '#ffffff',
             borderRadius: '10px',
-            minHeight: 'calc(100vh - 112px)',
+            minHeight: 'calc(100vh - 104px)',
+            minWidth: 0,
             boxShadow: '0 1px 4px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.02)',
-            border: '1px solid #f1f5f9',
+            border: '1px solid #e2e8f0',
           }}
         >
           <Outlet />

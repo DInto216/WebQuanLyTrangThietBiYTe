@@ -50,7 +50,7 @@ export const PERMISSION_MATRIX = {
     reason: 'Chỉ Kỹ sư TTBYT hoặc Quản trị viên mới có chuyên môn kỹ thuật để lập hồ sơ thiết bị y tế vào hệ thống.',
   },
   'thietbi.edit': {
-    name: 'Chỉnh sửa thông số & cấu hình thiết bị',
+    name: 'Chỉnh sửa thông số và cấu hình thiết bị',
     roles: ['Admin', 'KySuThietBi'],
     reason: 'Việc thay đổi cấu hình kỹ thuật, vị trí hoặc linh kiện phải do Kỹ sư TTBYT phụ trách.',
   },
@@ -82,7 +82,7 @@ export const PERMISSION_MATRIX = {
     reason: 'Chỉ Quản trị viên mới được phép xóa khoa phòng sau khi đã điều chuyển toàn bộ thiết bị sang khoa khác.',
   },
 
-  // ─── 3. Nhập kho & Bàn giao thiết bị ───
+  // ─── 3. Nhập kho và Bàn giao thiết bị ───
   'nhapkho.create': {
     name: 'Lập phiếu nhập kho thiết bị',
     roles: ['Admin', 'KySuThietBi', 'KeToanTaiSan'],
@@ -99,14 +99,14 @@ export const PERMISSION_MATRIX = {
     reason: 'Yêu cầu kỹ sư kiểm tra an toàn vận hành trước khi ký biên bản bàn giao cho khoa lâm sàng.',
   },
 
-  // ─── 4. Bảo trì, Kiểm định & Báo hỏng ───
+  // ─── 4. Bảo trì, Kiểm định và Báo hỏng ───
   'baotri.create': {
-    name: 'Lập lịch bảo trì & kiểm định',
+    name: 'Lập lịch bảo trì và kiểm định',
     roles: ['Admin', 'KySuThietBi'],
     reason: 'Chuyên môn kỹ thuật y tế bắt buộc để lập chu kỳ và kế hoạch bảo dưỡng định kỳ.',
   },
   'baotri.execute': {
-    name: 'Thực hiện & Nghiệm thu bảo dưỡng',
+    name: 'Thực hiện và Nghiệm thu bảo dưỡng',
     roles: ['Admin', 'KySuThietBi'],
     reason: 'Chỉ Kỹ sư TTBYT hoặc đơn vị dịch vụ kỹ thuật có chứng chỉ mới được thực hiện và nghiệm thu.',
   },
@@ -116,26 +116,26 @@ export const PERMISSION_MATRIX = {
     reason: 'Mọi cán bộ y tế (Bác sĩ, Điều dưỡng) khi phát hiện thiết bị lỗi đều có quyền báo hỏng khẩn cấp.',
   },
   'baohong.resolve': {
-    name: 'Tiếp nhận & Sửa chữa sự cố thiết bị',
+    name: 'Tiếp nhận và Sửa chữa sự cố thiết bị',
     roles: ['Admin', 'KySuThietBi'],
     reason: 'Việc can thiệp sửa chữa, thay thế bo mạch phụ tùng bắt buộc do Kỹ sư TTBYT thực hiện.',
   },
 
-  // ─── 5. Tài chính, Khấu hao & Hợp đồng ───
+  // ─── 5. Tài chính, Khấu hao và Hợp đồng ───
   'khauhao.manage': {
-    name: 'Quản lý tài chính & Tính khấu hao tài sản',
+    name: 'Quản lý tài chính và Tính khấu hao tài sản',
     roles: ['Admin', 'KeToanTaiSan'],
     reason: 'Nghiệp vụ kế toán tài sản công chuyên biệt thuộc thẩm quyền của Phòng Tài chính Kế toán.',
   },
   'hopdong.manage': {
-    name: 'Quản lý hợp đồng & Bảo hành',
+    name: 'Quản lý hợp đồng và Bảo hành',
     roles: ['Admin', 'KeToanTaiSan', 'KySuThietBi'],
     reason: 'Yêu cầu quyền Kế toán tài sản, Kỹ sư TTBYT hoặc Ban Quản trị để theo dõi cam kết dịch vụ.',
   },
 
-  // ─── 6. Thu hồi & Thanh lý tài sản ───
+  // ─── 6. Thu hồi và Thanh lý tài sản ───
   'thanhly.create': {
-    name: 'Lập đề xuất thu hồi & thanh lý',
+    name: 'Lập đề xuất thu hồi và thanh lý',
     roles: ['Admin', 'KySuThietBi', 'KeToanTaiSan', 'NhanVienYTe'],
     reason: 'Khoa phòng quản lý thiết bị hoặc Kỹ sư đều có quyền lập đề xuất thanh lý khi thiết bị hết hạn.',
   },
@@ -150,14 +150,14 @@ export const PERMISSION_MATRIX = {
     reason: 'Chỉ Chủ tịch Hội đồng thanh lý / Quản trị viên mới được ban hành quyết định xử lý tài sản công.',
   },
   'thanhly.hoanthanh': {
-    name: 'Lưu chứng từ & Hoàn tất xóa sổ tài sản',
+    name: 'Lưu chứng từ và Hoàn tất xóa sổ tài sản',
     roles: ['Admin', 'KeToanTaiSan'],
     reason: 'Chỉ Kế toán tài sản hoặc Quản trị viên mới có thẩm quyền hạch toán giảm tài sản và xóa sổ.',
   },
 
-  // ─── 7. Quản trị hệ thống & Cán bộ ───
+  // ─── 7. Quản trị hệ thống và Cán bộ ───
   'nguoidung.manage': {
-    name: 'Quản trị cán bộ & Phân quyền',
+    name: 'Quản trị cán bộ và Phân quyền',
     roles: ['Admin'],
     reason: 'Chỉ Quản trị viên tối cao (Admin) mới có quyền tạo mới tài khoản và phân quyền sử dụng hệ thống.',
   },
