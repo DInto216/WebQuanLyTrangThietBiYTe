@@ -27,7 +27,7 @@ namespace MediAssetVN.API.Data
         public DbSet<LichSuDanhGiaLai> LichSuDanhGiaLais { get; set; } = null!;
         public DbSet<HopDongBaoHanh> HopDongBaoHanhs { get; set; } = null!;
 
-        // Đợt 4: Cụm Tiếp nhận & Nhập kho Thiết bị y tế
+        // Đợt 4: Cụm Tiếp nhận và Nhập kho Thiết bị y tế
         public DbSet<PhieuNhapKho> PhieuNhapKhos { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -57,40 +57,46 @@ namespace MediAssetVN.API.Data
                 .HasForeignKey(t => t.KhoaPhongId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Mối quan hệ 1 - N giữa ThietBi và LichBaoTri
+            // Mối quan hệ 1 - N giữa ThietBi và LichBaoTri (chặn xóa dây chuyền bảo vệ lịch sử vòng đời)
             modelBuilder.Entity<LichBaoTri>()
                 .HasOne(l => l.ThietBi)
                 .WithMany(t => t.LichBaoTris)
                 .HasForeignKey(l => l.ThietBiId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Mối quan hệ 1 - N giữa ThietBi và LichKiemDinh
             modelBuilder.Entity<LichKiemDinh>()
                 .HasOne(l => l.ThietBi)
                 .WithMany(t => t.LichKiemDinhs)
                 .HasForeignKey(l => l.ThietBiId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Mối quan hệ 1 - N giữa ThietBi và PhieuBaoHong
             modelBuilder.Entity<PhieuBaoHong>()
                 .HasOne(p => p.ThietBi)
                 .WithMany(t => t.PhieuBaoHongs)
                 .HasForeignKey(p => p.ThietBiId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Mối quan hệ 1 - N giữa ThietBi và PhieuBanGiao
             modelBuilder.Entity<PhieuBanGiao>()
                 .HasOne(p => p.ThietBi)
                 .WithMany(t => t.PhieuBanGiaos)
                 .HasForeignKey(p => p.ThietBiId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PhieuBanGiao>()
+                .HasOne(p => p.KhoaPhongNhan)
+                .WithMany()
+                .HasForeignKey(p => p.KhoaPhongNhanId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Mối quan hệ giữa ThietBi, KhoaPhongCu, KhoaPhongMoi và LichSuDieuChuyen
             modelBuilder.Entity<LichSuDieuChuyen>()
                 .HasOne(l => l.ThietBi)
                 .WithMany(t => t.LichSuDieuChuyens)
                 .HasForeignKey(l => l.ThietBiId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Tránh xung đột khóa ngoại (Multiple Cascade Paths) cho LichSuDieuChuyen
             modelBuilder.Entity<LichSuDieuChuyen>()
@@ -110,7 +116,7 @@ namespace MediAssetVN.API.Data
                 .HasOne(p => p.ThietBi)
                 .WithMany(t => t.PhieuThanhLys)
                 .HasForeignKey(p => p.ThietBiId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Cụm Tài chính - Kế toán:
 
@@ -123,23 +129,50 @@ namespace MediAssetVN.API.Data
                 .HasOne(k => k.ThietBi)
                 .WithOne(t => t.ThongTinKhauHao)
                 .HasForeignKey<ThongTinKhauHao>(k => k.ThietBiId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Mối quan hệ 1 - N giữa ThongTinKhauHao và ChiTietKyKhauHao
             modelBuilder.Entity<ChiTietKyKhauHao>()
                 .HasOne(c => c.ThongTinKhauHao)
                 .WithMany(k => k.ChiTietKyKhauHaos)
                 .HasForeignKey(c => c.ThongTinKhauHaoId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Mối quan hệ 1 - N giữa ThietBi và LichSuDanhGiaLai
             modelBuilder.Entity<LichSuDanhGiaLai>()
                 .HasOne(l => l.ThietBi)
                 .WithMany(t => t.LichSuDanhGiaLais)
                 .HasForeignKey(l => l.ThietBiId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
-            // Cấu hình Precision cho các trường Decimal tránh cảnh báo Data Truncation
+            // Mối quan hệ giữa KhoaPhong và PhieuNhapKho
+            modelBuilder.Entity<PhieuNhapKho>()
+                .HasOne(p => p.KhoaPhong)
+                .WithMany()
+                .HasForeignKey(p => p.KhoaPhongId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Chỉ mục duy nhất cho Số phiếu nhập kho và Số hợp đồng bảo hành
+            modelBuilder.Entity<PhieuNhapKho>()
+                .HasIndex(p => p.SoPhieuNhap)
+                .IsUnique();
+
+            modelBuilder.Entity<HopDongBaoHanh>()
+                .HasIndex(h => h.SoHopDong)
+                .IsUnique();
+
+            // Cấu hình Precision (18,2) đồng bộ cho toàn bộ trường tiền tệ
+            modelBuilder.Entity<ThongTinKhauHao>(entity =>
+            {
+                entity.Property(e => e.NguyenGia).HasPrecision(18, 2);
+                entity.Property(e => e.GiaTriDaKhauHaoLuyKe).HasPrecision(18, 2);
+                entity.Property(e => e.GiaTriConLai).HasPrecision(18, 2);
+            });
+
+            modelBuilder.Entity<ChiTietKyKhauHao>()
+                .Property(c => c.SoTienKhauHao)
+                .HasPrecision(18, 2);
+
             modelBuilder.Entity<PhieuNhapKho>()
                 .Property(p => p.TongGiaTri)
                 .HasPrecision(18, 2);

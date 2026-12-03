@@ -163,7 +163,7 @@ const Dashboard = () => {
     ],
     datasets: [
       {
-        data: [dangHoatDong || 1, dangBaoTri, choThanhLy],
+        data: [dangHoatDong, dangBaoTri, choThanhLy],
         backgroundColor: ['#52c41a', '#faad14', '#ff4d4f'],
         borderColor: '#ffffff',
         borderWidth: 2,

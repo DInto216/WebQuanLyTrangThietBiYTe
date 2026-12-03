@@ -28,14 +28,24 @@ namespace MediAssetVN.API.DTOs
     public class CreateHopDongBaoHanhDto
     {
         [Required(ErrorMessage = "Số hợp đồng là bắt buộc")]
+        [StringLength(100, ErrorMessage = "Số hợp đồng tối đa 100 ký tự")]
         public string SoHopDong { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Tên nhà cung cấp là bắt buộc")]
+        [StringLength(255, ErrorMessage = "Tên nhà cung cấp tối đa 255 ký tự")]
         public string TenNhaCungCap { get; set; } = string.Empty;
 
+        [StringLength(50, ErrorMessage = "Số điện thoại nhà cung cấp tối đa 50 ký tự")]
         public string? SdtNCC { get; set; }
+
+        [EmailAddress(ErrorMessage = "Email nhà cung cấp không hợp lệ")]
+        [StringLength(100, ErrorMessage = "Email nhà cung cấp tối đa 100 ký tự")]
         public string? EmailNCC { get; set; }
+
+        [Range(0, 4, ErrorMessage = "Loại hợp đồng không hợp lệ")]
         public int LoaiHopDong { get; set; } = 0;
+
+        [StringLength(500, ErrorMessage = "Mô tả tối đa 500 ký tự")]
         public string? MoTa { get; set; }
 
         [Required(ErrorMessage = "Ngày bắt đầu là bắt buộc")]
@@ -44,9 +54,15 @@ namespace MediAssetVN.API.DTOs
         [Required(ErrorMessage = "Ngày kết thúc là bắt buộc")]
         public DateTime NgayKetThuc { get; set; }
 
+        [Range(0, 999999999999.99, ErrorMessage = "Giá trị hợp đồng phải lớn hơn hoặc bằng 0")]
         public decimal GiaTriHopDong { get; set; } = 0;
+
+        [Range(0, 1000, ErrorMessage = "Số lần bảo trì phải từ 0 đến 1000")]
         public int SoLanBaoTri { get; set; } = 0;
+
+        [StringLength(1000, ErrorMessage = "Ghi chú tối đa 1000 ký tự")]
         public string? GhiChu { get; set; }
+
         public List<string>? ThietBiLienQuan { get; set; }
     }
 

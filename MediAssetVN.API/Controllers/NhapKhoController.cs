@@ -154,7 +154,7 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Lập Phiếu Nhập Kho và Tự động sinh danh mục Thiết bị y tế vào cơ sở dữ liệu
         /// </summary>
-        [Authorize(Roles = "Admin,KySuThietBi")]
+        [Authorize(Roles = "Admin,KySuThietBi,KeToanTaiSan")]
         [HttpPost]
         public async Task<IActionResult> TaoMoi([FromBody] TaoPhieuNhapKhoDto request)
         {
@@ -249,8 +249,8 @@ namespace MediAssetVN.API.Controllers
                     KhoaPhongId = targetKhoaId,
                     TrangThai = TrangThaiThietBi.SanSangSuDung,
                     MucDoRuiRo = item.MucDoRuiRo,
-                    HoSoDinhKem = !string.IsNullOrWhiteSpace(request.HoSoDinhKem) 
-                        ? request.HoSoDinhKem 
+                    HoSoDinhKem = !string.IsNullOrWhiteSpace(request.HoSoDinhKem)
+                        ? request.HoSoDinhKem
                         : $"Nhập kho theo Phiếu số {soPhieu} từ Nhà cung cấp {request.NhaCungCap}. Nghiệm thu đạt chuẩn kỹ thuật y tế."
                 };
 

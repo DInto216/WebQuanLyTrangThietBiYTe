@@ -485,7 +485,7 @@ export default function KhauHaoTaiSan() {
             Xuất Excel
           </Button>
           <Button icon={<PrinterOutlined />} onClick={handleOpenPrint} style={{ backgroundColor: '#0f4c81', color: '#fff', borderColor: '#0f4c81' }}>
-            In Bảng Khấu Hao (A4)
+            In Bảng Khấu Hao
           </Button>
           <Button icon={<CalculatorOutlined />} onClick={() => setModalCalc(true)}>
             Tính nhanh KH
@@ -705,10 +705,16 @@ export default function KhauHaoTaiSan() {
               placeholder="Chọn thiết bị..."
               optionFilterProp="children"
               filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
-              options={(Array.isArray(thietBiList) ? thietBiList : []).map((t) => ({
-                value: t.id,
-                label: `[${t.maDinhDanh}] ${t.tenThietBi}`,
-              }))}
+              options={(Array.isArray(thietBiList) ? thietBiList : []).map((t) => {
+                const isLiquidated = t.trangThai === 6 || t.trangThai === 'DaThanhLy';
+                return {
+                  value: t.id,
+                  disabled: isLiquidated,
+                  label: isLiquidated
+                    ? `[${t.maDinhDanh}] ${t.tenThietBi} - [ĐÃ THANH LÝ - ĐÓNG SỔ]`
+                    : `[${t.maDinhDanh}] ${t.tenThietBi}`,
+                };
+              })}
             />
           </Form.Item>
           <Row gutter={16}>
@@ -823,7 +829,7 @@ export default function KhauHaoTaiSan() {
             onClick={handleExecutePrint}
             style={{ backgroundColor: '#0f4c81', borderColor: '#0f4c81' }}
           >
-            In Khổ Ngang (A4)
+            In Khổ Ngang
           </Button>,
         ]}
       >

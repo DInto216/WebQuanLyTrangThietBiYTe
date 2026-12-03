@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using MediAssetVN.API.Data;
 using MediAssetVN.API.DTOs;
 using MediAssetVN.API.Enums;
+using MediAssetVN.API.Extensions;
 using MediAssetVN.API.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -31,7 +32,6 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Lấy danh sách phiếu thu hồi, thanh lý (có tìm kiếm, lọc theo trạng thái, phân trang).
         /// </summary>
-        [AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> GetAll(
             [FromQuery] string? search = null,
@@ -42,7 +42,16 @@ namespace MediAssetVN.API.Controllers
             var query = _context.PhieuThanhLys
                 .Include(p => p.ThietBi)
                     .ThenInclude(t => t.KhoaPhong)
-                .AsQueryable();
+                .AsNoTracking();
+
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (!userKhoaId.HasValue)
+                    return StatusCode(403, new { Success = false, Message = "Tài khoản chưa được gắn Khoa/Phòng quản lý." });
+
+                query = query.Where(p => p.ThietBi.KhoaPhongId == userKhoaId.Value);
+            }
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -90,12 +99,33 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Lấy thống kê KPI 5 bước quy trình thu hồi, thanh lý.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("thong-ke")]
         public async Task<IActionResult> GetThongKe()
         {
-            var all = await _context.PhieuThanhLys.Include(p => p.ThietBi).ToListAsync();
-            var lockedCount = await _context.ThietBis.CountAsync(t =>
+            var phieuQuery = _context.PhieuThanhLys.AsNoTracking();
+            var tbQuery = _context.ThietBis.AsNoTracking();
+
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (userKhoaId.HasValue)
+                {
+                    phieuQuery = phieuQuery.Where(p => p.ThietBi.KhoaPhongId == userKhoaId.Value);
+                    tbQuery = tbQuery.Where(t => t.KhoaPhongId == userKhoaId.Value);
+                }
+                else
+                {
+                    phieuQuery = phieuQuery.Where(_ => false);
+                    tbQuery = tbQuery.Where(_ => false);
+                }
+            }
+
+            var grouped = await phieuQuery
+                .GroupBy(p => p.TrangThai)
+                .Select(g => new { TrangThai = g.Key, Count = g.Count() })
+                .ToListAsync();
+
+            var lockedCount = await tbQuery.CountAsync(t =>
                 t.TrangThai == TrangThaiThietBi.ChoThuHoi ||
                 t.TrangThai == TrangThaiThietBi.ChoThanhLy ||
                 t.TrangThai == TrangThaiThietBi.DaThanhLy);
@@ -105,12 +135,12 @@ namespace MediAssetVN.API.Controllers
                 Success = true,
                 Data = new ThanhLyThongKeDto
                 {
-                    TongDeXuat = all.Count,
-                    ChoDuyet = all.Count(p => p.TrangThai == TrangThaiThanhLy.ChoDuyet),
-                    DaPheDuyet = all.Count(p => p.TrangThai == TrangThaiThanhLy.DaPheDuyet),
-                    DaBanGiaoKho = all.Count(p => p.TrangThai == TrangThaiThanhLy.DaBanGiaoKho),
-                    DaCoQuyetDinh = all.Count(p => p.TrangThai == TrangThaiThanhLy.DaCoQuyetDinh),
-                    HoanThanh = all.Count(p => p.TrangThai == TrangThaiThanhLy.HoanThanh),
+                    TongDeXuat = grouped.Sum(x => x.Count),
+                    ChoDuyet = grouped.Where(x => x.TrangThai == TrangThaiThanhLy.ChoDuyet).Sum(x => x.Count),
+                    DaPheDuyet = grouped.Where(x => x.TrangThai == TrangThaiThanhLy.DaPheDuyet).Sum(x => x.Count),
+                    DaBanGiaoKho = grouped.Where(x => x.TrangThai == TrangThaiThanhLy.DaBanGiaoKho).Sum(x => x.Count),
+                    DaCoQuyetDinh = grouped.Where(x => x.TrangThai == TrangThaiThanhLy.DaCoQuyetDinh).Sum(x => x.Count),
+                    HoanThanh = grouped.Where(x => x.TrangThai == TrangThaiThanhLy.HoanThanh).Sum(x => x.Count),
                     DangKhoaSuDung = lockedCount
                 }
             });
@@ -119,18 +149,25 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Lấy chi tiết hồ sơ thu hồi, thanh lý theo ID.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {
             var entity = await _context.PhieuThanhLys
                 .Include(p => p.ThietBi).ThenInclude(t => t.KhoaPhong)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Id == id);
 
             if (entity == null)
                 return NotFound(new { Success = false, Message = "Không tìm thấy hồ sơ thanh lý." });
 
-            var kh = await _context.ThongTinKhauHaos.FirstOrDefaultAsync(k => k.ThietBiId == entity.ThietBiId);
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (!userKhoaId.HasValue || entity.ThietBi.KhoaPhongId != userKhoaId.Value)
+                    return StatusCode(403, new { Success = false, Message = "Bạn chỉ được xem hồ sơ thanh lý của khoa/phòng mình." });
+            }
+
+            var kh = await _context.ThongTinKhauHaos.AsNoTracking().FirstOrDefaultAsync(k => k.ThietBiId == entity.ThietBiId);
             return Ok(new { Success = true, Data = MapToDto(entity, kh) });
         }
 
@@ -376,15 +413,16 @@ namespace MediAssetVN.API.Controllers
         }
 
         /// <summary>
-        /// Nạp bộ dữ liệu kiểm thử đầy đủ 5 bước quy trình thu hồi, thanh lý.
+        /// Nạp bộ dữ liệu kiểm thử đầy đủ 5 bước quy trình thu hồi, thanh lý (chỉ áp dụng khi chưa có dữ liệu).
         /// </summary>
-        [AllowAnonymous]
+        [Authorize(Roles = "Admin,KySuThietBi,KeToanTaiSan")]
         [HttpPost("nap-mau-du-lieu")]
         public async Task<IActionResult> NapMauDuLieu()
         {
-            var oldList = await _context.PhieuThanhLys.ToListAsync();
-            _context.PhieuThanhLys.RemoveRange(oldList);
-            await _context.SaveChangesAsync();
+            if (await _context.PhieuThanhLys.AnyAsync())
+            {
+                return BadRequest(new { Success = false, Message = "Hệ thống đã có hồ sơ thu hồi/thanh lý. Chức năng nạp mẫu không ghi đè dữ liệu hiện có." });
+            }
 
             var devices = await _context.ThietBis.ToListAsync();
             if (devices.Count < 5)

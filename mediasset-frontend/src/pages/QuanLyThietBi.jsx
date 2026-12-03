@@ -512,6 +512,7 @@ const QuanLyThietBi = () => {
     try {
       const res = await apiClient.post('/ThietBi/tao-qr', {
         maDinhDanh: device.maDinhDanh,
+        clientOrigin: window.location.origin,
       });
 
       if (res.data && res.data.success) {
@@ -775,10 +776,11 @@ const QuanLyThietBi = () => {
           </Tooltip>
 
           {canCreateOrEdit && (
-            <Tooltip title="Chỉnh sửa thông tin">
+            <Tooltip title={record.trangThai === 6 || record.trangThai === 'DaThanhLy' ? 'Thiết bị đã thanh lý, bị khóa chỉnh sửa' : 'Chỉnh sửa thông tin'}>
               <Button
                 size="small"
                 icon={<EditOutlined />}
+                disabled={record.trangThai === 6 || record.trangThai === 'DaThanhLy'}
                 onClick={() => handleOpenEditModal(record)}
               />
             </Tooltip>

@@ -1565,11 +1565,15 @@ const BaoTriKiemDinh = () => {
           {!editingM && (
             <Form.Item name="thietBiId" label="Thiết bị y tế" rules={[{ required: true, message: 'Chọn thiết bị' }]}>
               <Select placeholder="Chọn thiết bị bảo trì" showSearch optionFilterProp="children">
-                {devices.map((d) => (
-                  <Option key={d.id} value={d.id}>
-                    {d.maDinhDanh} - {d.tenThietBi} ({d.tenKhoaPhong})
-                  </Option>
-                ))}
+                {devices.map((d) => {
+                  const isLocked = d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
+                    d.trangThai === 'ChoThuHoi' || d.trangThai === 'ChoThanhLy' || d.trangThai === 'DaThanhLy';
+                  return (
+                    <Option key={d.id} value={d.id} disabled={isLocked}>
+                      {d.maDinhDanh} - {d.tenThietBi} ({d.tenKhoaPhong}){isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}
+                    </Option>
+                  );
+                })}
               </Select>
             </Form.Item>
           )}
@@ -1629,12 +1633,15 @@ const BaoTriKiemDinh = () => {
                 <Form.Item name="thietBiId" label="Thiết bị y tế thực hiện" rules={[{ required: true, message: 'Chọn thiết bị' }]}>
                   <Select placeholder="Chọn thiết bị y tế" showSearch optionFilterProp="children">
                     {devices.map((d) => {
+                      const isLocked = d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
+                        d.trangThai === 'ChoThuHoi' || d.trangThai === 'ChoThanhLy' || d.trangThai === 'DaThanhLy';
                       let tagNote = '';
-                      if (d.canKiemDinh && d.canHieuChuan) tagNote = ' [KĐ và HC bắt buộc]';
+                      if (isLocked) tagNote = ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]';
+                      else if (d.canKiemDinh && d.canHieuChuan) tagNote = ' [KĐ và HC bắt buộc]';
                       else if (d.canKiemDinh) tagNote = ' [Bắt buộc KĐ]';
                       else if (d.canHieuChuan) tagNote = ' [Bắt buộc HC]';
                       return (
-                        <Option key={d.id} value={d.id}>
+                        <Option key={d.id} value={d.id} disabled={isLocked}>
                           {d.maDinhDanh} - {d.tenThietBi} ({d.tenKhoaPhong}){tagNote}
                         </Option>
                       );
@@ -1788,11 +1795,15 @@ const BaoTriKiemDinh = () => {
           {!editingB && (
             <Form.Item name="thietBiId" label="Thiết bị gặp sự cố" rules={[{ required: true, message: 'Chọn thiết bị' }]}>
               <Select placeholder="Chọn thiết bị báo hỏng" showSearch optionFilterProp="children">
-                {devices.map((d) => (
-                  <Option key={d.id} value={d.id}>
-                    {d.maDinhDanh} - {d.tenThietBi} ({d.tenKhoaPhong})
-                  </Option>
-                ))}
+                {devices.map((d) => {
+                  const isLocked = d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
+                    d.trangThai === 'ChoThuHoi' || d.trangThai === 'ChoThanhLy' || d.trangThai === 'DaThanhLy';
+                  return (
+                    <Option key={d.id} value={d.id} disabled={isLocked}>
+                      {d.maDinhDanh} - {d.tenThietBi} ({d.tenKhoaPhong}){isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}
+                    </Option>
+                  );
+                })}
               </Select>
             </Form.Item>
           )}

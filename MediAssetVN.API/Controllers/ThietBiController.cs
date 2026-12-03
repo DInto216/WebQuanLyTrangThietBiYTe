@@ -6,9 +6,11 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using MediAssetVN.API.Data;
 using MediAssetVN.API.DTOs;
 using MediAssetVN.API.Enums;
+using MediAssetVN.API.Extensions;
 using MediAssetVN.API.Models;
 using MediAssetVN.API.Services;
 
@@ -25,11 +27,27 @@ namespace MediAssetVN.API.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IQRCodeService _qrCodeService;
+        private readonly IConfiguration _configuration;
 
-        public ThietBiController(ApplicationDbContext context, IQRCodeService qrCodeService)
+        public ThietBiController(ApplicationDbContext context, IQRCodeService qrCodeService, IConfiguration configuration)
         {
             _context = context;
             _qrCodeService = qrCodeService;
+            _configuration = configuration;
+        }
+
+        private string BuildDeviceQrUrl(string maDinhDanh, string? clientOrigin = null)
+        {
+            var baseUrl = _configuration["FrontendBaseUrl"];
+            if (!string.IsNullOrWhiteSpace(clientOrigin) && Uri.TryCreate(clientOrigin.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                baseUrl = $"{uri.Scheme}://{uri.Authority}";
+            }
+            if (string.IsNullOrWhiteSpace(baseUrl))
+            {
+                baseUrl = "http://localhost:5173";
+            }
+            return $"{baseUrl.TrimEnd('/')}/tra-cuu-qr?code={Uri.EscapeDataString(maDinhDanh.Trim())}";
         }
 
         private static string GetTrangThaiText(TrangThaiThietBi trangThai) => trangThai switch
@@ -54,10 +72,8 @@ namespace MediAssetVN.API.Controllers
         };
 
         /// <summary>
-        /// API Endpoint lấy danh sách thiết bị có phân trang, tìm kiếm và lọc.
-        /// Cho phép truy cập để xem danh mục và phục vụ tra cứu.
+        /// API Endpoint lấy danh sách thiết bị có phân trang, tìm kiếm và lọc theo phân quyền khoa phòng.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> GetDanhSach([FromQuery] ThietBiQueryParameters query)
         {
@@ -66,6 +82,21 @@ namespace MediAssetVN.API.Controllers
                 var queryable = _context.ThietBis
                     .Include(t => t.KhoaPhong)
                     .AsNoTracking();
+
+                // Chặn truy cập chéo khoa phòng (IDOR) đối với Nhân viên Y tế lâm sàng
+                if (User.IsDepartmentScopedRole())
+                {
+                    var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                    if (!userKhoaId.HasValue)
+                    {
+                        return StatusCode(403, new
+                        {
+                            Success = false,
+                            Message = "Tài khoản nhân viên lâm sàng chưa được gắn Khoa/Phòng quản lý."
+                        });
+                    }
+                    queryable = queryable.Where(t => t.KhoaPhongId == userKhoaId.Value);
+                }
 
                 // Lọc theo từ khóa tìm kiếm
                 if (!string.IsNullOrWhiteSpace(query.Keyword))
@@ -235,10 +266,8 @@ namespace MediAssetVN.API.Controllers
         }
 
         /// <summary>
-        /// API Endpoint lấy chi tiết một thiết bị y tế theo ID.
-        /// Cho phép truy cập không cần đăng nhập phục vụ quét mã QR tại giường bệnh.
+        /// API Endpoint lấy chi tiết một thiết bị y tế theo ID (kiểm soát phạm vi khoa phòng).
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetChiTiet(Guid id)
         {
@@ -256,19 +285,34 @@ namespace MediAssetVN.API.Controllers
                 });
             }
 
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (!userKhoaId.HasValue || thietBi.KhoaPhongId != userKhoaId.Value)
+                {
+                    return StatusCode(403, new
+                    {
+                        Success = false,
+                        Message = "Bạn chỉ được xem chi tiết thiết bị thuộc khoa/phòng mình quản lý."
+                    });
+                }
+            }
+
             string? qrBase64 = null;
             try
             {
-                qrBase64 = _qrCodeService.GenerateQRCodeBase64(thietBi.MaDinhDanh);
+                qrBase64 = _qrCodeService.GenerateQRCodeBase64(BuildDeviceQrUrl(thietBi.MaDinhDanh));
             }
             catch { }
 
             var kiemDinh = await _context.LichKiemDinhs
+                .AsNoTracking()
                 .Where(k => k.ThietBiId == thietBi.Id)
                 .OrderByDescending(k => k.NgayHetHan)
                 .FirstOrDefaultAsync();
 
             var coBaoHong = await _context.PhieuBaoHongs
+                .AsNoTracking()
                 .AnyAsync(p => p.ThietBiId == thietBi.Id && !p.DaXuLy);
 
             var now = DateTime.UtcNow.Date;
@@ -352,23 +396,36 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// API Endpoint thống kê tổng quan trạng thái và phân loại rủi ro trang thiết bị.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("thong-ke")]
         public async Task<IActionResult> GetThongKe()
         {
+            var baseQuery = _context.ThietBis.AsNoTracking();
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                baseQuery = userKhoaId.HasValue
+                    ? baseQuery.Where(t => t.KhoaPhongId == userKhoaId.Value)
+                    : baseQuery.Where(_ => false);
+            }
+
+            var grouped = await baseQuery
+                .GroupBy(t => new { t.TrangThai, t.MucDoRuiRo })
+                .Select(g => new { g.Key.TrangThai, g.Key.MucDoRuiRo, Count = g.Count() })
+                .ToListAsync();
+
             var stats = new ThongKeThietBiDto
             {
-                TongSoThietBi = await _context.ThietBis.CountAsync(),
-                SanSangSuDung = await _context.ThietBis.CountAsync(t => t.TrangThai == TrangThaiThietBi.SanSangSuDung),
-                DangSuDung = await _context.ThietBis.CountAsync(t => t.TrangThai == TrangThaiThietBi.DangSuDung),
-                DangBaoTri = await _context.ThietBis.CountAsync(t => t.TrangThai == TrangThaiThietBi.DangBaoTri),
-                DangSuaChua = await _context.ThietBis.CountAsync(t => t.TrangThai == TrangThaiThietBi.DangSuaChua),
-                ChoThanhLy = await _context.ThietBis.CountAsync(t => t.TrangThai == TrangThaiThietBi.ChoThanhLy || t.TrangThai == TrangThaiThietBi.ChoThuHoi),
+                TongSoThietBi = grouped.Sum(x => x.Count),
+                SanSangSuDung = grouped.Where(x => x.TrangThai == TrangThaiThietBi.SanSangSuDung).Sum(x => x.Count),
+                DangSuDung = grouped.Where(x => x.TrangThai == TrangThaiThietBi.DangSuDung).Sum(x => x.Count),
+                DangBaoTri = grouped.Where(x => x.TrangThai == TrangThaiThietBi.DangBaoTri).Sum(x => x.Count),
+                DangSuaChua = grouped.Where(x => x.TrangThai == TrangThaiThietBi.DangSuaChua).Sum(x => x.Count),
+                ChoThanhLy = grouped.Where(x => x.TrangThai == TrangThaiThietBi.ChoThanhLy || x.TrangThai == TrangThaiThietBi.ChoThuHoi).Sum(x => x.Count),
                 // Thống kê phân loại rủi ro theo Nghị định 98/2021/NĐ-CP
-                SoLuongLoaiA = await _context.ThietBis.CountAsync(t => t.MucDoRuiRo == MucDoRuiRo.LoaiA),
-                SoLuongLoaiB = await _context.ThietBis.CountAsync(t => t.MucDoRuiRo == MucDoRuiRo.LoaiB),
-                SoLuongLoaiC = await _context.ThietBis.CountAsync(t => t.MucDoRuiRo == MucDoRuiRo.LoaiC),
-                SoLuongLoaiD = await _context.ThietBis.CountAsync(t => t.MucDoRuiRo == MucDoRuiRo.LoaiD),
+                SoLuongLoaiA = grouped.Where(x => x.MucDoRuiRo == MucDoRuiRo.LoaiA).Sum(x => x.Count),
+                SoLuongLoaiB = grouped.Where(x => x.MucDoRuiRo == MucDoRuiRo.LoaiB).Sum(x => x.Count),
+                SoLuongLoaiC = grouped.Where(x => x.MucDoRuiRo == MucDoRuiRo.LoaiC).Sum(x => x.Count),
+                SoLuongLoaiD = grouped.Where(x => x.MucDoRuiRo == MucDoRuiRo.LoaiD).Sum(x => x.Count),
             };
 
             return Ok(new
@@ -520,6 +577,15 @@ namespace MediAssetVN.API.Controllers
                 });
             }
 
+            if (thietBi.TrangThai == TrangThaiThietBi.DaThanhLy)
+            {
+                return BadRequest(new
+                {
+                    Success = false,
+                    Message = "Thiết bị đã hoàn tất thanh lý không thể chỉnh sửa hoặc khôi phục trạng thái vận hành."
+                });
+            }
+
             // Kiểm tra trùng Số Serial với thiết bị khác
             var serialExists = await _context.ThietBis.AnyAsync(t => t.Id != id && t.SoSerial.ToLower() == request.SoSerial.Trim().ToLower());
             if (serialExists)
@@ -575,12 +641,7 @@ namespace MediAssetVN.API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Xoa(Guid id)
         {
-            var thietBi = await _context.ThietBis
-                .Include(t => t.LichBaoTris)
-                .Include(t => t.LichKiemDinhs)
-                .Include(t => t.PhieuBaoHongs)
-                .Include(t => t.PhieuBanGiaos)
-                .FirstOrDefaultAsync(t => t.Id == id);
+            var thietBi = await _context.ThietBis.FirstOrDefaultAsync(t => t.Id == id);
 
             if (thietBi == null)
             {
@@ -591,8 +652,16 @@ namespace MediAssetVN.API.Controllers
                 });
             }
 
-            // Kiểm tra nếu thiết bị đã có lịch sử hoạt động thì chuyển sang trạng thái Đã thanh lý
-            bool hasHistory = thietBi.LichBaoTris.Any() || thietBi.LichKiemDinhs.Any() || thietBi.PhieuBaoHongs.Any() || thietBi.PhieuBanGiaos.Any();
+            // Kiểm tra toàn bộ lịch sử vòng đời và tài chính trước khi cho phép xóa vật lý
+            bool hasHistory = await _context.LichBaoTris.AnyAsync(x => x.ThietBiId == id)
+                || await _context.LichKiemDinhs.AnyAsync(x => x.ThietBiId == id)
+                || await _context.PhieuBaoHongs.AnyAsync(x => x.ThietBiId == id)
+                || await _context.PhieuBanGiaos.AnyAsync(x => x.ThietBiId == id)
+                || await _context.LichSuDieuChuyens.AnyAsync(x => x.ThietBiId == id)
+                || await _context.PhieuThanhLys.AnyAsync(x => x.ThietBiId == id)
+                || await _context.ThongTinKhauHaos.AnyAsync(x => x.ThietBiId == id)
+                || await _context.LichSuDanhGiaLais.AnyAsync(x => x.ThietBiId == id);
+
             if (hasHistory)
             {
                 thietBi.TrangThai = TrangThaiThietBi.DaThanhLy;
@@ -600,7 +669,7 @@ namespace MediAssetVN.API.Controllers
                 return Ok(new
                 {
                     Success = true,
-                    Message = "Thiết bị có lịch sử bảo trì/bàn giao nên hệ thống đã chuyển trạng thái sang 'Đã thanh lý' thay vì xóa hoàn toàn để bảo toàn hồ sơ lưu trữ."
+                    Message = "Thiết bị đã phát sinh lịch sử vòng đời hoặc hồ sơ tài chính nên hệ thống chuyển trạng thái sang 'Đã thanh lý' thay vì xóa để bảo toàn dữ liệu."
                 });
             }
 
@@ -615,12 +684,11 @@ namespace MediAssetVN.API.Controllers
         }
 
         /// <summary>
-        /// API Endpoint sinh mã QR định danh cho thiết bị y tế.
-        /// Yêu cầu quyền: Quản trị viên (Admin) hoặc Kỹ sư thiết bị (KySuThietBi).
+        /// API Endpoint sinh mã QR định danh nhúng đường dẫn tra cứu thiết bị y tế.
+        /// Cho phép mọi cán bộ đã đăng nhập in tem nhãn trong phạm vi khoa phòng được phân quyền.
         /// </summary>
-        [Authorize(Roles = "Admin,KySuThietBi")]
         [HttpPost("tao-qr")]
-        public IActionResult TaoQRCodeDinhDanh([FromBody] TaoQRCodeRequestDto request)
+        public async Task<IActionResult> TaoQRCodeDinhDanh([FromBody] TaoQRCodeRequestDto request)
         {
             if (!ModelState.IsValid)
             {
@@ -629,7 +697,23 @@ namespace MediAssetVN.API.Controllers
 
             try
             {
-                string qrCodeBase64 = _qrCodeService.GenerateQRCodeBase64(request.MaDinhDanh);
+                var maDinhDanh = request.MaDinhDanh.Trim();
+                if (User.IsDepartmentScopedRole())
+                {
+                    var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                    var dev = await _context.ThietBis.AsNoTracking().FirstOrDefaultAsync(t => t.MaDinhDanh == maDinhDanh);
+                    if (dev != null && (!userKhoaId.HasValue || dev.KhoaPhongId != userKhoaId.Value))
+                    {
+                        return StatusCode(403, new
+                        {
+                            Success = false,
+                            Message = "Bạn chỉ được in mã QR cho thiết bị thuộc khoa/phòng mình quản lý."
+                        });
+                    }
+                }
+
+                var qrUrl = BuildDeviceQrUrl(maDinhDanh, request.ClientOrigin);
+                string qrCodeBase64 = _qrCodeService.GenerateQRCodeBase64(qrUrl);
 
                 return Ok(new
                 {
@@ -637,7 +721,8 @@ namespace MediAssetVN.API.Controllers
                     Message = "Sinh mã QR định danh thiết bị thành công.",
                     Data = new
                     {
-                        MaDinhDanh = request.MaDinhDanh,
+                        MaDinhDanh = maDinhDanh,
+                        QrUrl = qrUrl,
                         QrCodeBase64 = qrCodeBase64
                     }
                 });
@@ -667,6 +752,10 @@ namespace MediAssetVN.API.Controllers
     public class TaoQRCodeRequestDto
     {
         [Required(ErrorMessage = "Mã định danh thiết bị không được để trống")]
+        [StringLength(100)]
         public string MaDinhDanh { get; set; } = string.Empty;
+
+        [StringLength(300)]
+        public string? ClientOrigin { get; set; }
     }
 }

@@ -751,7 +751,23 @@ const KhoaPhong = () => {
                   <Text type="secondary" style={{ fontSize: '11px' }}>
                     Hãng: {item.hangSanXuat}
                   </Text>
-                  <Tag color={item.trangThaiText === 'Sẵn sàng sử dụng' ? 'success' : item.trangThaiText === 'Đang sử dụng' ? 'processing' : 'warning'}>
+                  <Tag
+                    color={
+                      item.trangThai === 0 || item.trangThaiText === 'Sẵn sàng sử dụng'
+                        ? 'success'
+                        : item.trangThai === 1 || item.trangThaiText === 'Đang sử dụng'
+                        ? 'processing'
+                        : item.trangThai === 3 || item.trangThaiText === 'Đang sửa chữa'
+                        ? 'error'
+                        : item.trangThai === 4 || item.trangThaiText === 'Chờ thu hồi'
+                        ? 'magenta'
+                        : item.trangThai === 5 || item.trangThaiText === 'Chờ thanh lý'
+                        ? 'purple'
+                        : item.trangThai === 6 || item.trangThaiText === 'Đã thanh lý'
+                        ? 'default'
+                        : 'warning'
+                    }
+                  >
                     {item.trangThaiText || 'Đang sử dụng'}
                   </Tag>
                 </div>

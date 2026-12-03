@@ -87,6 +87,7 @@ namespace MediAssetVN.API.Controllers
         public decimal NguyenGia { get; set; }
 
         [Required(ErrorMessage = "Số tháng khấu hao không được để trống")]
+        [Range(1, 1200, ErrorMessage = "Số tháng khấu hao phải từ 1 đến 1200 tháng")]
         public int SoThangKhauHao { get; set; }
     }
 }

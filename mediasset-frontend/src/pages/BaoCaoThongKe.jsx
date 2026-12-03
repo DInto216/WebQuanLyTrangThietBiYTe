@@ -439,7 +439,7 @@ const BaoCaoThongKe = () => {
             onClick={handleExportExcel}
             style={{ backgroundColor: '#16a34a', borderColor: '#16a34a' }}
           >
-            Xuất File Excel (.xlsx)
+            Xuất File Excel
           </Button>
           <Button
             type="primary"
@@ -448,7 +448,7 @@ const BaoCaoThongKe = () => {
             onClick={handleExportPdf}
             style={{ backgroundColor: '#dc2626', borderColor: '#dc2626' }}
           >
-            Xuất File PDF (.pdf)
+            Xuất File PDF
           </Button>
           <Button
             type="primary"
@@ -456,7 +456,7 @@ const BaoCaoThongKe = () => {
             onClick={handlePrint}
             style={{ backgroundColor: '#0f4c81', borderColor: '#0f4c81' }}
           >
-            In / Xuất PDF (Khổ ngang A4)
+            In / Xuất PDF
           </Button>
         </Space>
       </div>
@@ -583,10 +583,10 @@ const BaoCaoThongKe = () => {
                   <div key={k.id} style={{ marginBottom: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
                       <Text strong>{k.tenKhoa}:</Text>
-                      <Tag color="geekblue">{k.soLuongThietBi || 1} máy</Tag>
+                      <Tag color="geekblue">{k.soLuongThietBi ?? 0} máy</Tag>
                     </div>
                     <Progress
-                      percent={Math.round(((k.soLuongThietBi || 1) / tongTB) * 100)}
+                      percent={Math.round(((k.soLuongThietBi ?? 0) / tongTB) * 100)}
                       size="small"
                       strokeColor="#0f4c81"
                     />
@@ -652,7 +652,9 @@ const BaoCaoThongKe = () => {
               <Option value={1}>Đang sử dụng</Option>
               <Option value={2}>Đang bảo trì</Option>
               <Option value={3}>Đang sửa chữa</Option>
-              <Option value={4}>Chờ thanh lý</Option>
+              <Option value={4}>Chờ thu hồi</Option>
+              <Option value={5}>Chờ thanh lý</Option>
+              <Option value={6}>Đã thanh lý</Option>
             </Select>
           </Col>
           <Col xs={24} sm={12} md={6}>

@@ -67,7 +67,7 @@ namespace MediAssetVN.API.Data
             }
             catch { }
 
-            // Đảm bảo bảng PhieuBaoHong có đủ cột phục vụ nghiệp vụ Sửa chữa & Nghiệm thu
+            // Đảm bảo bảng PhieuBaoHong có đủ cột phục vụ nghiệp vụ Sửa chữa và Nghiệm thu
             try
             {
                 context.Database.ExecuteSqlRaw(@"
@@ -309,7 +309,7 @@ namespace MediAssetVN.API.Data
                             tb.CanHieuChuan = true;
                             tb.ChuKyKiemDinhThang = 12;
                             tb.ChuKyHieuChuanThang = 12;
-                            tb.QuyChuanKiemDinh = "QCVN 02:2019/BYT & Thông tư 05/2022/TT-BYT";
+                            tb.QuyChuanKiemDinh = "QCVN 02:2019/BYT và Thông tư 05/2022/TT-BYT";
                             hasChanges = true;
                         }
                     }
@@ -661,7 +661,7 @@ namespace MediAssetVN.API.Data
                 context.SaveChanges();
             }
 
-            // 5. Khởi tạo Phiếu báo hỏng & Sửa chữa thiết bị mẫu nếu chưa có
+            // 5. Khởi tạo Phiếu báo hỏng và Sửa chữa thiết bị mẫu nếu chưa có
             if (!context.PhieuBaoHongs.Any() && context.ThietBis.Any())
             {
                 var thietBiList = context.ThietBis.ToList();
@@ -696,7 +696,7 @@ namespace MediAssetVN.API.Data
                         NguoiBao = "ĐD. Đặng Thu Thảo (Khoa Hồi sức tích cực)",
                         MoTaLoi = "Cáp đo SpO2 chập chờn tín hiệu ngắt quãng, bơm khí đo huyết áp tự động NIBP xả áp chậm gây sai số.",
                         MucDoUuTien = MucDoUuTien.Cao,
-                        DonViSuaChua = "Phòng Kỹ thuật & Vật tư - Bệnh viện MediAsset (Nội bộ)",
+                        DonViSuaChua = "Phòng Kỹ thuật và Vật tư - Bệnh viện MediAsset (Nội bộ)",
                         ThoiGianNgungHoatDong = 12,
                         LinhKienThayThe = "01 Dây cáp cảm biến SpO2 Mindray người lớn; 01 Bộ van xả khí NIBP Solenoid Valve",
                         ChiPhi = 4200000m,
@@ -772,7 +772,7 @@ namespace MediAssetVN.API.Data
                 }
             }
 
-            // 6. Khởi tạo Hợp đồng bảo hành & dịch vụ kỹ thuật mẫu nếu chưa có
+            // 6. Khởi tạo Hợp đồng bảo hành và dịch vụ kỹ thuật mẫu nếu chưa có
             if (!context.HopDongBaoHanhs.Any())
             {
                 context.HopDongBaoHanhs.AddRange(
@@ -848,7 +848,7 @@ namespace MediAssetVN.API.Data
                         SdtNCC = "024.3551.2200",
                         EmailNCC = "repair@meditec.vn",
                         LoaiHopDong = 4,
-                        MoTa = "Hợp đồng sửa chữa đột xuất thiết bị điện tử y sinh khoa Cấp cứu & ICU",
+                        MoTa = "Hợp đồng sửa chữa đột xuất thiết bị điện tử y sinh khoa Cấp cứu và ICU",
                         NgayBatDau = DateTime.UtcNow.AddMonths(-5),
                         NgayKetThuc = DateTime.UtcNow.AddMonths(7),
                         GiaTriHopDong = 30000000m,
@@ -1018,7 +1018,7 @@ namespace MediAssetVN.API.Data
                             Id = Guid.NewGuid(),
                             SoPhieuNhap = "PNK-2024-002",
                             NgayNhap = new DateTime(2024, 8, 14),
-                            NguonNhap = "Dự án Nâng cao năng lực Cấp cứu & Chống sốc Tim",
+                            NguonNhap = "Dự án Nâng cao năng lực Cấp cứu và Chống sốc Tim",
                             SoHopDong = "HĐ-2024/ZOLL-MED",
                             NhaCungCap = "Zoll Medical Corporation",
                             NguoiGiao = "Đỗ Quốc Bảo (Chuyên viên kỹ thuật)",
@@ -1161,7 +1161,7 @@ namespace MediAssetVN.API.Data
                     context.SaveChanges();
                 }
 
-                // 9. Khởi tạo dữ liệu mẫu Đánh giá lại trang thiết bị y tế (Tách riêng Kỹ thuật & Giá trị tài sản)
+                // 9. Khởi tạo dữ liệu mẫu Đánh giá lại trang thiết bị y tế (Tách riêng Kỹ thuật và Giá trị tài sản)
                 if (!context.LichSuDanhGiaLais.Any() && context.ThietBis.Any())
                 {
                     var allDevices = context.ThietBis.ToList();
@@ -1251,7 +1251,7 @@ namespace MediAssetVN.API.Data
                     context.SaveChanges();
                 }
 
-                // Khởi tạo dữ liệu mẫu Quy trình 5 bước Thu hồi & Thanh lý nếu chưa có
+                // Khởi tạo dữ liệu mẫu Quy trình 5 bước Thu hồi và Thanh lý nếu chưa có
                 if (!context.PhieuThanhLys.Any())
                 {
                     var allDevices = context.ThietBis.ToList();
@@ -1392,7 +1392,7 @@ namespace MediAssetVN.API.Data
                             NgayHoanThanh = new DateTime(2025, 11, 20),
                             NguoiThucHien = "CN. Phạm Thanh Thảo (Kế toán tài sản)",
                             GiaTriThucTeThuHoi = 5200000m,
-                            DonViTiepNhanXuLy = "Công ty CP Môi trường Đô thị & Xử lý chất thải y tế URENCO",
+                            DonViTiepNhanXuLy = "Công ty CP Môi trường Đô thị và Xử lý chất thải y tế URENCO",
                             ChungTuDinhKem = "[{\"ten\":\"BienBan_TieuHuy_URENCO.pdf\",\"url\":\"/uploads/samples/BienBan_TieuHuy.pdf\"},{\"ten\":\"HoaDon_ThanhLy_00912.pdf\",\"url\":\"/uploads/samples/HoaDon_ThanhLy.pdf\"},{\"ten\":\"GiayNopTien_KhoBac_NganSach.pdf\",\"url\":\"/uploads/samples/GiayNopTien.pdf\"}]",
                             GhiChuXoaSo = "Đã nộp 5.200.000 VNĐ vào tài khoản tạm giữ Kho bạc Nhà nước, kế toán đã thực hiện bút toán xóa sổ tài sản cố định số thẻ TSCĐ-00192."
                         };
@@ -1425,7 +1425,7 @@ namespace MediAssetVN.API.Data
                 {
                     id = Guid.NewGuid().ToString(),
                     loaiTaiLieu = "BienBanBanGiao",
-                    tenTaiLieu = "Biên bản nghiệm thu kỹ thuật & bàn giao sử dụng số 01/BB-BG",
+                    tenTaiLieu = "Biên bản nghiệm thu kỹ thuật và bàn giao sử dụng số 01/BB-BG",
                     fileName = "BienBan_BanGiao_NghiemThu.pdf",
                     fileUrl = "/uploads/samples/BienBan_BanGiao_NghiemThu.pdf",
                     fileSize = "2.4 MB",
@@ -1435,7 +1435,7 @@ namespace MediAssetVN.API.Data
                 {
                     id = Guid.NewGuid().ToString(),
                     loaiTaiLieu = "HuongDanSuDung",
-                    tenTaiLieu = $"Tài liệu hướng dẫn vận hành & an toàn Model {model}",
+                    tenTaiLieu = $"Tài liệu hướng dẫn vận hành và an toàn Model {model}",
                     fileName = "HDSD_QuyTrinh_VanHanh.pdf",
                     fileUrl = "/uploads/samples/HDSD_QuyTrinh_VanHanh.pdf",
                     fileSize = "4.8 MB",

@@ -26,6 +26,11 @@ namespace MediAssetVN.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly ApplicationDbContext _context;
 
+        private static readonly HashSet<string> AllowedRoles = new(StringComparer.Ordinal)
+        {
+            "Admin", "KySuThietBi", "NhanVienYTe", "KeToanTaiSan"
+        };
+
         public AuthController(
             UserManager<ApplicationUser> userManager,
             RoleManager<IdentityRole> roleManager,
@@ -54,7 +59,7 @@ namespace MediAssetVN.API.Controllers
             }
 
             var user = await _userManager.FindByEmailAsync(model.Email);
-            if (user == null || !await _userManager.CheckPasswordAsync(user, model.Password))
+            if (user == null)
             {
                 return Unauthorized(new AuthResponseDto
                 {
@@ -63,10 +68,31 @@ namespace MediAssetVN.API.Controllers
                 });
             }
 
+            if (await _userManager.IsLockedOutAsync(user))
+            {
+                return Unauthorized(new AuthResponseDto
+                {
+                    Success = false,
+                    Message = "Tài khoản đang tạm khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau 15 phút."
+                });
+            }
+
+            if (!await _userManager.CheckPasswordAsync(user, model.Password))
+            {
+                await _userManager.AccessFailedAsync(user);
+                return Unauthorized(new AuthResponseDto
+                {
+                    Success = false,
+                    Message = "Email hoặc mật khẩu không chính xác"
+                });
+            }
+
+            await _userManager.ResetAccessFailedCountAsync(user);
+
             var userRoles = await _userManager.GetRolesAsync(user);
             var primaryRole = userRoles.FirstOrDefault() ?? "NhanVienYTe";
 
-            // Tạo claims cho JWT
+            // Tạo claims cho JWT bao gồm định danh Khoa/Phòng để kiểm soát IDOR
             var authClaims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id),
@@ -75,12 +101,21 @@ namespace MediAssetVN.API.Controllers
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             };
 
+            if (user.KhoaPhongId.HasValue)
+            {
+                authClaims.Add(new Claim("KhoaPhongId", user.KhoaPhongId.Value.ToString()));
+            }
+
             foreach (var role in userRoles)
             {
                 authClaims.Add(new Claim(ClaimTypes.Role, role));
             }
 
-            var jwtKey = _configuration["Jwt:Key"] ?? "MediAssetVN_Secret_Key_For_Medical_Equipment_Management_System_2026";
+            var jwtKey = _configuration["Jwt:Key"];
+            if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+            {
+                throw new InvalidOperationException("Chưa cấu hình khóa bí mật JWT hợp lệ trong hệ thống.");
+            }
             var authSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
             var tokenDurationDays = Convert.ToInt32(_configuration["Jwt:DurationInDays"] ?? "7");
             var expiration = DateTime.UtcNow.AddDays(tokenDurationDays);
@@ -122,8 +157,9 @@ namespace MediAssetVN.API.Controllers
         }
 
         /// <summary>
-        /// Đăng ký tài khoản nhân viên / cán bộ mới
+        /// Đăng ký tài khoản nhân viên / cán bộ mới (chỉ Quản trị viên được phép thực hiện)
         /// </summary>
+        [Authorize(Roles = "Admin")]
         [HttpPost("register")]
         public async Task<ActionResult<AuthResponseDto>> Register([FromBody] RegisterDto model)
         {
@@ -133,6 +169,16 @@ namespace MediAssetVN.API.Controllers
                 {
                     Success = false,
                     Message = "Dữ liệu đăng ký không hợp lệ"
+                });
+            }
+
+            var roleToAssign = string.IsNullOrWhiteSpace(model.Role) ? "NhanVienYTe" : model.Role.Trim();
+            if (!AllowedRoles.Contains(roleToAssign))
+            {
+                return BadRequest(new AuthResponseDto
+                {
+                    Success = false,
+                    Message = "Vai trò phân quyền không nằm trong danh sách hợp lệ của hệ thống"
                 });
             }
 
@@ -167,11 +213,14 @@ namespace MediAssetVN.API.Controllers
                 });
             }
 
-            // Gán role
-            var roleToAssign = string.IsNullOrEmpty(model.Role) ? "NhanVienYTe" : model.Role;
+            // Chỉ gán vai trò đã được định nghĩa sẵn trong hệ thống
             if (!await _roleManager.RoleExistsAsync(roleToAssign))
             {
-                await _roleManager.CreateAsync(new IdentityRole(roleToAssign));
+                return BadRequest(new AuthResponseDto
+                {
+                    Success = false,
+                    Message = "Vai trò phân quyền chưa được khởi tạo"
+                });
             }
             await _userManager.AddToRoleAsync(user, roleToAssign);
 
@@ -243,20 +292,32 @@ namespace MediAssetVN.API.Controllers
         }
 
         /// <summary>
-        /// Danh sách cán bộ & người dùng trong hệ thống (dành cho trang Cán bộ & Phân quyền)
+        /// Danh sách cán bộ và người dùng trong hệ thống (dành cho trang Cán bộ và Phân quyền)
         /// </summary>
+        [Authorize(Roles = "Admin")]
         [HttpGet("users")]
         public async Task<ActionResult<IEnumerable<UserDto>>> GetAllUsers()
         {
-            var users = await _userManager.Users.Include(u => u.KhoaPhong).ToListAsync();
-            var userList = new List<UserDto>();
+            var users = await _userManager.Users
+                .AsNoTracking()
+                .Include(u => u.KhoaPhong)
+                .ToListAsync();
 
-            foreach (var user in users)
+            // Truy vấn gộp vai trò theo lô để loại bỏ lỗi N+1
+            var roleMappings = await (
+                from ur in _context.UserRoles.AsNoTracking()
+                join r in _context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                select new { ur.UserId, RoleName = r.Name }
+            ).ToListAsync();
+
+            var roleByUserId = roleMappings
+                .GroupBy(x => x.UserId)
+                .ToDictionary(g => g.Key, g => g.First().RoleName ?? "NhanVienYTe");
+
+            var userList = users.Select(user =>
             {
-                var roles = await _userManager.GetRolesAsync(user);
-                var primaryRole = roles.FirstOrDefault() ?? "NhanVienYTe";
-
-                userList.Add(new UserDto
+                var primaryRole = roleByUserId.GetValueOrDefault(user.Id, "NhanVienYTe");
+                return new UserDto
                 {
                     Id = user.Id,
                     HoTen = user.HoTen,
@@ -266,8 +327,8 @@ namespace MediAssetVN.API.Controllers
                     TenKhoaPhong = user.KhoaPhong?.TenKhoa,
                     Role = primaryRole,
                     RoleName = GetRoleFriendlyName(primaryRole)
-                });
-            }
+                };
+            }).ToList();
 
             return Ok(userList);
         }
@@ -275,18 +336,25 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Đổi vai trò của người dùng
         /// </summary>
+        [Authorize(Roles = "Admin")]
         [HttpPost("change-role")]
         public async Task<IActionResult> ChangeUserRole([FromQuery] string userId, [FromQuery] string newRole)
         {
+            if (string.IsNullOrWhiteSpace(newRole) || !AllowedRoles.Contains(newRole) || !await _roleManager.RoleExistsAsync(newRole))
+            {
+                return BadRequest(new { success = false, message = "Vai trò không hợp lệ" });
+            }
+
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (currentUserId == userId && !string.Equals(newRole, "Admin", StringComparison.Ordinal))
+            {
+                return BadRequest(new { success = false, message = "Không thể tự hạ quyền tài khoản quản trị đang đăng nhập" });
+            }
+
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
             {
-                return NotFound("Không tìm thấy người dùng");
-            }
-
-            if (!await _roleManager.RoleExistsAsync(newRole))
-            {
-                return BadRequest("Vai trò không hợp lệ");
+                return NotFound(new { success = false, message = "Không tìm thấy người dùng" });
             }
 
             var currentRoles = await _userManager.GetRolesAsync(user);
@@ -299,19 +367,26 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Xóa tài khoản người dùng
         /// </summary>
+        [Authorize(Roles = "Admin")]
         [HttpDelete("users/{id}")]
         public async Task<IActionResult> DeleteUser(string id)
         {
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (currentUserId == id)
+            {
+                return BadRequest(new { success = false, message = "Không thể tự xóa tài khoản quản trị đang đăng nhập" });
+            }
+
             var user = await _userManager.FindByIdAsync(id);
             if (user == null)
             {
-                return NotFound("Không tìm thấy người dùng");
+                return NotFound(new { success = false, message = "Không tìm thấy người dùng" });
             }
 
             var result = await _userManager.DeleteAsync(user);
             if (!result.Succeeded)
             {
-                return BadRequest("Xóa người dùng thất bại");
+                return BadRequest(new { success = false, message = "Xóa người dùng thất bại" });
             }
 
             return Ok(new { success = true, message = "Đã xóa người dùng khỏi hệ thống" });
@@ -340,8 +415,14 @@ namespace MediAssetVN.API.Controllers
                 return BadRequest(new { success = false, message = "Cập nhật thông tin thất bại" });
             }
 
-            if (!string.IsNullOrWhiteSpace(model.Role) && await _roleManager.RoleExistsAsync(model.Role))
+            if (!string.IsNullOrWhiteSpace(model.Role) && AllowedRoles.Contains(model.Role) && await _roleManager.RoleExistsAsync(model.Role))
             {
+                var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (currentUserId == id && !string.Equals(model.Role, "Admin", StringComparison.Ordinal))
+                {
+                    return BadRequest(new { success = false, message = "Không thể tự hạ quyền tài khoản quản trị đang đăng nhập" });
+                }
+
                 var currentRoles = await _userManager.GetRolesAsync(user);
                 await _userManager.RemoveFromRolesAsync(user, currentRoles);
                 await _userManager.AddToRoleAsync(user, model.Role);

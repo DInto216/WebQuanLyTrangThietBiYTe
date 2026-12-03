@@ -46,6 +46,7 @@ import apiClient from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { exportStyledExcel } from '../utils/excelExport';
 import { exportElementToPdf, printHtmlElement } from '../utils/pdfExport';
+import { hasPermission, notifyPermissionDenied } from '../utils/permissionRules.jsx';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -57,7 +58,8 @@ const { Option } = Select;
  * thời gian ngừng hoạt động, linh kiện thay thế, chi phí và nghiệm thu kỹ thuật.
  */
 export default function BaoHong() {
-  const { user } = useAuth();
+  const { user, setIsLoginModalOpen } = useAuth();
+  const canResolve = hasPermission(user?.role, 'baohong.resolve');
   const [loading, setLoading] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [danhSachBaoHong, setDanhSachBaoHong] = useState([]);
@@ -495,7 +497,13 @@ export default function BaoHong() {
               size="small"
               icon={<SafetyCertificateOutlined />}
               style={{ background: '#16a34a', borderColor: '#16a34a', fontSize: '11.5px' }}
-              onClick={() => openNghiemThu(record)}
+              onClick={() => {
+                if (!canResolve) {
+                  notifyPermissionDenied(user, 'baohong.resolve', () => setIsLoginModalOpen(true));
+                  return;
+                }
+                openNghiemThu(record);
+              }}
             >
               Nghiệm thu
             </Button>
@@ -510,15 +518,17 @@ export default function BaoHong() {
             </Button>
           )}
 
-          <Popconfirm
-            title="Xác nhận xóa phiếu sửa chữa này?"
-            description="Hành động này sẽ xóa vĩnh viễn phiếu khỏi sổ theo dõi."
-            onConfirm={() => handleDelete(record.id)}
-            okText="Xóa"
-            cancelText="Hủy"
-          >
-            <Button type="text" danger icon={<DeleteOutlined />} size="small" />
-          </Popconfirm>
+          {canResolve && (
+            <Popconfirm
+              title="Xác nhận xóa phiếu sửa chữa này?"
+              description="Hành động này sẽ xóa vĩnh viễn phiếu khỏi sổ theo dõi."
+              onConfirm={() => handleDelete(record.id)}
+              okText="Xóa"
+              cancelText="Hủy"
+            >
+              <Button type="text" danger icon={<DeleteOutlined />} size="small" />
+            </Popconfirm>
+          )}
         </Space>
       ),
     },
@@ -554,7 +564,7 @@ export default function BaoHong() {
             onClick={handleExportExcel}
             style={{ backgroundColor: '#16a34a', borderColor: '#16a34a' }}
           >
-            Xuất File Excel (.xlsx)
+            Xuất File Excel
           </Button>
           <Button
             type="primary"
@@ -764,10 +774,15 @@ export default function BaoHong() {
               showSearch
               placeholder="Tìm theo mã định danh hoặc tên thiết bị..."
               optionFilterProp="children"
-              options={danhSachThietBi.map((t) => ({
-                value: t.id,
-                label: `[${t.maDinhDanh}] ${t.tenThietBi} - ${t.tenKhoaPhong || 'Kho tổng'}`,
-              }))}
+              options={danhSachThietBi.map((t) => {
+                const isLocked = t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
+                  t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy';
+                return {
+                  value: t.id,
+                  disabled: isLocked,
+                  label: `[${t.maDinhDanh}] ${t.tenThietBi} - ${t.tenKhoaPhong || 'Kho tổng'}${isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}`,
+                };
+              })}
             />
           </Form.Item>
 
@@ -1013,7 +1028,7 @@ export default function BaoHong() {
             onClick={handleExportPdf}
             style={{ backgroundColor: '#dc2626', borderColor: '#dc2626' }}
           >
-            Xuất File PDF (.pdf)
+            Xuất File PDF
           </Button>,
           <Button
             key="print"
@@ -1022,7 +1037,7 @@ export default function BaoHong() {
             onClick={handlePrintBienBan}
             style={{ backgroundColor: '#0f4c81', borderColor: '#0f4c81' }}
           >
-            In Biên Bản (Khổ A4)
+            In Biên Bản
           </Button>,
         ]}
       >
@@ -1207,7 +1222,7 @@ export default function BaoHong() {
             }}
             style={{ backgroundColor: '#0f4c81' }}
           >
-            In Biên Bản (Khổ A4)
+            In Biên Bản
           </Button>,
         ]}
         width={680}

@@ -20,6 +20,8 @@
 TestResults/
 *.DotSettings.user
 appsettings.Production.json
+appsettings.Development.json
+appsettings.*.local.json
 
 # 3. Thu vien va thu muc ban giao cua Node.js va React Vite
 node_modules/

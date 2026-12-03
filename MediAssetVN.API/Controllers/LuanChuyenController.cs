@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using MediAssetVN.API.Data;
 using MediAssetVN.API.DTOs;
 using MediAssetVN.API.Enums;
+using MediAssetVN.API.Extensions;
 using MediAssetVN.API.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,9 +30,8 @@ namespace MediAssetVN.API.Controllers
         // ==================== ĐIỀU CHUYỂN ====================
 
         /// <summary>
-        /// Lấy lịch sử điều chuyển toàn bộ thiết bị (có lọc, phân trang).
+        /// Lấy lịch sử điều chuyển toàn bộ thiết bị (có lọc, phân trang và kiểm soát IDOR).
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("dieu-chuyen")]
         public async Task<IActionResult> GetDieuChuyen(
             [FromQuery] string? search = null,
@@ -43,7 +43,20 @@ namespace MediAssetVN.API.Controllers
                 .Include(l => l.ThietBi)
                 .Include(l => l.KhoaPhongCu)
                 .Include(l => l.KhoaPhongMoi)
-                .AsQueryable();
+                .AsNoTracking();
+
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (!userKhoaId.HasValue)
+                {
+                    return StatusCode(403, new { Success = false, Message = "Tài khoản chưa được gắn Khoa/Phòng quản lý." });
+                }
+                query = query.Where(l =>
+                    l.KhoaPhongCuId == userKhoaId.Value ||
+                    l.KhoaPhongMoiId == userKhoaId.Value ||
+                    l.ThietBi.KhoaPhongId == userKhoaId.Value);
+            }
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -183,9 +196,8 @@ namespace MediAssetVN.API.Controllers
         // ==================== BÀN GIAO ====================
 
         /// <summary>
-        /// Lấy danh sách phiếu bàn giao thiết bị (có lọc, phân trang).
+        /// Lấy danh sách phiếu bàn giao thiết bị (có lọc, phân trang và kiểm soát IDOR).
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("ban-giao")]
         public async Task<IActionResult> GetBanGiao(
             [FromQuery] string? search = null,
@@ -197,7 +209,19 @@ namespace MediAssetVN.API.Controllers
                 .Include(p => p.ThietBi)
                     .ThenInclude(t => t.KhoaPhong)
                 .Include(p => p.KhoaPhongNhan)
-                .AsQueryable();
+                .AsNoTracking();
+
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (!userKhoaId.HasValue)
+                {
+                    return StatusCode(403, new { Success = false, Message = "Tài khoản chưa được gắn Khoa/Phòng quản lý." });
+                }
+                query = query.Where(p =>
+                    p.ThietBi.KhoaPhongId == userKhoaId.Value ||
+                    p.KhoaPhongNhanId == userKhoaId.Value);
+            }
 
             if (!string.IsNullOrWhiteSpace(search))
             {

@@ -6,8 +6,10 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
     try {
+      const savedToken = localStorage.getItem('token');
       const savedUser = localStorage.getItem('user');
-      return savedUser ? JSON.parse(savedUser) : null;
+      if (!savedToken || !savedUser) return null;
+      return JSON.parse(savedUser);
     } catch {
       return null;
     }
@@ -17,7 +19,6 @@ export const AuthProvider = ({ children }) => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Khởi tạo mặc định nếu chưa có tài khoản đăng nhập: Tự động đăng nhập mẫu là Kiều Đức Anh để trải nghiệm mượt mà
   useEffect(() => {
     const initAuth = async () => {
       const storedToken = localStorage.getItem('token');
@@ -26,40 +27,45 @@ export const AuthProvider = ({ children }) => {
       if (storedToken && storedUser) {
         try {
           const parsed = JSON.parse(storedUser);
-          // Cập nhật tên nếu còn lưu tên cũ
-          if (parsed && (parsed.hoTen === 'KS. Nguyễn Văn Kỹ' || parsed.hoTen === 'Quản trị viên Hệ thống' || parsed.hoTen === 'TS.BS. Trần Hữu Phúc' || parsed.hoTen === 'ThS. Lê Tuyết Mai')) {
-            parsed.hoTen = 'Kiều Đức Anh';
-            localStorage.setItem('user', JSON.stringify(parsed));
-          }
           setUser(parsed);
           setToken(storedToken);
         } catch (e) {
           console.error('Lỗi phân tích người dùng lưu trữ:', e);
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+          setUser(null);
+          setToken(null);
+          setIsLoginModalOpen(true);
         }
       } else {
-        // Tự động gán người dùng mặc định đại diện để UI luôn sẵn sàng
-        const defaultUser = {
-          id: 'default-ky-su',
-          hoTen: 'Kiều Đức Anh',
-          email: 'ky.nguyen@mediasset.vn',
-          role: 'KySuThietBi',
-          roleName: 'Kỹ sư Thiết bị Y tế',
-          tenKhoaPhong: 'Phòng Vật tư TTBYT',
-          phoneNumber: '0912.345.678'
-        };
-        setUser(defaultUser);
-        localStorage.setItem('user', JSON.stringify(defaultUser));
+        // Không tự tạo người dùng giả mạo khi chưa có JWT Token hợp lệ
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setUser(null);
+        setToken(null);
+        setIsLoginModalOpen(true);
       }
       setLoading(false);
     };
 
+    const handleUnauthorized = () => {
+      setToken(null);
+      setUser(null);
+      setIsLoginModalOpen(true);
+    };
+
+    window.addEventListener('mediasset:unauthorized', handleUnauthorized);
     initAuth();
+
+    return () => {
+      window.removeEventListener('mediasset:unauthorized', handleUnauthorized);
+    };
   }, []);
 
   const login = async (email, password) => {
     try {
       const response = await apiClient.post('/Auth/login', { email, password });
-      if (response.data?.success) {
+      if (response.data?.success && response.data?.token) {
         const { token: jwtToken, user: userData } = response.data;
         setToken(jwtToken);
         setUser(userData);
@@ -80,6 +86,7 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    setIsLoginModalOpen(true);
   };
 
   return (
@@ -87,7 +94,7 @@ export const AuthProvider = ({ children }) => {
       value={{
         user,
         token,
-        isAuthenticated: !!token || !!user,
+        isAuthenticated: !!token && !!user,
         isLoginModalOpen,
         setIsLoginModalOpen,
         login,

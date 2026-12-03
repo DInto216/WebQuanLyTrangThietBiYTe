@@ -52,6 +52,7 @@ import apiClient from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { exportStyledExcel } from '../utils/excelExport';
 import { exportElementToPdf, printHtmlElement } from '../utils/pdfExport';
+import { hasPermission } from '../utils/permissionRules.jsx';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -70,7 +71,9 @@ const PHAN_CAP_MAP = {
 
 export default function DanhGiaLai() {
   const { user } = useAuth();
-  const canManage = user?.role === 'Admin' || user?.role === 'KySuThietBi' || user?.role === 'KeToanTaiSan';
+  const canEvaluateTech = hasPermission(user?.role, 'danhgialai.kythuat');
+  const canEvaluateFinance = hasPermission(user?.role, 'danhgialai.giatri');
+  const canDelete = hasPermission(user?.role, 'danhgialai.delete');
 
   const [activeTab, setActiveTab] = useState('kyThuat'); // 'kyThuat' hoặc 'giaTri'
   const [loading, setLoading] = useState(false);
@@ -513,7 +516,7 @@ export default function DanhGiaLai() {
             icon={<FileSearchOutlined />}
             onClick={() => { setSelectedRecord(r); setIsDetailModalOpen(true); }}
           />
-          {canManage && (
+          {canDelete && (
             <Popconfirm
               title="Xóa hồ sơ đánh giá này?"
               onConfirm={() => handleDelete(r.id)}
@@ -620,7 +623,7 @@ export default function DanhGiaLai() {
             icon={<FileSearchOutlined />}
             onClick={() => { setSelectedRecord(r); setIsDetailModalOpen(true); }}
           />
-          {canManage && (
+          {canDelete && (
             <Popconfirm
               title="Xóa hồ sơ đánh giá này?"
               onConfirm={() => handleDelete(r.id)}
@@ -654,25 +657,25 @@ export default function DanhGiaLai() {
           <Button icon={<FileExcelOutlined />} onClick={handleExportExcel} style={{ backgroundColor: '#16a34a', color: '#fff', borderColor: '#16a34a' }}>
             Xuất Excel ({activeTab === 'kyThuat' ? 'Kỹ thuật' : 'Tài chính'})
           </Button>
-          {canManage && (
-            <>
-              <Button
-                type="primary"
-                icon={<ToolOutlined />}
-                onClick={() => { formKyThuat.resetFields(); setIsModalKyThuatOpen(true); }}
-                style={{ backgroundColor: '#0f4c81' }}
-              >
-                Đánh giá tình trạng kỹ thuật
-              </Button>
-              <Button
-                type="primary"
-                icon={<DollarOutlined />}
-                onClick={() => { formGiaTri.resetFields(); setIsModalGiaTriOpen(true); }}
-                style={{ backgroundColor: '#722ed1', borderColor: '#722ed1' }}
-              >
-                Đánh giá lại giá trị tài sản
-              </Button>
-            </>
+          {canEvaluateTech && (
+            <Button
+              type="primary"
+              icon={<ToolOutlined />}
+              onClick={() => { formKyThuat.resetFields(); setIsModalKyThuatOpen(true); }}
+              style={{ backgroundColor: '#0f4c81' }}
+            >
+              Đánh giá tình trạng kỹ thuật
+            </Button>
+          )}
+          {canEvaluateFinance && (
+            <Button
+              type="primary"
+              icon={<DollarOutlined />}
+              onClick={() => { formGiaTri.resetFields(); setIsModalGiaTriOpen(true); }}
+              style={{ backgroundColor: '#722ed1', borderColor: '#722ed1' }}
+            >
+              Đánh giá lại giá trị tài sản
+            </Button>
           )}
         </Space>
       </div>
@@ -862,10 +865,16 @@ export default function DanhGiaLai() {
               showSearch
               placeholder="Chọn thiết bị y tế..."
               optionFilterProp="children"
-              options={thietBiList.map((t) => ({
-                value: t.id,
-                label: `[${t.maDinhDanh}] ${t.tenThietBi} - ${t.tenKhoa || ''}`,
-              }))}
+              options={thietBiList.map((t) => {
+                const isLocked = t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
+                  t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy';
+                const khoa = t.tenKhoaPhong || t.tenKhoa || '';
+                return {
+                  value: t.id,
+                  disabled: isLocked,
+                  label: `[${t.maDinhDanh}] ${t.tenThietBi}${khoa ? ` - ${khoa}` : ''}${isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}`,
+                };
+              })}
             />
           </Form.Item>
 
@@ -929,7 +938,7 @@ export default function DanhGiaLai() {
             <Input placeholder="Ghi rõ họ tên và chức danh các thành viên hội đồng..." />
           </Form.Item>
 
-          <Form.Item label="Ghi chú và Khuyến nghị kỹ thuật" name="GhiChu">
+          <Form.Item label="Ghi chú và Khuyến nghị kỹ thuật" name="ghiChu">
             <Input placeholder="Kế hoạch bảo dưỡng định kỳ tiếp theo hoặc danh mục phụ tùng cần dự phòng..." />
           </Form.Item>
 
@@ -973,10 +982,13 @@ export default function DanhGiaLai() {
               showSearch
               placeholder="Chọn thiết bị..."
               optionFilterProp="children"
-              options={thietBiList.map((t) => ({
-                value: t.id,
-                label: `[${t.maDinhDanh}] ${t.tenThietBi} - ${t.tenKhoa || ''}`,
-              }))}
+              options={thietBiList.map((t) => {
+                const khoa = t.tenKhoaPhong || t.tenKhoa || '';
+                return {
+                  value: t.id,
+                  label: `[${t.maDinhDanh}] ${t.tenThietBi}${khoa ? ` - ${khoa}` : ''}`,
+                };
+              })}
             />
           </Form.Item>
 
@@ -1099,7 +1111,7 @@ export default function DanhGiaLai() {
             onClick={handleExecutePrint}
             style={{ backgroundColor: '#0f4c81', borderColor: '#0f4c81' }}
           >
-            In Biên Bản (A4)
+            In Biên Bản
           </Button>,
         ]}
       >

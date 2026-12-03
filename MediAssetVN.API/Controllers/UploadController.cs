@@ -1,15 +1,25 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace MediAssetVN.API.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class UploadController : ControllerBase
     {
         private readonly IWebHostEnvironment _env;
+
+        private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx", ".xls", ".xlsx"
+        };
 
         public UploadController(IWebHostEnvironment env)
         {
@@ -37,19 +47,46 @@ namespace MediAssetVN.API.Controllers
                 return BadRequest(new { Success = false, Message = "Dung lượng tệp vượt quá giới hạn cho phép (tối đa 25MB)." });
             }
 
-            var safeLoai = string.IsNullOrWhiteSpace(loaiTaiLieu) ? "Khac" : loaiTaiLieu.Trim();
+            var originalFileName = Path.GetFileName(file.FileName);
+            var extension = Path.GetExtension(originalFileName);
+            if (string.IsNullOrWhiteSpace(extension) || !AllowedExtensions.Contains(extension))
+            {
+                return BadRequest(new
+                {
+                    Success = false,
+                    Message = "Định dạng tệp không được hỗ trợ. Chỉ chấp nhận: .pdf, .jpg, .jpeg, .png, .doc, .docx, .xls, .xlsx."
+                });
+            }
+
+            // Làm sạch tên thư mục loại tài liệu, chặn hoàn toàn tấn công Path Traversal
+            var rawLoai = string.IsNullOrWhiteSpace(loaiTaiLieu) ? "Khac" : loaiTaiLieu.Trim();
+            var safeLoai = Regex.Replace(rawLoai, @"[^a-zA-Z0-9_-]", "");
+            if (string.IsNullOrWhiteSpace(safeLoai))
+            {
+                safeLoai = "Khac";
+            }
+
             var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
-            var uploadDir = Path.Combine(webRoot, "uploads", safeLoai);
+            var uploadRoot = Path.GetFullPath(Path.Combine(webRoot, "uploads"));
+            var uploadDir = Path.GetFullPath(Path.Combine(uploadRoot, safeLoai));
+
+            if (!uploadDir.StartsWith(uploadRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new { Success = false, Message = "Đường dẫn lưu trữ tài liệu không hợp lệ." });
+            }
 
             if (!Directory.Exists(uploadDir))
             {
                 Directory.CreateDirectory(uploadDir);
             }
 
-            var originalFileName = Path.GetFileName(file.FileName);
-            var extension = Path.GetExtension(originalFileName);
-            var uniqueFileName = $"{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid().ToString().Substring(0, 8)}{extension}";
-            var filePath = Path.Combine(uploadDir, uniqueFileName);
+            var uniqueFileName = $"{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid().ToString("N")[..8]}{extension.ToLowerInvariant()}";
+            var filePath = Path.GetFullPath(Path.Combine(uploadDir, uniqueFileName));
+
+            if (!filePath.StartsWith(uploadDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new { Success = false, Message = "Tên tệp tải lên không hợp lệ." });
+            }
 
             using (var stream = new FileStream(filePath, FileMode.Create))
             {

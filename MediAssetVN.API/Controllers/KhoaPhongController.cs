@@ -11,6 +11,7 @@ using MediAssetVN.API.Models;
 
 namespace MediAssetVN.API.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class KhoaPhongController : ControllerBase
@@ -26,14 +27,10 @@ namespace MediAssetVN.API.Controllers
         /// Lấy danh sách toàn bộ Khoa / Phòng trong bệnh viện kèm số lượng thiết bị và nhân viên.
         /// Có hỗ trợ tìm kiếm theo từ khóa.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> GetDanhSachKhoaPhong([FromQuery] string? search = null)
         {
-            var query = _context.KhoaPhongs
-                .Include(k => k.ThietBis)
-                .Include(k => k.ApplicationUsers)
-                .AsQueryable();
+            var query = _context.KhoaPhongs.AsNoTracking();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -74,30 +71,28 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Lấy thông tin chi tiết một Khoa / Phòng theo ID.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {
-            var k = await _context.KhoaPhongs
-                .Include(x => x.ThietBis)
-                .Include(x => x.ApplicationUsers)
-                .FirstOrDefaultAsync(x => x.Id == id);
+            var dto = await _context.KhoaPhongs
+                .AsNoTracking()
+                .Where(x => x.Id == id)
+                .Select(k => new KhoaPhongDto
+                {
+                    Id = k.Id,
+                    MaKhoa = k.MaKhoa,
+                    TenKhoa = k.TenKhoa,
+                    TruongKhoa = k.TruongKhoa,
+                    ViTri = k.ViTri,
+                    SoDienThoai = k.SoDienThoai,
+                    GhiChu = k.GhiChu,
+                    SoLuongThietBi = k.ThietBis.Count,
+                    SoLuongNhanVien = k.ApplicationUsers.Count
+                })
+                .FirstOrDefaultAsync();
 
-            if (k == null)
+            if (dto == null)
                 return NotFound(new { Success = false, Message = "Không tìm thấy khoa/phòng." });
-
-            var dto = new KhoaPhongDto
-            {
-                Id = k.Id,
-                MaKhoa = k.MaKhoa,
-                TenKhoa = k.TenKhoa,
-                TruongKhoa = k.TruongKhoa,
-                ViTri = k.ViTri,
-                SoDienThoai = k.SoDienThoai,
-                GhiChu = k.GhiChu,
-                SoLuongThietBi = k.ThietBis.Count,
-                SoLuongNhanVien = k.ApplicationUsers.Count
-            };
 
             return Ok(new { Success = true, Data = dto });
         }
@@ -105,7 +100,7 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Thêm mới một Khoa / Phòng trong bệnh viện.
         /// </summary>
-        [Authorize(Roles = "Admin,KySuThietBi,KeToanTaiSan")]
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateKhoaPhongDto dto)
         {
@@ -161,7 +156,7 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Chỉnh sửa / Cập nhật thông tin Khoa / Phòng.
         /// </summary>
-        [Authorize(Roles = "Admin,KySuThietBi,KeToanTaiSan")]
+        [Authorize(Roles = "Admin,KySuThietBi")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateKhoaPhongDto dto)
         {
@@ -196,7 +191,7 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Xóa Khoa / Phòng. Bắt buộc kiểm tra an toàn: Không được xóa khoa có thiết bị hoặc nhân viên trực thuộc.
         /// </summary>
-        [Authorize(Roles = "Admin,KySuThietBi")]
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {

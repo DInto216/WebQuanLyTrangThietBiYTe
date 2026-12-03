@@ -1591,11 +1591,15 @@ export default function CanhBaoSuCo() {
                     (option?.children ?? '').toLowerCase().includes(input.toLowerCase())
                   }
                 >
-                  {danhSachThietBi.map((tb) => (
-                    <Option key={tb.id} value={tb.id}>
-                      {tb.maDinhDanh} - {tb.tenThietBi}
-                    </Option>
-                  ))}
+                  {danhSachThietBi.map((tb) => {
+                    const isLocked = tb.trangThai === 4 || tb.trangThai === 5 || tb.trangThai === 6 ||
+                      tb.trangThai === 'ChoThuHoi' || tb.trangThai === 'ChoThanhLy' || tb.trangThai === 'DaThanhLy';
+                    return (
+                      <Option key={tb.id} value={tb.id} disabled={isLocked}>
+                        {tb.maDinhDanh} - {tb.tenThietBi}{isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}
+                      </Option>
+                    );
+                  })}
                 </Select>
               </Form.Item>
             </Col>

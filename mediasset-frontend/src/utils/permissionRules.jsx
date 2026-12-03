@@ -136,26 +136,53 @@ export const PERMISSION_MATRIX = {
   // ─── 6. Thu hồi và Thanh lý tài sản ───
   'thanhly.create': {
     name: 'Lập đề xuất thu hồi và thanh lý',
-    roles: ['Admin', 'KySuThietBi', 'KeToanTaiSan', 'NhanVienYTe'],
-    reason: 'Khoa phòng quản lý thiết bị hoặc Kỹ sư đều có quyền lập đề xuất thanh lý khi thiết bị hết hạn.',
+    roles: ['Admin', 'KySuThietBi', 'KeToanTaiSan'],
+    reason: 'Kỹ sư TTBYT, Kế toán tài sản hoặc Quản trị viên mới có quyền lập hồ sơ đề xuất thu hồi và thanh lý.',
   },
   'thanhly.approve': {
     name: 'Phê duyệt đề xuất thanh lý',
     roles: ['Admin', 'KeToanTaiSan'],
     reason: 'Chỉ Ban Giám đốc hoặc Kế toán trưởng mới có thẩm quyền phê duyệt thanh lý tài sản bệnh viện.',
   },
+  'thanhly.bangiaokho': {
+    name: 'Tiếp nhận bàn giao về kho thu hồi',
+    roles: ['Admin', 'KySuThietBi', 'KeToanTaiSan'],
+    reason: 'Yêu cầu quyền Kỹ sư TTBYT, Kế toán tài sản hoặc Quản trị viên để niêm phong và khóa sử dụng thiết bị.',
+  },
   'thanhly.quyetdinh': {
     name: 'Ban hành quyết định xử lý thanh lý',
-    roles: ['Admin'],
-    reason: 'Chỉ Chủ tịch Hội đồng thanh lý / Quản trị viên mới được ban hành quyết định xử lý tài sản công.',
+    roles: ['Admin', 'KeToanTaiSan'],
+    reason: 'Chỉ Hội đồng thanh lý, Kế toán trưởng hoặc Quản trị viên mới được ban hành quyết định xử lý tài sản công.',
   },
   'thanhly.hoanthanh': {
     name: 'Lưu chứng từ và Hoàn tất xóa sổ tài sản',
     roles: ['Admin', 'KeToanTaiSan'],
     reason: 'Chỉ Kế toán tài sản hoặc Quản trị viên mới có thẩm quyền hạch toán giảm tài sản và xóa sổ.',
   },
+  'thanhly.delete': {
+    name: 'Hủy hồ sơ đề xuất thanh lý',
+    roles: ['Admin', 'KySuThietBi', 'KeToanTaiSan'],
+    reason: 'Chỉ cán bộ chuyên trách hoặc Quản trị viên mới được hủy đề xuất đang ở bước chờ duyệt.',
+  },
 
-  // ─── 7. Quản trị hệ thống và Cán bộ ───
+  // ─── 7. Đánh giá lại tình trạng kỹ thuật và giá trị tài sản ───
+  'danhgialai.kythuat': {
+    name: 'Đánh giá tình trạng kỹ thuật thiết bị',
+    roles: ['Admin', 'KySuThietBi'],
+    reason: 'Chỉ Kỹ sư TTBYT hoặc Quản trị viên mới có thẩm quyền đánh giá chất lượng kỹ thuật và an toàn vận hành.',
+  },
+  'danhgialai.giatri': {
+    name: 'Đánh giá lại giá trị tài chính tài sản',
+    roles: ['Admin', 'KeToanTaiSan'],
+    reason: 'Chỉ Kế toán Tài sản hoặc Quản trị viên mới có thẩm quyền xác định lại giá trị sổ sách và giá trị thị trường.',
+  },
+  'danhgialai.delete': {
+    name: 'Xóa hồ sơ đánh giá lại',
+    roles: ['Admin'],
+    reason: 'Chỉ Quản trị viên hệ thống mới có thẩm quyền xóa lịch sử đánh giá lại.',
+  },
+
+  // ─── 8. Quản trị hệ thống và Cán bộ ───
   'nguoidung.manage': {
     name: 'Quản trị cán bộ và Phân quyền',
     roles: ['Admin'],

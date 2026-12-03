@@ -202,11 +202,20 @@ const TraCuuQR = () => {
       case 'Đang sửa chữa':
       case 3:
         return <Tag color="error">Đang sửa chữa sự cố</Tag>;
+      case 'Chờ thu hồi':
+      case 'ChoThuHoi':
+      case 4:
+        return <Tag color="magenta">Chờ thu hồi</Tag>;
       case 'Chờ thanh lý':
+      case 'ChoThanhLy':
       case 5:
-        return <Tag color="default">Chờ thanh lý</Tag>;
+        return <Tag color="purple">Chờ thanh lý</Tag>;
+      case 'Đã thanh lý':
+      case 'DaThanhLy':
+      case 6:
+        return <Tag color="default">Đã thanh lý</Tag>;
       default:
-        return <Tag color="default">{trangThai || 'Bình thường'}</Tag>;
+        return <Tag color="default">{trangThai || 'Không xác định'}</Tag>;
     }
   };
 

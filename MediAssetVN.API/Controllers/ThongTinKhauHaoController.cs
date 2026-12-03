@@ -33,7 +33,6 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Lấy danh sách thông tin khấu hao tất cả thiết bị (có hỗ trợ lọc và phân trang).
         /// </summary>
-        [AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> GetAll(
             [FromQuery] string? search = null,
@@ -45,7 +44,7 @@ namespace MediAssetVN.API.Controllers
             var query = _context.ThongTinKhauHaos
                 .Include(k => k.ThietBi)
                     .ThenInclude(t => t.KhoaPhong)
-                .AsQueryable();
+                .AsNoTracking();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -85,33 +84,36 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Lấy thống kê tổng quan khấu hao tài sản.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("thong-ke")]
         public async Task<IActionResult> GetThongKe()
         {
-            var all = await _context.ThongTinKhauHaos.ToListAsync();
-            var thongKe = new KhauHaoThongKeDto
-            {
-                TongTaiSan = all.Count,
-                DangKhauHao = all.Count(k => k.TrangThai == TrangThaiKhauHao.DangKhauHao),
-                DaHetKhauHao = all.Count(k => k.TrangThai == TrangThaiKhauHao.DaHetKhauHao),
-                TongNguyenGia = all.Sum(k => k.NguyenGia),
-                TongGiaTriConLai = all.Sum(k => k.GiaTriConLai),
-                TongDaKhauHao = all.Sum(k => k.GiaTriDaKhauHaoLuyKe)
-            };
-            return Ok(new { Success = true, Data = thongKe });
+            var agg = await _context.ThongTinKhauHaos
+                .AsNoTracking()
+                .GroupBy(_ => 1)
+                .Select(g => new KhauHaoThongKeDto
+                {
+                    TongTaiSan = g.Count(),
+                    DangKhauHao = g.Count(k => k.TrangThai == TrangThaiKhauHao.DangKhauHao),
+                    DaHetKhauHao = g.Count(k => k.TrangThai == TrangThaiKhauHao.DaHetKhauHao),
+                    TongNguyenGia = g.Sum(k => k.NguyenGia),
+                    TongGiaTriConLai = g.Sum(k => k.GiaTriConLai),
+                    TongDaKhauHao = g.Sum(k => k.GiaTriDaKhauHaoLuyKe)
+                })
+                .FirstOrDefaultAsync();
+
+            return Ok(new { Success = true, Data = agg ?? new KhauHaoThongKeDto() });
         }
 
         /// <summary>
         /// Lấy chi tiết thông tin khấu hao của một thiết bị.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {
             var entity = await _context.ThongTinKhauHaos
                 .Include(k => k.ThietBi).ThenInclude(t => t.KhoaPhong)
                 .Include(k => k.ChiTietKyKhauHaos)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(k => k.Id == id);
 
             if (entity == null)
@@ -143,6 +145,9 @@ namespace MediAssetVN.API.Controllers
             var thietBi = await _context.ThietBis.FindAsync(dto.ThietBiId);
             if (thietBi == null)
                 return NotFound(new { Success = false, Message = "Không tìm thấy thiết bị." });
+
+            if (thietBi.TrangThai == TrangThaiThietBi.DaThanhLy)
+                return BadRequest(new { Success = false, Message = "Thiết bị đã hoàn tất thanh lý và xóa sổ kế toán, không thể lập hồ sơ khấu hao mới." });
 
             var existing = await _context.ThongTinKhauHaos.FirstOrDefaultAsync(k => k.ThietBiId == dto.ThietBiId);
             if (existing != null)

@@ -61,25 +61,43 @@ namespace MediAssetVN.API.DTOs
         public DateTime? NgayDanhGia { get; set; }
 
         // Kỹ thuật
+        [Range(0, 100, ErrorMessage = "Tỷ lệ chất lượng phải từ 0 đến 100%")]
         public int? TyLeChatLuong { get; set; }
+
+        [Range(1, 4, ErrorMessage = "Phân cấp chất lượng kỹ thuật từ Cấp 1 đến Cấp 4")]
         public int? PhanCapChatLuong { get; set; }
+
         public bool? DatAnToanDien { get; set; } = true;
         public bool? DatDoChinhXac { get; set; } = true;
         public bool? DatAnToanBucXa { get; set; } = true;
+
+        [StringLength(1000, ErrorMessage = "Kết luận kỹ thuật tối đa 1000 ký tự")]
         public string? KetLuanKyThuat { get; set; }
 
         // Tài chính
+        [Range(0, 999999999999.99, ErrorMessage = "Giá trị tài chính cũ phải lớn hơn hoặc bằng 0")]
         public decimal GiaTriTaiChinhCu { get; set; } = 0;
+
+        [Range(0, 999999999999.99, ErrorMessage = "Giá trị tài chính mới phải lớn hơn hoặc bằng 0")]
         public decimal GiaTriTaiChinhMoi { get; set; } = 0;
+
+        [StringLength(500, ErrorMessage = "Lý do đánh giá tối đa 500 ký tự")]
         public string? LyDoDanhGia { get; set; }
 
         // Cập nhật giá thị trường KHÔNG tự động thay đổi số năm khấu hao
         public bool GiuNguyenKhauHao { get; set; } = true;
 
         // Hội đồng
+        [StringLength(150, ErrorMessage = "Người đánh giá tối đa 150 ký tự")]
         public string? NguoiDanhGia { get; set; }
+
+        [StringLength(500, ErrorMessage = "Thành phần hội đồng tối đa 500 ký tự")]
         public string? ThanhPhanHoiDong { get; set; }
+
+        [StringLength(500)]
         public string? BienBanDinhKem { get; set; }
+
+        [StringLength(1000, ErrorMessage = "Ghi chú tối đa 1000 ký tự")]
         public string? GhiChu { get; set; }
     }
 

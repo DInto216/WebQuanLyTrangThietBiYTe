@@ -1053,7 +1053,7 @@ const NhapKho = () => {
             onClick={handleExportPdf}
             style={{ backgroundColor: '#dc2626', borderColor: '#dc2626' }}
           >
-            Xuất File PDF (.pdf)
+            Xuất File PDF
           </Button>,
           <Button
             key="print"
@@ -1062,7 +1062,7 @@ const NhapKho = () => {
             onClick={handlePrintBienBan}
             style={{ backgroundColor: '#0f4c81', borderColor: '#0f4c81' }}
           >
-            In Biên bản Nghiệm thu (A4)
+            In Biên bản Nghiệm thu
           </Button>,
         ]}
         width={850}

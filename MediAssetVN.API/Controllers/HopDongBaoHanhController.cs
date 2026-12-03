@@ -80,7 +80,6 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Lấy danh sách hợp đồng bảo hành / dịch vụ có tìm kiếm và bộ lọc.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> GetAll(
             [FromQuery] string? search = null,
@@ -120,9 +119,8 @@ namespace MediAssetVN.API.Controllers
         }
 
         /// <summary>
-        /// Thống kê hợp đồng bảo hành & dịch vụ kỹ thuật.
+        /// Thống kê hợp đồng bảo hành và dịch vụ kỹ thuật.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("thong-ke")]
         public async Task<IActionResult> GetThongKe()
         {
@@ -148,7 +146,6 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Lấy chi tiết hợp đồng theo ID.
         /// </summary>
-        [AllowAnonymous]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {
@@ -175,6 +172,11 @@ namespace MediAssetVN.API.Controllers
             if (!ModelState.IsValid)
             {
                 return BadRequest(new { Success = false, Errors = ModelState });
+            }
+
+            if (request.NgayKetThuc.Date < request.NgayBatDau.Date)
+            {
+                return BadRequest(new { Success = false, Message = "Ngày kết thúc hợp đồng phải lớn hơn hoặc bằng ngày bắt đầu." });
             }
 
             var exists = await _context.HopDongBaoHanhs.AnyAsync(c => c.SoHopDong.ToLower() == request.SoHopDong.Trim().ToLower());
@@ -224,6 +226,11 @@ namespace MediAssetVN.API.Controllers
             if (!ModelState.IsValid)
             {
                 return BadRequest(new { Success = false, Errors = ModelState });
+            }
+
+            if (request.NgayKetThuc.Date < request.NgayBatDau.Date)
+            {
+                return BadRequest(new { Success = false, Message = "Ngày kết thúc hợp đồng phải lớn hơn hoặc bằng ngày bắt đầu." });
             }
 
             var item = await _context.HopDongBaoHanhs.FindAsync(id);

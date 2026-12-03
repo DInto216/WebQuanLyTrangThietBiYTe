@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using MediAssetVN.API.Data;
 using MediAssetVN.API.DTOs;
 using MediAssetVN.API.Enums;
+using MediAssetVN.API.Extensions;
 using MediAssetVN.API.Models;
 
 namespace MediAssetVN.API.Controllers
@@ -28,30 +29,50 @@ namespace MediAssetVN.API.Controllers
         }
 
         // ==================== 1. THỐNG KÊ TỔNG QUAN ====================
-        [AllowAnonymous]
         [HttpGet("thong-ke")]
         public async Task<IActionResult> GetThongKe()
         {
             var now = DateTime.UtcNow.Date;
             var thirtyDaysLater = now.AddDays(30);
 
-            var tongLichBaoTri = await _context.LichBaoTris.CountAsync();
-            var baoTriDangThucHien = await _context.LichBaoTris.CountAsync(b => b.TrangThai == TrangThaiBaoTri.DangThucHien);
-            var baoTriHoanThanh = await _context.LichBaoTris.CountAsync(b => b.TrangThai == TrangThaiBaoTri.HoanThanh);
-            var baoTriQuaHan = await _context.LichBaoTris.CountAsync(b => b.NgayBaoTriDuKien < now && b.TrangThai != TrangThaiBaoTri.HoanThanh);
+            var baoTriQuery = _context.LichBaoTris.AsNoTracking();
+            var kiemDinhQuery = _context.LichKiemDinhs.AsNoTracking();
+            var baoHongQuery = _context.PhieuBaoHongs.AsNoTracking();
 
-            var tongLichKiemDinh = await _context.LichKiemDinhs.CountAsync();
-            var kiemDinhSapHetHan = await _context.LichKiemDinhs.CountAsync(k => k.NgayHetHan >= now && k.NgayHetHan <= thirtyDaysLater);
-            var kiemDinhQuaHan = await _context.LichKiemDinhs.CountAsync(k => k.NgayHetHan < now);
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (userKhoaId.HasValue)
+                {
+                    baoTriQuery = baoTriQuery.Where(b => b.ThietBi.KhoaPhongId == userKhoaId.Value);
+                    kiemDinhQuery = kiemDinhQuery.Where(k => k.ThietBi.KhoaPhongId == userKhoaId.Value);
+                    baoHongQuery = baoHongQuery.Where(p => p.ThietBi.KhoaPhongId == userKhoaId.Value);
+                }
+                else
+                {
+                    baoTriQuery = baoTriQuery.Where(_ => false);
+                    kiemDinhQuery = kiemDinhQuery.Where(_ => false);
+                    baoHongQuery = baoHongQuery.Where(_ => false);
+                }
+            }
 
-            var tongPhieuBaoHong = await _context.PhieuBaoHongs.CountAsync();
-            var baoHongKhanCap = await _context.PhieuBaoHongs.CountAsync(p => !p.DaXuLy && (p.MucDoUuTien == MucDoUuTien.KhanCap || p.MucDoUuTien == MucDoUuTien.Cao));
-            var baoHongChoXuLy = await _context.PhieuBaoHongs.CountAsync(p => !p.DaXuLy);
-            var baoHongDaXuLy = await _context.PhieuBaoHongs.CountAsync(p => p.DaXuLy);
+            var tongLichBaoTri = await baoTriQuery.CountAsync();
+            var baoTriDangThucHien = await baoTriQuery.CountAsync(b => b.TrangThai == TrangThaiBaoTri.DangThucHien);
+            var baoTriHoanThanh = await baoTriQuery.CountAsync(b => b.TrangThai == TrangThaiBaoTri.HoanThanh);
+            var baoTriQuaHan = await baoTriQuery.CountAsync(b => b.NgayBaoTriDuKien < now && b.TrangThai != TrangThaiBaoTri.HoanThanh);
 
-            var tongHopDong = await _context.HopDongBaoHanhs.CountAsync();
-            var hdSapHetHan = await _context.HopDongBaoHanhs.CountAsync(h => h.NgayKetThuc >= now && h.NgayKetThuc <= thirtyDaysLater);
-            var hdDaHetHan = await _context.HopDongBaoHanhs.CountAsync(h => h.NgayKetThuc < now);
+            var tongLichKiemDinh = await kiemDinhQuery.CountAsync();
+            var kiemDinhSapHetHan = await kiemDinhQuery.CountAsync(k => k.NgayHetHan >= now && k.NgayHetHan <= thirtyDaysLater);
+            var kiemDinhQuaHan = await kiemDinhQuery.CountAsync(k => k.NgayHetHan < now);
+
+            var tongPhieuBaoHong = await baoHongQuery.CountAsync();
+            var baoHongKhanCap = await baoHongQuery.CountAsync(p => !p.DaXuLy && (p.MucDoUuTien == MucDoUuTien.KhanCap || p.MucDoUuTien == MucDoUuTien.Cao));
+            var baoHongChoXuLy = await baoHongQuery.CountAsync(p => !p.DaXuLy);
+            var baoHongDaXuLy = await baoHongQuery.CountAsync(p => p.DaXuLy);
+
+            var tongHopDong = await _context.HopDongBaoHanhs.AsNoTracking().CountAsync();
+            var hdSapHetHan = await _context.HopDongBaoHanhs.AsNoTracking().CountAsync(h => h.NgayKetThuc >= now && h.NgayKetThuc <= thirtyDaysLater);
+            var hdDaHetHan = await _context.HopDongBaoHanhs.AsNoTracking().CountAsync(h => h.NgayKetThuc < now);
 
             var stats = new ThongKeBaoTriKiemDinhDto
             {
@@ -75,7 +96,6 @@ namespace MediAssetVN.API.Controllers
         }
 
         // ==================== 2. LỊCH BẢO TRÌ ====================
-        [AllowAnonymous]
         [HttpGet("bao-tri")]
         public async Task<IActionResult> GetDanhSachBaoTri(
             [FromQuery] TrangThaiBaoTri? trangThai,
@@ -87,6 +107,14 @@ namespace MediAssetVN.API.Controllers
                 .Include(l => l.ThietBi)
                 .ThenInclude(t => t.KhoaPhong)
                 .AsNoTracking();
+
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (!userKhoaId.HasValue)
+                    return StatusCode(403, new { Success = false, Message = "Tài khoản chưa được gắn Khoa/Phòng quản lý." });
+                query = query.Where(l => l.ThietBi.KhoaPhongId == userKhoaId.Value);
+            }
 
             if (trangThai.HasValue)
             {
@@ -158,6 +186,9 @@ namespace MediAssetVN.API.Controllers
             var thietBi = await _context.ThietBis.FindAsync(request.ThietBiId);
             if (thietBi == null) return NotFound(new { Success = false, Message = "Không tìm thấy thiết bị." });
 
+            if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
+                return BadRequest(new { Success = false, Message = $"Thiết bị [{thietBi.MaDinhDanh}] đang ở trạng thái thu hồi hoặc thanh lý, không thể lập lịch bảo trì." });
+
             var item = new LichBaoTri
             {
                 Id = Guid.NewGuid(),
@@ -187,17 +218,20 @@ namespace MediAssetVN.API.Controllers
             var item = await _context.LichBaoTris.Include(l => l.ThietBi).FirstOrDefaultAsync(l => l.Id == id);
             if (item == null) return NotFound(new { Success = false, Message = "Không tìm thấy lịch bảo trì." });
 
+            if (item.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
+                return BadRequest(new { Success = false, Message = "Thiết bị đang thuộc diện thu hồi hoặc thanh lý, không thể cập nhật vận hành bảo trì." });
+
             item.NgayBaoTriDuKien = request.NgayBaoTriDuKien;
             item.NguoiThucHien = request.NguoiThucHien;
             item.TrangThai = request.TrangThai;
             item.GhiChu = request.GhiChu;
 
-            // Đồng bộ trạng thái thiết bị
-            if (request.TrangThai == TrangThaiBaoTri.HoanThanh)
+            // Đồng bộ trạng thái thiết bị (không mở khóa thiết bị đang thu hồi hoặc thanh lý)
+            if (request.TrangThai == TrangThaiBaoTri.HoanThanh && !item.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
             {
                 item.ThietBi.TrangThai = TrangThaiThietBi.SanSangSuDung;
             }
-            else if (request.TrangThai == TrangThaiBaoTri.DangThucHien)
+            else if (request.TrangThai == TrangThaiBaoTri.DangThucHien && !item.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
             {
                 item.ThietBi.TrangThai = TrangThaiThietBi.DangBaoTri;
             }
@@ -218,8 +252,7 @@ namespace MediAssetVN.API.Controllers
             return Ok(new { Success = true, Message = "Đã xóa lịch bảo trì." });
         }
 
-        // ==================== 3. KIỂM ĐỊNH & HIỆU CHUẨN ====================
-        [AllowAnonymous]
+        // ==================== 3. KIỂM ĐỊNH VÀ HIỆU CHUẨN ====================
         [HttpGet("kiem-dinh")]
         public async Task<IActionResult> GetDanhSachKiemDinh(
             [FromQuery] string? keyword,
@@ -231,6 +264,14 @@ namespace MediAssetVN.API.Controllers
                 .Include(k => k.ThietBi)
                 .ThenInclude(t => t.KhoaPhong)
                 .AsNoTracking();
+
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (!userKhoaId.HasValue)
+                    return StatusCode(403, new { Success = false, Message = "Tài khoản chưa được gắn Khoa/Phòng quản lý." });
+                query = query.Where(k => k.ThietBi.KhoaPhongId == userKhoaId.Value);
+            }
 
             if (!string.IsNullOrWhiteSpace(keyword))
             {
@@ -341,6 +382,9 @@ namespace MediAssetVN.API.Controllers
             var thietBi = await _context.ThietBis.FindAsync(request.ThietBiId);
             if (thietBi == null) return NotFound(new { Success = false, Message = "Không tìm thấy thiết bị." });
 
+            if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
+                return BadRequest(new { Success = false, Message = $"Thiết bị [{thietBi.MaDinhDanh}] đang ở trạng thái thu hồi hoặc thanh lý, không thể lập hồ sơ kiểm định." });
+
             var ngayHetHan = request.NgayHetHan;
             if (ngayHetHan <= request.NgayKiemDinh)
             {
@@ -403,6 +447,9 @@ namespace MediAssetVN.API.Controllers
             var item = await _context.LichKiemDinhs.Include(k => k.ThietBi).FirstOrDefaultAsync(k => k.Id == id);
             if (item == null) return NotFound(new { Success = false, Message = "Không tìm thấy bản ghi kiểm định/hiệu chuẩn." });
 
+            if (item.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
+                return BadRequest(new { Success = false, Message = "Thiết bị đang thuộc diện thu hồi hoặc thanh lý, không thể gia hạn kiểm định." });
+
             var ngayKiemDinh = request?.NgayKiemDinh ?? DateTime.UtcNow;
             int chuKy = item.LoaiHinh == LoaiHinhKiemDinh.HieuChuan ? item.ThietBi.ChuKyHieuChuanThang : item.ThietBi.ChuKyKiemDinhThang;
             item.NgayKiemDinh = ngayKiemDinh;
@@ -433,6 +480,9 @@ namespace MediAssetVN.API.Controllers
         {
             var item = await _context.LichKiemDinhs.Include(k => k.ThietBi).FirstOrDefaultAsync(k => k.Id == id);
             if (item == null) return NotFound(new { Success = false, Message = "Không tìm thấy bản ghi kiểm định/hiệu chuẩn." });
+
+            if (item.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
+                return BadRequest(new { Success = false, Message = "Thiết bị đang thuộc diện thu hồi hoặc thanh lý, không thể cập nhật kiểm định." });
 
             item.LoaiHinh = request.LoaiHinh;
             item.SoGiayChungNhan = request.SoGiayChungNhan?.Trim();
@@ -580,7 +630,7 @@ namespace MediAssetVN.API.Controllers
         /// <summary>
         /// Nạp bộ dữ liệu cảnh báo mẫu toàn diện: Thiết bị hỏng khẩn cấp, Bảo trì quá hạn, Hợp đồng bảo hành sắp hết hạn.
         /// </summary>
-        [AllowAnonymous]
+        [Authorize(Roles = "Admin,KySuThietBi")]
         [HttpPost("canh-bao/nap-mau")]
         public async Task<IActionResult> NapMauCanhBaoTongHop()
         {
@@ -728,7 +778,6 @@ namespace MediAssetVN.API.Controllers
         }
 
         // ==================== 4. PHIẾU BÁO HỎNG ====================
-        [AllowAnonymous]
         [HttpGet("bao-hong")]
         public async Task<IActionResult> GetDanhSachBaoHong([FromQuery] string? keyword, [FromQuery] MucDoUuTien? mucDo)
         {
@@ -736,6 +785,14 @@ namespace MediAssetVN.API.Controllers
                 .Include(p => p.ThietBi)
                 .ThenInclude(t => t.KhoaPhong)
                 .AsNoTracking();
+
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (!userKhoaId.HasValue)
+                    return StatusCode(403, new { Success = false, Message = "Tài khoản chưa được gắn Khoa/Phòng quản lý." });
+                query = query.Where(p => p.ThietBi.KhoaPhongId == userKhoaId.Value);
+            }
 
             if (mucDo.HasValue)
             {
@@ -789,7 +846,7 @@ namespace MediAssetVN.API.Controllers
             return Ok(new { Success = true, Data = list });
         }
 
-        [Authorize(Roles = "Admin,KySuThietBi,NhanVienYTe")]
+        [Authorize(Roles = "Admin,KySuThietBi,KeToanTaiSan,NhanVienYTe")]
         [HttpPost("bao-hong")]
         public async Task<IActionResult> TaoPhieuBaoHong([FromBody] TaoPhieuBaoHongDto request)
         {
@@ -797,6 +854,16 @@ namespace MediAssetVN.API.Controllers
 
             var thietBi = await _context.ThietBis.FindAsync(request.ThietBiId);
             if (thietBi == null) return NotFound(new { Success = false, Message = "Không tìm thấy thiết bị." });
+
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (!userKhoaId.HasValue || thietBi.KhoaPhongId != userKhoaId.Value)
+                    return StatusCode(403, new { Success = false, Message = "Bạn chỉ được báo hỏng cho thiết bị thuộc khoa/phòng mình quản lý." });
+            }
+
+            if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
+                return BadRequest(new { Success = false, Message = $"Thiết bị [{thietBi.MaDinhDanh}] đang thuộc diện thu hồi hoặc thanh lý, không thể lập phiếu báo hỏng hoặc sửa chữa." });
 
             string soPhieu = request.SoPhieu?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(soPhieu))
@@ -866,6 +933,9 @@ namespace MediAssetVN.API.Controllers
 
             if (phieu == null)
                 return NotFound(new { Success = false, Message = "Không tìm thấy phiếu báo hỏng." });
+
+            if (phieu.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
+                return BadRequest(new { Success = false, Message = "Thiết bị đang thuộc diện thu hồi hoặc thanh lý, không thể nghiệm thu mở khóa vận hành." });
 
             if (phieu.DaXuLy)
                 return BadRequest(new { Success = false, Message = "Phiếu này đã được nghiệm thu trước đó." });

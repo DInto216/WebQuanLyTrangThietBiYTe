@@ -915,7 +915,7 @@ export default function LuanChuyen() {
             onClick={handleExportPdfBanGiao}
             style={{ backgroundColor: '#dc2626', borderColor: '#dc2626' }}
           >
-            Xuất File PDF (.pdf)
+            Xuất File PDF
           </Button>,
           <Button
             key="print"
@@ -924,7 +924,7 @@ export default function LuanChuyen() {
             onClick={handlePrintBanGiao}
             style={{ backgroundColor: '#0f4c81', borderColor: '#0f4c81' }}
           >
-            In Biên Bản (Khổ A4)
+            In Biên Bản
           </Button>,
         ]}
       >
@@ -1084,7 +1084,7 @@ export default function LuanChuyen() {
             onClick={handleExportPdfDieuChuyen}
             style={{ backgroundColor: '#dc2626', borderColor: '#dc2626' }}
           >
-            Xuất File PDF (.pdf)
+            Xuất File PDF
           </Button>,
           <Button
             key="print"
@@ -1093,7 +1093,7 @@ export default function LuanChuyen() {
             onClick={handlePrintDieuChuyen}
             style={{ backgroundColor: '#0f4c81', borderColor: '#0f4c81' }}
           >
-            In Biên Bản (Khổ A4)
+            In Biên Bản
           </Button>,
         ]}
       >

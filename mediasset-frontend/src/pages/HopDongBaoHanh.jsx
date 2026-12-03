@@ -995,7 +995,7 @@ const HopDongBaoHanh = () => {
             onClick={handleExecutePrint}
             style={{ backgroundColor: "#0f4c81", borderColor: "#0f4c81" }}
           >
-            In Phụ Lục (A4)
+            In Phụ Lục
           </Button>,
         ]}
       >

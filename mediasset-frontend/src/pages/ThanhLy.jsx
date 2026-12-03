@@ -551,6 +551,10 @@ export default function ThanhLyThietBi() {
               type="primary"
               icon={<InboxOutlined />}
               onClick={() => {
+                if (!hasPermission(user?.role, 'thanhly.bangiaokho')) {
+                  notifyPermissionDenied(user, 'thanhly.bangiaokho', () => setIsLoginModalOpen(true));
+                  return;
+                }
                 setSelectedRecord(r);
                 formBanGiaoKho.setFieldsValue({
                   ngayBanGiaoKho: dayjs(),
@@ -626,7 +630,7 @@ export default function ThanhLyThietBi() {
           )}
 
           {/* Nút hủy đề xuất (khi ở bước 0) */}
-          {r.trangThai === 0 && (
+          {r.trangThai === 0 && hasPermission(user?.role, 'thanhly.delete') && (
             <Popconfirm
               title="Hủy bỏ hồ sơ đề xuất này?"
               description="Thiết bị sẽ được khôi phục về trạng thái Sẵn sàng sử dụng."
@@ -674,7 +678,13 @@ export default function ThanhLyThietBi() {
           <Button
             type="primary"
             icon={<PlusOutlined />}
-            onClick={() => setModalCreate(true)}
+            onClick={() => {
+              if (!hasPermission(user?.role, 'thanhly.create')) {
+                notifyPermissionDenied(user, 'thanhly.create', () => setIsLoginModalOpen(true));
+                return;
+              }
+              setModalCreate(true);
+            }}
             style={{ background: '#d4380d', borderColor: '#d4380d' }}
           >
             Lập đề xuất thanh lý mới
@@ -875,10 +885,15 @@ export default function ThanhLyThietBi() {
             <Select
               showSearch placeholder="Chọn thiết bị y tế..."
               optionFilterProp="children"
-              options={(Array.isArray(thietBiList) ? thietBiList : []).map((t) => ({
-                value: t.id,
-                label: `[${t.maDinhDanh}] ${t.tenThietBi} – ${t.tenKhoa || 'Kho tổng'} (${t.trangThaiText || 'Hoạt động'})`,
-              }))}
+              options={(Array.isArray(thietBiList) ? thietBiList : []).map((t) => {
+                const isLocked = t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
+                  t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy';
+                return {
+                  value: t.id,
+                  disabled: isLocked,
+                  label: `[${t.maDinhDanh}] ${t.tenThietBi} – ${t.tenKhoaPhong || t.tenKhoa || 'Kho tổng'} (${t.trangThaiText || 'Hoạt động'})${isLocked ? ' [KHÓA]' : ''}`,
+                };
+              })}
             />
           </Form.Item>
           <Row gutter={16}>
@@ -1381,7 +1396,7 @@ export default function ThanhLyThietBi() {
             onClick={handleExecutePrint}
             style={{ backgroundColor: '#0f4c81', borderColor: '#0f4c81' }}
           >
-            In Ngay (A4)
+            In Ngay
           </Button>,
         ]}
       >

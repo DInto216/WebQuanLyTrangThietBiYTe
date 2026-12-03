@@ -11,21 +11,33 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Cấu hình CORS cho phép React frontend kết nối linh hoạt
+// Cấu hình CORS giới hạn danh sách nguồn Front-end được phép kết nối
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+if (allowedOrigins == null || allowedOrigins.Length == 0)
+{
+    allowedOrigins = new[] { "http://localhost:5173", "http://127.0.0.1:5173" };
+}
+
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    options.AddPolicy("MediAssetCors", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyMethod()
-              .AllowAnyHeader();
+              .AllowAnyHeader()
+              .AllowCredentials();
     });
 });
 
-// Đăng ký ApplicationDbContext vào IoC Container
+// Đăng ký ApplicationDbContext và đọc chuỗi kết nối từ cấu hình hoặc biến môi trường
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Chưa cấu hình chuỗi kết nối cơ sở dữ liệu DefaultConnection trong appsettings.Development.json hoặc biến môi trường.");
+}
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")
-        ?? "Server=(localdb)\\mssqllocaldb;Database=MediAssetVNDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;"));
+    options.UseSqlServer(connectionString));
 
 // Đăng ký dịch vụ tính khấu hao theo chuẩn Dependency Injection (AddScoped)
 builder.Services.AddScoped<IKhauHaoService, KhauHaoService>();
@@ -33,21 +45,33 @@ builder.Services.AddScoped<IKhauHaoService, KhauHaoService>();
 // Đăng ký dịch vụ sinh mã QR định danh cho thiết bị y tế
 builder.Services.AddScoped<IQRCodeService, QRCodeService>();
 
-// Cấu hình ASP.NET Core Identity
+// Cấu hình ASP.NET Core Identity kèm chính sách mật khẩu mạnh và khóa đăng nhập sai nhiều lần
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
-    options.Password.RequireDigit = false;
-    options.Password.RequiredLength = 6;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequireUppercase = false;
-    options.Password.RequireLowercase = false;
+    options.Password.RequireDigit = true;
+    options.Password.RequiredLength = 8;
+    options.Password.RequireNonAlphanumeric = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
     options.User.RequireUniqueEmail = true;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.AllowedForNewUsers = true;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
-// Cấu hình JWT Authentication
-var jwtKey = builder.Configuration["Jwt:Key"] ?? "MediAssetVN_Secret_Key_For_Medical_Equipment_Management_System_2026";
+// Cấu hình JWT Authentication, bắt buộc khóa bí mật từ cấu hình hoặc biến môi trường (tối thiểu 32 byte)
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new InvalidOperationException("Chưa cấu hình Jwt:Key trong appsettings.Development.json hoặc biến môi trường.");
+}
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException("Khóa bí mật Jwt:Key phải có độ dài tối thiểu 32 byte (256 bit).");
+}
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -55,7 +79,7 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    options.RequireHttpsMetadata = false;
+    options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
     options.SaveToken = true;
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -146,7 +170,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseCors("AllowAll");
+app.UseCors("MediAssetCors");
 app.UseStaticFiles();
 
 // Chỉ chuyển hướng HTTPS khi không ở môi trường Development cục bộ để tránh lỗi cổng

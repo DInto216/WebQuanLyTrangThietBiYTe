@@ -30,7 +30,10 @@ namespace MediAssetVN.API.DTOs
         // Bắt buộc Kiểm định / Hiệu chuẩn theo luật định
         public bool CanKiemDinh { get; set; } = false;
         public bool CanHieuChuan { get; set; } = false;
+        [Range(1, 120, ErrorMessage = "Chu kỳ kiểm định phải từ 1 đến 120 tháng")]
         public int ChuKyKiemDinhThang { get; set; } = 12;
+
+        [Range(1, 120, ErrorMessage = "Chu kỳ hiệu chuẩn phải từ 1 đến 120 tháng")]
         public int ChuKyHieuChuanThang { get; set; } = 12;
         public string? QuyChuanKiemDinh { get; set; }
 
@@ -81,7 +84,10 @@ namespace MediAssetVN.API.DTOs
 
         public bool CanKiemDinh { get; set; } = false;
         public bool CanHieuChuan { get; set; } = false;
+        [Range(1, 120, ErrorMessage = "Chu kỳ kiểm định phải từ 1 đến 120 tháng")]
         public int ChuKyKiemDinhThang { get; set; } = 12;
+
+        [Range(1, 120, ErrorMessage = "Chu kỳ hiệu chuẩn phải từ 1 đến 120 tháng")]
         public int ChuKyHieuChuanThang { get; set; } = 12;
         [StringLength(200)]
         public string? QuyChuanKiemDinh { get; set; }
@@ -125,7 +131,10 @@ namespace MediAssetVN.API.DTOs
 
         public bool CanKiemDinh { get; set; } = false;
         public bool CanHieuChuan { get; set; } = false;
+        [Range(1, 120, ErrorMessage = "Chu kỳ kiểm định phải từ 1 đến 120 tháng")]
         public int ChuKyKiemDinhThang { get; set; } = 12;
+
+        [Range(1, 120, ErrorMessage = "Chu kỳ hiệu chuẩn phải từ 1 đến 120 tháng")]
         public int ChuKyHieuChuanThang { get; set; } = 12;
         [StringLength(200)]
         public string? QuyChuanKiemDinh { get; set; }
@@ -144,7 +153,10 @@ namespace MediAssetVN.API.DTOs
         public MucDoRuiRo? MucDoRuiRo { get; set; }
         public bool? CanKiemDinh { get; set; }
         public bool? CanHieuChuan { get; set; }
+        [Range(1, int.MaxValue)]
         public int Page { get; set; } = 1;
+
+        [Range(1, 200)]
         public int PageSize { get; set; } = 10;
     }
 
