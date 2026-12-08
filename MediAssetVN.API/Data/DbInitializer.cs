@@ -13,276 +13,16 @@ namespace MediAssetVN.API.Data
     {
         public static void Initialize(ApplicationDbContext context)
         {
-            // Đảm bảo database đã được tạo và apply các migrations
-            context.Database.EnsureCreated();
-
-            // Đảm bảo bảng PhieuNhapKho tồn tại trong cơ sở dữ liệu
-            try
+            // Khởi tạo và cập nhật lược đồ cơ sở dữ liệu bằng EF Core Migrations
+            if (context.Database.IsRelational())
             {
-                context.Database.ExecuteSqlRaw(@"
-                    IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='PhieuNhapKho' and xtype='U')
-                    BEGIN
-                        CREATE TABLE [PhieuNhapKho] (
-                            [Id] uniqueidentifier NOT NULL PRIMARY KEY,
-                            [SoPhieuNhap] nvarchar(50) NOT NULL,
-                            [NgayNhap] datetime2 NOT NULL,
-                            [NguonNhap] nvarchar(200) NOT NULL,
-                            [SoHopDong] nvarchar(100) NULL,
-                            [NhaCungCap] nvarchar(200) NOT NULL,
-                            [NguoiGiao] nvarchar(150) NULL,
-                            [NguoiNhan] nvarchar(150) NOT NULL,
-                            [KhoaPhongId] uniqueidentifier NOT NULL,
-                            [TongGiaTri] decimal(18,2) NOT NULL,
-                            [SoLuongThietBi] int NOT NULL,
-                            [GhiChu] nvarchar(max) NULL,
-                            [BienBanNghiemThu] nvarchar(max) NULL,
-                            [HoSoDinhKem] nvarchar(max) NULL,
-                            [DanhSachThietBiJson] nvarchar(max) NULL
-                        );
-                    END
-                    ELSE
-                    BEGIN
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuNhapKho]') AND name = 'HoSoDinhKem')
-                        BEGIN
-                            ALTER TABLE [PhieuNhapKho] ADD [HoSoDinhKem] NVARCHAR(MAX) NULL;
-                        END
-                    END
-                ");
+                EnsureLegacyMigrationHistorySynced(context);
+                context.Database.Migrate();
             }
-            catch { }
-
-            // Đảm bảo bảng PhieuBanGiao có đủ cột phục vụ nghiệp vụ Bàn giao và đưa vào sử dụng
-            try
+            else
             {
-                context.Database.ExecuteSqlRaw(@"
-                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuBanGiao]') AND name = 'TinhTrangBanGiao')
-                    BEGIN
-                        ALTER TABLE [PhieuBanGiao] ADD [TinhTrangBanGiao] NVARCHAR(500) NULL;
-                    END
-                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuBanGiao]') AND name = 'KhoaPhongNhanId')
-                    BEGIN
-                        ALTER TABLE [PhieuBanGiao] ADD [KhoaPhongNhanId] UNIQUEIDENTIFIER NULL;
-                    END
-                ");
+                context.Database.EnsureCreated();
             }
-            catch { }
-
-            // Đảm bảo bảng PhieuBaoHong có đủ cột phục vụ nghiệp vụ Sửa chữa và Nghiệm thu
-            try
-            {
-                context.Database.ExecuteSqlRaw(@"
-                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuBaoHong]') AND name = 'SoPhieu')
-                    BEGIN
-                        ALTER TABLE [PhieuBaoHong] ADD [SoPhieu] NVARCHAR(50) NULL;
-                    END
-                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuBaoHong]') AND name = 'DonViSuaChua')
-                    BEGIN
-                        ALTER TABLE [PhieuBaoHong] ADD [DonViSuaChua] NVARCHAR(200) NULL;
-                    END
-                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuBaoHong]') AND name = 'LinhKienThayThe')
-                    BEGIN
-                        ALTER TABLE [PhieuBaoHong] ADD [LinhKienThayThe] NVARCHAR(1000) NULL;
-                    END
-                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuBaoHong]') AND name = 'ChiPhi')
-                    BEGIN
-                        ALTER TABLE [PhieuBaoHong] ADD [ChiPhi] DECIMAL(18,2) NOT NULL DEFAULT 0;
-                    END
-                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuBaoHong]') AND name = 'NguoiNghiemThu')
-                    BEGIN
-                        ALTER TABLE [PhieuBaoHong] ADD [NguoiNghiemThu] NVARCHAR(150) NULL;
-                    END
-                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuBaoHong]') AND name = 'NgayNghiemThu')
-                    BEGIN
-                        ALTER TABLE [PhieuBaoHong] ADD [NgayNghiemThu] DATETIME2 NULL;
-                    END
-                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuBaoHong]') AND name = 'DanhGiaNghiemThu')
-                    BEGIN
-                        ALTER TABLE [PhieuBaoHong] ADD [DanhGiaNghiemThu] NVARCHAR(1000) NULL;
-                    END
-                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuBaoHong]') AND name = 'BienBanDinhKem')
-                    BEGIN
-                        ALTER TABLE [PhieuBaoHong] ADD [BienBanDinhKem] NVARCHAR(MAX) NULL;
-                    END
-                ");
-            }
-            catch { }
-
-
-            // Đảm bảo bảng LichSuDanhGiaLai có đủ cấu trúc phục vụ tách biệt Đánh giá kỹ thuật và Đánh giá tài sản
-            try
-            {
-                context.Database.ExecuteSqlRaw(@"
-                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'LichSuDanhGiaLai')
-                    BEGIN
-                        CREATE TABLE [LichSuDanhGiaLai] (
-                            [Id] UNIQUEIDENTIFIER NOT NULL PRIMARY KEY,
-                            [SoPhieu] NVARCHAR(50) NULL,
-                            [ThietBiId] UNIQUEIDENTIFIER NOT NULL,
-                            [NgayDanhGia] DATETIME2 NOT NULL,
-                            [LoaiDanhGia] INT NOT NULL DEFAULT 0,
-                            [TyLeChatLuong] INT NULL,
-                            [PhanCapChatLuong] INT NULL,
-                            [DatAnToanDien] BIT NULL,
-                            [DatDoChinhXac] BIT NULL,
-                            [DatAnToanBucXa] BIT NULL,
-                            [KetLuanKyThuat] NVARCHAR(500) NULL,
-                            [GiaTriTaiChinhCu] DECIMAL(18,2) NOT NULL DEFAULT 0,
-                            [GiaTriTaiChinhMoi] DECIMAL(18,2) NOT NULL DEFAULT 0,
-                            [ChenhLechGiaTri] DECIMAL(18,2) NULL,
-                            [LyDoDanhGia] NVARCHAR(300) NULL,
-                            [GiuNguyenKhauHao] BIT NOT NULL DEFAULT 1,
-                            [NguoiDanhGia] NVARCHAR(150) NULL,
-                            [ThanhPhanHoiDong] NVARCHAR(500) NULL,
-                            [BienBanDinhKem] NVARCHAR(MAX) NULL,
-                            [GhiChu] NVARCHAR(1000) NULL
-                        );
-                    END
-                    ELSE
-                    BEGIN
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'SoPhieu')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [SoPhieu] NVARCHAR(50) NULL;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'LoaiDanhGia')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [LoaiDanhGia] INT NOT NULL DEFAULT 0;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'TyLeChatLuong')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [TyLeChatLuong] INT NULL;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'PhanCapChatLuong')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [PhanCapChatLuong] INT NULL;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'DatAnToanDien')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [DatAnToanDien] BIT NULL DEFAULT 1;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'DatDoChinhXac')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [DatDoChinhXac] BIT NULL DEFAULT 1;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'DatAnToanBucXa')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [DatAnToanBucXa] BIT NULL DEFAULT 1;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'KetLuanKyThuat')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [KetLuanKyThuat] NVARCHAR(500) NULL;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'ChenhLechGiaTri')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [ChenhLechGiaTri] DECIMAL(18,2) NULL;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'LyDoDanhGia')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [LyDoDanhGia] NVARCHAR(300) NULL;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'GiuNguyenKhauHao')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [GiuNguyenKhauHao] BIT NOT NULL DEFAULT 1;
-                        END
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichSuDanhGiaLai]') AND name = 'ThanhPhanHoiDong')
-                        BEGIN
-                            ALTER TABLE [LichSuDanhGiaLai] ADD [ThanhPhanHoiDong] NVARCHAR(500) NULL;
-                        END
-                    END
-
-                    -- Đảm bảo bảng PhieuThanhLy có đầy đủ các cột phục vụ quy trình 5 bước thu hồi, thanh lý
-                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PhieuThanhLy')
-                    BEGIN
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'SoPhieu')
-                            ALTER TABLE [PhieuThanhLy] ADD [SoPhieu] NVARCHAR(50) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'NgayPheDuyet')
-                            ALTER TABLE [PhieuThanhLy] ADD [NgayPheDuyet] DATETIME2 NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'YKienPheDuyet')
-                            ALTER TABLE [PhieuThanhLy] ADD [YKienPheDuyet] NVARCHAR(1000) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'NgayBanGiaoKho')
-                            ALTER TABLE [PhieuThanhLy] ADD [NgayBanGiaoKho] DATETIME2 NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'NguoiBanGiao')
-                            ALTER TABLE [PhieuThanhLy] ADD [NguoiBanGiao] NVARCHAR(150) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'NguoiTiepNhanKho')
-                            ALTER TABLE [PhieuThanhLy] ADD [NguoiTiepNhanKho] NVARCHAR(150) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'KhoThuHoi')
-                            ALTER TABLE [PhieuThanhLy] ADD [KhoThuHoi] NVARCHAR(250) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'TinhTrangKhiThuHoi')
-                            ALTER TABLE [PhieuThanhLy] ADD [TinhTrangKhiThuHoi] NVARCHAR(1000) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'BienBanBanGiaoKho')
-                            ALTER TABLE [PhieuThanhLy] ADD [BienBanBanGiaoKho] NVARCHAR(MAX) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'SoQuyetDinh')
-                            ALTER TABLE [PhieuThanhLy] ADD [SoQuyetDinh] NVARCHAR(100) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'NgayQuyetDinh')
-                            ALTER TABLE [PhieuThanhLy] ADD [NgayQuyetDinh] DATETIME2 NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'NguoiKyQuyetDinh')
-                            ALTER TABLE [PhieuThanhLy] ADD [NguoiKyQuyetDinh] NVARCHAR(150) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'HoiDongXuLy')
-                            ALTER TABLE [PhieuThanhLy] ADD [HoiDongXuLy] NVARCHAR(300) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'GiaTriUocTinhThuHoi')
-                            ALTER TABLE [PhieuThanhLy] ADD [GiaTriUocTinhThuHoi] DECIMAL(18,2) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'NoiDungQuyetDinh')
-                            ALTER TABLE [PhieuThanhLy] ADD [NoiDungQuyetDinh] NVARCHAR(1000) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'NgayHoanThanh')
-                            ALTER TABLE [PhieuThanhLy] ADD [NgayHoanThanh] DATETIME2 NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'NguoiThucHien')
-                            ALTER TABLE [PhieuThanhLy] ADD [NguoiThucHien] NVARCHAR(150) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'GiaTriThucTeThuHoi')
-                            ALTER TABLE [PhieuThanhLy] ADD [GiaTriThucTeThuHoi] DECIMAL(18,2) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'DonViTiepNhanXuLy')
-                            ALTER TABLE [PhieuThanhLy] ADD [DonViTiepNhanXuLy] NVARCHAR(250) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'ChungTuDinhKem')
-                            ALTER TABLE [PhieuThanhLy] ADD [ChungTuDinhKem] NVARCHAR(MAX) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[PhieuThanhLy]') AND name = 'GhiChuXoaSo')
-                            ALTER TABLE [PhieuThanhLy] ADD [GhiChuXoaSo] NVARCHAR(1000) NULL;
-                    END
-
-                    -- Đảm bảo bảng KhoaPhong có các cột thông tin mở rộng
-                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'KhoaPhong')
-                    BEGIN
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[KhoaPhong]') AND name = 'MaKhoa')
-                            ALTER TABLE [KhoaPhong] ADD [MaKhoa] NVARCHAR(50) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[KhoaPhong]') AND name = 'TruongKhoa')
-                            ALTER TABLE [KhoaPhong] ADD [TruongKhoa] NVARCHAR(150) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[KhoaPhong]') AND name = 'ViTri')
-                            ALTER TABLE [KhoaPhong] ADD [ViTri] NVARCHAR(200) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[KhoaPhong]') AND name = 'GhiChu')
-                            ALTER TABLE [KhoaPhong] ADD [GhiChu] NVARCHAR(500) NULL;
-                    END
-
-                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'ThietBi')
-                    BEGIN
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[ThietBi]') AND name = 'CanKiemDinh')
-                            ALTER TABLE [ThietBi] ADD [CanKiemDinh] BIT NOT NULL DEFAULT 0;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[ThietBi]') AND name = 'CanHieuChuan')
-                            ALTER TABLE [ThietBi] ADD [CanHieuChuan] BIT NOT NULL DEFAULT 0;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[ThietBi]') AND name = 'ChuKyKiemDinhThang')
-                            ALTER TABLE [ThietBi] ADD [ChuKyKiemDinhThang] INT NOT NULL DEFAULT 12;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[ThietBi]') AND name = 'ChuKyHieuChuanThang')
-                            ALTER TABLE [ThietBi] ADD [ChuKyHieuChuanThang] INT NOT NULL DEFAULT 12;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[ThietBi]') AND name = 'QuyChuanKiemDinh')
-                            ALTER TABLE [ThietBi] ADD [QuyChuanKiemDinh] NVARCHAR(200) NULL;
-                    END
-
-                    IF EXISTS (SELECT * FROM sys.tables WHERE name = 'LichKiemDinh')
-                    BEGIN
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichKiemDinh]') AND name = 'LoaiHinh')
-                            ALTER TABLE [LichKiemDinh] ADD [LoaiHinh] INT NOT NULL DEFAULT 0;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichKiemDinh]') AND name = 'SoGiayChungNhan')
-                            ALTER TABLE [LichKiemDinh] ADD [SoGiayChungNhan] NVARCHAR(100) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichKiemDinh]') AND name = 'KiemDinhVien')
-                            ALTER TABLE [LichKiemDinh] ADD [KiemDinhVien] NVARCHAR(150) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichKiemDinh]') AND name = 'ChiPhi')
-                            ALTER TABLE [LichKiemDinh] ADD [ChiPhi] DECIMAL(18,2) NOT NULL DEFAULT 0;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichKiemDinh]') AND name = 'QuyChuanApDung')
-                            ALTER TABLE [LichKiemDinh] ADD [QuyChuanApDung] NVARCHAR(200) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichKiemDinh]') AND name = 'NoiDungKetLuan')
-                            ALTER TABLE [LichKiemDinh] ADD [NoiDungKetLuan] NVARCHAR(1000) NULL;
-                        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID(N'[LichKiemDinh]') AND name = 'BienBanDinhKem')
-                            ALTER TABLE [LichKiemDinh] ADD [BienBanDinhKem] NVARCHAR(MAX) NULL;
-                    END
-                ");
-            }
-            catch { }
 
             // Đảm bảo các thiết bị hiện hữu đều có đầy đủ thông tin kiểm định/hiệu chuẩn và hồ sơ đính kèm
             try
@@ -1453,6 +1193,86 @@ namespace MediAssetVN.API.Data
                 }
             };
             return System.Text.Json.JsonSerializer.Serialize(list);
+        }
+
+        /// <summary>
+        /// Đồng bộ lịch sử Migration nếu cơ sở dữ liệu SQL Server trước đây được khởi tạo bằng EnsureCreated().
+        /// </summary>
+        private static void EnsureLegacyMigrationHistorySynced(ApplicationDbContext context)
+        {
+            if (!context.Database.IsSqlServer()) return;
+
+            var conn = context.Database.GetDbConnection();
+            var shouldClose = conn.State != System.Data.ConnectionState.Open;
+            if (shouldClose) conn.Open();
+
+            try
+            {
+                using var checkCmd = conn.CreateCommand();
+                checkCmd.CommandText = @"
+                    SELECT
+                        CASE WHEN OBJECT_ID(N'[KhoaPhong]', N'U') IS NOT NULL THEN 1 ELSE 0 END AS HasDomainTables,
+                        CASE WHEN OBJECT_ID(N'[__EFMigrationsHistory]', N'U') IS NOT NULL THEN 1 ELSE 0 END AS HasHistoryTable;";
+
+                var hasDomainTables = false;
+                var hasHistoryTable = false;
+                using (var reader = checkCmd.ExecuteReader())
+                {
+                    if (reader.Read())
+                    {
+                        hasDomainTables = reader.GetInt32(0) == 1;
+                        hasHistoryTable = reader.GetInt32(1) == 1;
+                    }
+                }
+
+                if (!hasDomainTables) return;
+
+                if (hasHistoryTable)
+                {
+                    using var countCmd = conn.CreateCommand();
+                    countCmd.CommandText = "SELECT COUNT(*) FROM [__EFMigrationsHistory];";
+                    var existingCount = Convert.ToInt32(countCmd.ExecuteScalar());
+                    if (existingCount > 0) return;
+                }
+                else
+                {
+                    using var createHistoryCmd = conn.CreateCommand();
+                    createHistoryCmd.CommandText = @"
+                        CREATE TABLE [__EFMigrationsHistory] (
+                            [MigrationId] nvarchar(150) NOT NULL,
+                            [ProductVersion] nvarchar(32) NOT NULL,
+                            CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+                        );";
+                    createHistoryCmd.ExecuteNonQuery();
+                }
+
+                foreach (var migrationId in context.Database.GetMigrations())
+                {
+                    using var insertCmd = conn.CreateCommand();
+                    insertCmd.CommandText = @"
+                        IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = @MigrationId)
+                        INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (@MigrationId, @ProductVersion);";
+
+                    var pId = insertCmd.CreateParameter();
+                    pId.ParameterName = "@MigrationId";
+                    pId.Value = migrationId;
+                    insertCmd.Parameters.Add(pId);
+
+                    var pVer = insertCmd.CreateParameter();
+                    pVer.ParameterName = "@ProductVersion";
+                    pVer.Value = "8.0.10";
+                    insertCmd.Parameters.Add(pVer);
+
+                    insertCmd.ExecuteNonQuery();
+                }
+            }
+            finally
+            {
+                if (shouldClose && conn.State == System.Data.ConnectionState.Open)
+                {
+                    conn.Close();
+                }
+            }
         }
     }
 }

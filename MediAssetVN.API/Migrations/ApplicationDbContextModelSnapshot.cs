@@ -112,6 +112,7 @@ namespace MediAssetVN.API.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("SoTienKhauHao")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<Guid>("ThongTinKhauHaoId")
@@ -124,18 +125,97 @@ namespace MediAssetVN.API.Migrations
                     b.ToTable("ChiTietKyKhauHao");
                 });
 
+            modelBuilder.Entity("MediAssetVN.API.Models.HopDongBaoHanh", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EmailNCC")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("GhiChu")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal>("GiaTriHopDong")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("LoaiHopDong")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MoTa")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("NgayBatDau")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("NgayKetThuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("NgayTao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SdtNCC")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SoHopDong")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SoLanBaoTri")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TenNhaCungCap")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("ThietBiLienQuan")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SoHopDong")
+                        .IsUnique();
+
+                    b.ToTable("HopDongBaoHanhs");
+                });
+
             modelBuilder.Entity("MediAssetVN.API.Models.KhoaPhong", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("GhiChu")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MaKhoa")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("SoDienThoai")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("TenKhoa")
                         .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TruongKhoa")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ViTri")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -180,6 +260,13 @@ namespace MediAssetVN.API.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BienBanDinhKem")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ChiPhi")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("DonViKiemDinh")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -188,11 +275,30 @@ namespace MediAssetVN.API.Migrations
                     b.Property<int>("KetQua")
                         .HasColumnType("int");
 
+                    b.Property<string>("KiemDinhVien")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("LoaiHinh")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("NgayHetHan")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("NgayKiemDinh")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("NoiDungKetLuan")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("QuyChuanApDung")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SoGiayChungNhan")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<Guid>("ThietBiId")
                         .HasColumnType("uniqueidentifier");
@@ -213,15 +319,44 @@ namespace MediAssetVN.API.Migrations
                     b.Property<string>("BienBanDinhKem")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal?>("ChenhLechGiaTri")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool?>("DatAnToanBucXa")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("DatAnToanDien")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("DatDoChinhXac")
+                        .HasColumnType("bit");
+
                     b.Property<string>("GhiChu")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
                     b.Property<decimal>("GiaTriTaiChinhCu")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("GiaTriTaiChinhMoi")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("GiuNguyenKhauHao")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("KetLuanKyThuat")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("LoaiDanhGia")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LyDoDanhGia")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<DateTime>("NgayDanhGia")
                         .HasColumnType("datetime2");
@@ -230,8 +365,22 @@ namespace MediAssetVN.API.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<int?>("PhanCapChatLuong")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SoPhieu")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ThanhPhanHoiDong")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<Guid>("ThietBiId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("TyLeChatLuong")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -289,6 +438,9 @@ namespace MediAssetVN.API.Migrations
                     b.Property<string>("BienBanDinhKem")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("KhoaPhongNhanId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("NgayBanGiao")
                         .HasColumnType("datetime2");
 
@@ -305,11 +457,17 @@ namespace MediAssetVN.API.Migrations
                     b.Property<Guid>("ThietBiId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("TinhTrangBanGiao")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("ViTriBanGiao")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("KhoaPhongNhanId");
 
                     b.HasIndex("ThietBiId");
 
@@ -322,6 +480,32 @@ namespace MediAssetVN.API.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BienBanDinhKem")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ChiPhi")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("DaXuLy")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("DanhGiaNghiemThu")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("DonViSuaChua")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("KetQuaXuLy")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("LinhKienThayThe")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("MoTaLoi")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -333,10 +517,29 @@ namespace MediAssetVN.API.Migrations
                     b.Property<DateTime>("NgayBao")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("NgayNghiemThu")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NgayXuLy")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("NguoiBao")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NguoiNghiemThu")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NguoiXuLy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("SoPhieu")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<Guid>("ThietBiId")
                         .HasColumnType("uniqueidentifier");
@@ -351,24 +554,143 @@ namespace MediAssetVN.API.Migrations
                     b.ToTable("PhieuBaoHong");
                 });
 
+            modelBuilder.Entity("MediAssetVN.API.Models.PhieuNhapKho", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BienBanNghiemThu")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DanhSachThietBiJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GhiChu")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HoSoDinhKem")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("KhoaPhongId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("NgayNhap")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NguoiGiao")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NguoiNhan")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NguonNhap")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NhaCungCap")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SoHopDong")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SoLuongThietBi")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SoPhieuNhap")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("TongGiaTri")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KhoaPhongId");
+
+                    b.HasIndex("SoPhieuNhap")
+                        .IsUnique();
+
+                    b.ToTable("PhieuNhapKho");
+                });
+
             modelBuilder.Entity("MediAssetVN.API.Models.PhieuThanhLy", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BienBanBanGiaoKho")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ChungTuDinhKem")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DonViTiepNhanXuLy")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("GhiChuXoaSo")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal?>("GiaTriThucTeThuHoi")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("GiaTriUocTinhThuHoi")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("HinhThucXuLy")
                         .HasColumnType("int");
+
+                    b.Property<string>("HoiDongXuLy")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("KhoThuHoi")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("LyDoThanhLy")
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<DateTime?>("NgayBanGiaoKho")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("NgayDeXuat")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("NgayHoanThanh")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NgayPheDuyet")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NgayQuyetDinh")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NguoiBanGiao")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.Property<string>("NguoiDeXuat")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NguoiKyQuyetDinh")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
@@ -376,11 +698,39 @@ namespace MediAssetVN.API.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("NguoiThucHien")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NguoiTiepNhanKho")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NoiDungQuyetDinh")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("SoPhieu")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SoQuyetDinh")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<Guid>("ThietBiId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("TinhTrangKhiThuHoi")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<int>("TrangThai")
                         .HasColumnType("int");
+
+                    b.Property<string>("YKienPheDuyet")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.HasKey("Id");
 
@@ -394,6 +744,18 @@ namespace MediAssetVN.API.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("CanHieuChuan")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanKiemDinh")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ChuKyHieuChuanThang")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ChuKyKiemDinhThang")
+                        .HasColumnType("int");
 
                     b.Property<string>("HangSanXuat")
                         .IsRequired()
@@ -416,11 +778,18 @@ namespace MediAssetVN.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("MucDoRuiRo")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("NgayLapDat")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("NgayMua")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("QuyChuanKiemDinh")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("SoSerial")
                         .IsRequired()
@@ -455,12 +824,15 @@ namespace MediAssetVN.API.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("GiaTriConLai")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("GiaTriDaKhauHaoLuyKe")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("NguyenGia")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<Guid>("ThietBiId")
@@ -631,7 +1003,7 @@ namespace MediAssetVN.API.Migrations
                     b.HasOne("MediAssetVN.API.Models.ThongTinKhauHao", "ThongTinKhauHao")
                         .WithMany("ChiTietKyKhauHaos")
                         .HasForeignKey("ThongTinKhauHaoId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ThongTinKhauHao");
@@ -642,7 +1014,7 @@ namespace MediAssetVN.API.Migrations
                     b.HasOne("MediAssetVN.API.Models.ThietBi", "ThietBi")
                         .WithMany("LichBaoTris")
                         .HasForeignKey("ThietBiId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ThietBi");
@@ -653,7 +1025,7 @@ namespace MediAssetVN.API.Migrations
                     b.HasOne("MediAssetVN.API.Models.ThietBi", "ThietBi")
                         .WithMany("LichKiemDinhs")
                         .HasForeignKey("ThietBiId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ThietBi");
@@ -664,7 +1036,7 @@ namespace MediAssetVN.API.Migrations
                     b.HasOne("MediAssetVN.API.Models.ThietBi", "ThietBi")
                         .WithMany("LichSuDanhGiaLais")
                         .HasForeignKey("ThietBiId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ThietBi");
@@ -686,7 +1058,7 @@ namespace MediAssetVN.API.Migrations
                     b.HasOne("MediAssetVN.API.Models.ThietBi", "ThietBi")
                         .WithMany("LichSuDieuChuyens")
                         .HasForeignKey("ThietBiId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("KhoaPhongCu");
@@ -698,11 +1070,18 @@ namespace MediAssetVN.API.Migrations
 
             modelBuilder.Entity("MediAssetVN.API.Models.PhieuBanGiao", b =>
                 {
+                    b.HasOne("MediAssetVN.API.Models.KhoaPhong", "KhoaPhongNhan")
+                        .WithMany()
+                        .HasForeignKey("KhoaPhongNhanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MediAssetVN.API.Models.ThietBi", "ThietBi")
                         .WithMany("PhieuBanGiaos")
                         .HasForeignKey("ThietBiId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("KhoaPhongNhan");
 
                     b.Navigation("ThietBi");
                 });
@@ -712,10 +1091,21 @@ namespace MediAssetVN.API.Migrations
                     b.HasOne("MediAssetVN.API.Models.ThietBi", "ThietBi")
                         .WithMany("PhieuBaoHongs")
                         .HasForeignKey("ThietBiId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ThietBi");
+                });
+
+            modelBuilder.Entity("MediAssetVN.API.Models.PhieuNhapKho", b =>
+                {
+                    b.HasOne("MediAssetVN.API.Models.KhoaPhong", "KhoaPhong")
+                        .WithMany()
+                        .HasForeignKey("KhoaPhongId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("KhoaPhong");
                 });
 
             modelBuilder.Entity("MediAssetVN.API.Models.PhieuThanhLy", b =>
@@ -723,7 +1113,7 @@ namespace MediAssetVN.API.Migrations
                     b.HasOne("MediAssetVN.API.Models.ThietBi", "ThietBi")
                         .WithMany("PhieuThanhLys")
                         .HasForeignKey("ThietBiId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ThietBi");
@@ -745,7 +1135,7 @@ namespace MediAssetVN.API.Migrations
                     b.HasOne("MediAssetVN.API.Models.ThietBi", "ThietBi")
                         .WithOne("ThongTinKhauHao")
                         .HasForeignKey("MediAssetVN.API.Models.ThongTinKhauHao", "ThietBiId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ThietBi");
