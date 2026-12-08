@@ -1,0 +1,75 @@
+{
+  "common": {
+    "language": "Language",
+    "vietnamese": "Tiếng Việt",
+    "english": "English",
+    "urgent": "Urgent",
+    "save": "Save",
+    "cancel": "Cancel",
+    "stay": "Stay",
+    "logout": "Sign out",
+    "login": "Sign in",
+    "guest": "Guest",
+    "notLoggedIn": "Not signed in",
+    "notAuthenticated": "Unauthenticated",
+    "systemReady": "System Ready",
+    "hotline": "Tech Hotline",
+    "module": "Module",
+    "requiresRole": "Requires role permission: {{role}}"
+  },
+  "header": {
+    "titleFull": "Medical Equipment Lifecycle and Asset Identification System",
+    "titleShort": "Medical Equipment",
+    "subtitle": "MediAsset General Hospital • Asset and Biomedical Engineering Portal",
+    "permissionsBtn": "Role Permissions",
+    "permissionsTooltip": "View detailed role permissions across the system",
+    "scanQrTooltip": "Scan device QR / Barcode",
+    "alertsTooltip": "{{count}} incidents and calibration deadlines need attention",
+    "logoutTooltip": "Sign out of the system",
+    "accountInfo": "Account Profile",
+    "permissionMatrix": "Permission Matrix"
+  },
+  "nav": {
+    "groupDashboard": "Overview & Monitoring",
+    "dashboard": "Dashboard",
+    "alerts": "Alert Center",
+    "groupEquipment": "Equipment Management",
+    "inbound": "Inbound Receiving",
+    "devices": "Medical Equipment Registry",
+    "qrLookup": "QR Tagging & Lookup",
+    "departments": "Departments Directory",
+    "groupTechnical": "Operations & Engineering",
+    "maintenancePlan": "Maintenance & Inspection Plan",
+    "maintenanceSchedule": "Maintenance Schedule",
+    "breakdown": "Breakdown & Repair",
+    "transfer": "Handover & Transfer",
+    "groupFinance": "Finance & Lifecycle",
+    "depreciation": "Finance & Depreciation",
+    "contracts": "Warranty & Contracts",
+    "liquidation": "Disposal & Liquidation",
+    "groupReport": "Reports & Administration",
+    "reports": "MOH Inventory Reports",
+    "users": "Staff & Access Control"
+  },
+  "alerts": {
+    "toastTitle": "MEDICAL EQUIPMENT SAFETY ALERT",
+    "toastDescription": "{{count}} technical incidents and inspection deadlines require action. Do not deploy faulty devices in clinical care.",
+    "checkNow": "Inspect now"
+  },
+  "auth": {
+    "logoutConfirmTitle": "Confirm Sign Out",
+    "logoutConfirmContent": "Your current session will end safely and return to the sign-in screen.",
+    "loginTitle": "Sign in to MediAssetVN",
+    "loginSubtitle": "Medical Equipment Lifecycle & Asset Management",
+    "emailLabel": "Work Email",
+    "passwordLabel": "Password",
+    "loginButton": "Sign in",
+    "forgotPassword": "Forgot password?"
+  },
+  "roles": {
+    "adminShort": "Admin",
+    "engineerShort": "Engineer",
+    "accountantShort": "Accountant",
+    "accountantOrEngineer": "Accountant/Engineer"
+  }
+}

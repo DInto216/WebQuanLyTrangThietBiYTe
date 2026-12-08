@@ -46,8 +46,10 @@ import {
   ExperimentOutlined,
   InboxOutlined,
   SlidersOutlined,
+  GlobalOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../services/apiClient';
 import QRScannerModal from './QRScannerModal';
@@ -70,6 +72,8 @@ const MainLayout = () => {
   const [isCompactHeader, setIsCompactHeader] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1120);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const { user, logout, setIsLoginModalOpen } = useAuth();
+  const { t, i18n } = useTranslation();
+  const currentLang = i18n.language === 'en' ? 'en' : 'vi';
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -122,8 +126,8 @@ const MainLayout = () => {
           // Bắn thông báo Toast tự động một lần khi vào hệ thống nếu có sự cố khẩn cấp
           if (!sessionStorage.getItem('notified_alert') && totalAlerts > 0) {
             notification.warning({
-              message: 'CẢNH BÁO AN TOÀN TRANG THIẾT BỊ',
-              description: `Hệ thống ghi nhận ${totalAlerts} sự cố kỹ thuật và hạn kiểm định cần xử lý. Nghiêm cấm đưa thiết bị lỗi vào quy trình khám chữa bệnh.`,
+              message: t('alerts.toastTitle'),
+              description: t('alerts.toastDescription', { count: totalAlerts }),
               placement: 'bottomRight',
               duration: 7,
               btn: (
@@ -136,7 +140,7 @@ const MainLayout = () => {
                   }}
                   style={{ backgroundColor: '#0f4c81' }}
                 >
-                  Kiểm tra ngay
+                  {t('alerts.checkNow')}
                 </Button>
               ),
             });
@@ -155,19 +159,19 @@ const MainLayout = () => {
     {
       key: 'sub-dashboard',
       icon: <FundProjectionScreenOutlined style={{ fontSize: '16px', color: '#38bdf8' }} />,
-      label: <span style={{ fontWeight: 600, letterSpacing: '0.01em' }}>Tổng Quan và Giám Sát</span>,
+      label: <span style={{ fontWeight: 600, letterSpacing: '0.01em' }}>{t('nav.groupDashboard')}</span>,
       children: [
         {
           key: '/',
           icon: <DashboardOutlined style={{ color: '#0ea5e9' }} />,
-          label: 'Bảng điều khiển',
+          label: t('nav.dashboard'),
         },
         {
           key: '/canh-bao',
           icon: <AlertOutlined style={{ color: '#f87171' }} />,
           label: (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', paddingRight: '4px' }}>
-              <span>Trung tâm Cảnh báo</span>
+              <span>{t('nav.alerts')}</span>
               {alertCount > 0 && (
                 <Badge
                   count={alertCount}
@@ -187,98 +191,98 @@ const MainLayout = () => {
     {
       key: 'sub-equipment',
       icon: <ContainerOutlined style={{ fontSize: '16px', color: '#2dd4bf' }} />,
-      label: <span style={{ fontWeight: 600, letterSpacing: '0.01em' }}>Quản Lý Trang Thiết Bị</span>,
+      label: <span style={{ fontWeight: 600, letterSpacing: '0.01em' }}>{t('nav.groupEquipment')}</span>,
       children: [
         {
           key: '/nhap-kho',
           icon: <InboxOutlined style={{ color: '#38bdf8' }} />,
-          label: 'Phiếu Nhập Kho Thiết Bị',
+          label: t('nav.inbound'),
         },
         {
           key: '/thiet-bi',
           icon: <MedicineBoxOutlined style={{ color: '#14b8a6' }} />,
-          label: 'Hồ sơ Thiết bị Y tế',
+          label: t('nav.devices'),
         },
         {
           key: '/tra-cuu-qr',
           icon: <ScanOutlined style={{ color: '#38bdf8' }} />,
-          label: 'Định danh và In Tem QR',
+          label: t('nav.qrLookup'),
         },
         {
           key: '/khoa-phong',
           icon: <ApartmentOutlined style={{ color: '#818cf8' }} />,
-          label: 'Danh mục Khoa / Phòng',
+          label: t('nav.departments'),
         },
       ],
     },
     {
       key: 'sub-technical',
       icon: <ScheduleOutlined style={{ fontSize: '16px', color: '#fbbf24' }} />,
-      label: <span style={{ fontWeight: 600, letterSpacing: '0.01em' }}>Vận Hành và Kỹ Thuật</span>,
+      label: <span style={{ fontWeight: 600, letterSpacing: '0.01em' }}>{t('nav.groupTechnical')}</span>,
       children: [
         {
           key: '/bao-tri',
           icon: <ToolOutlined style={{ color: '#f59e0b' }} />,
-          label: 'Kế hoạch Bảo trì và KĐ',
+          label: t('nav.maintenancePlan'),
         },
         {
           key: '/lich-bao-tri',
           icon: <CalendarOutlined style={{ color: '#34d399' }} />,
-          label: 'Lịch bảo trì và Kiểm định',
+          label: t('nav.maintenanceSchedule'),
         },
         {
           key: '/bao-hong',
           icon: <WarningOutlined style={{ color: '#f87171' }} />,
           label: (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Báo hỏng và Sửa chữa</span>
-              <Tag color="error" style={{ fontSize: '10px', lineHeight: '16px', padding: '0 4px', margin: 0 }}>Gấp</Tag>
+              <span>{t('nav.breakdown')}</span>
+              <Tag color="error" style={{ fontSize: '10px', lineHeight: '16px', padding: '0 4px', margin: 0 }}>{t('common.urgent')}</Tag>
             </div>
           ),
         },
         {
           key: '/luan-chuyen',
           icon: <SwapOutlined style={{ color: '#60a5fa' }} />,
-          label: 'Bàn giao và đưa vào sử dụng',
+          label: t('nav.transfer'),
         },
       ],
     },
     {
       key: 'sub-finance',
       icon: <ReconciliationOutlined style={{ fontSize: '16px', color: '#a78bfa' }} />,
-      label: <span style={{ fontWeight: 600, letterSpacing: '0.01em' }}>Tài Chính và Vòng Đời</span>,
+      label: <span style={{ fontWeight: 600, letterSpacing: '0.01em' }}>{t('nav.groupFinance')}</span>,
       children: [
         {
           key: '/khau-hao',
           icon: <AuditOutlined style={{ color: '#8b5cf6' }} />,
-          label: 'Tài chính và Khấu hao',
+          label: t('nav.depreciation'),
         },
         {
           key: '/hop-dong',
           icon: <SafetyCertificateOutlined style={{ color: '#f472b6' }} />,
-          label: 'Hợp đồng và Bảo hành',
+          label: t('nav.contracts'),
         },
         {
           key: '/thanh-ly',
           icon: <ExperimentOutlined style={{ color: '#ec4899' }} />,
-          label: 'Thu hồi và Thanh lý',
+          label: t('nav.liquidation'),
         },
       ],
     },
     {
       key: 'sub-report',
       icon: <BarChartOutlined style={{ fontSize: '16px', color: '#34d399' }} />,
-      label: <span style={{ fontWeight: 600, letterSpacing: '0.01em' }}>Báo Cáo và Hệ Thống</span>,
+      label: <span style={{ fontWeight: 600, letterSpacing: '0.01em' }}>{t('nav.groupReport')}</span>,
       children: [
         {
           key: '/bao-cao',
           icon: <FileTextOutlined style={{ color: '#10b981' }} />,
-          label: 'Báo cáo Kiểm kê Bộ Y tế',
+          label: t('nav.reports'),
         },
         {
           key: '/nguoi-dung',
           icon: <TeamOutlined style={{ color: '#6366f1' }} />,
-          label: 'Cán bộ và Phân quyền',
+          label: t('nav.users'),
         },
       ],
     },
@@ -295,29 +299,29 @@ const MainLayout = () => {
 
         if (item.key === '/nguoi-dung' && role !== 'Admin') {
           isRestricted = true;
-          requiredRoleName = 'Admin';
+          requiredRoleName = t('roles.adminShort');
         } else if (item.key === '/khau-hao' && role !== 'Admin' && role !== 'KeToanTaiSan') {
           isRestricted = true;
-          requiredRoleName = 'Kế toán';
+          requiredRoleName = t('roles.accountantShort');
         } else if (item.key === '/hop-dong' && role === 'NhanVienYTe') {
           isRestricted = true;
-          requiredRoleName = 'Kế toán/Kỹ sư';
+          requiredRoleName = t('roles.accountantOrEngineer');
         } else if (item.key === '/thanh-ly' && role === 'NhanVienYTe') {
           isRestricted = true;
-          requiredRoleName = 'Kế toán/Kỹ sư';
+          requiredRoleName = t('roles.accountantOrEngineer');
         } else if (item.key === '/nhap-kho' && role === 'NhanVienYTe') {
           isRestricted = true;
-          requiredRoleName = 'Kế toán/Kỹ sư';
+          requiredRoleName = t('roles.accountantOrEngineer');
         }
 
         if (isRestricted) {
-          const itemLabel = typeof item.label === 'string' ? item.label : (item.label?.props?.children || 'Phân hệ');
+          const itemLabel = typeof item.label === 'string' ? item.label : (item.label?.props?.children || t('common.module'));
           return {
             ...item,
             label: (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', paddingRight: '4px' }}>
                 <span style={{ opacity: 0.85 }}>{itemLabel}</span>
-                <Tooltip title={`Tính năng yêu cầu phân quyền: ${requiredRoleName}`}>
+                <Tooltip title={t('common.requiresRole', { role: requiredRoleName })}>
                   <Tag color="default" style={{ fontSize: '10px', lineHeight: '14px', padding: '0 4px', margin: 0, opacity: 0.85 }}>
                     <LockOutlined style={{ fontSize: '9px', marginRight: 2 }} /> {requiredRoleName}
                   </Tag>
@@ -331,17 +335,17 @@ const MainLayout = () => {
 
       return { ...section, children: updatedChildren };
     });
-  }, [user?.role, alertCount]);
+  }, [user?.role, alertCount, i18n.language, t]);
 
   // Xác nhận đăng xuất an toàn
   const handleLogoutConfirm = () => {
     Modal.confirm({
-      title: 'Xác nhận đăng xuất',
+      title: t('auth.logoutConfirmTitle'),
       icon: <LogoutOutlined style={{ color: '#ef4444' }} />,
-      content: 'Phiên làm việc hiện tại sẽ kết thúc an toàn và quay về màn hình đăng nhập.',
-      okText: 'Đăng xuất',
+      content: t('auth.logoutConfirmContent'),
+      okText: t('common.logout'),
       okButtonProps: { danger: true },
-      cancelText: 'Ở lại',
+      cancelText: t('common.stay'),
       onOk: () => {
         logout();
         navigate('/login', { replace: true });
@@ -356,8 +360,8 @@ const MainLayout = () => {
       disabled: true,
       label: (
         <div style={{ padding: '4px 0' }}>
-          <Text strong style={{ display: 'block', color: '#0f4c81' }}>{user?.hoTen || 'Chưa đăng nhập'}</Text>
-          <Text type="secondary" style={{ fontSize: '11px' }}>{user?.email || 'Chưa xác thực'}</Text>
+          <Text strong style={{ display: 'block', color: '#0f4c81' }}>{user?.hoTen || t('common.notLoggedIn')}</Text>
+          <Text type="secondary" style={{ fontSize: '11px' }}>{user?.email || t('common.notAuthenticated')}</Text>
         </div>
       ),
     },
@@ -367,13 +371,13 @@ const MainLayout = () => {
     {
       key: 'profile',
       icon: <UserOutlined style={{ color: '#0f4c81' }} />,
-      label: 'Thông tin tài khoản',
+      label: t('header.accountInfo'),
       onClick: () => navigate('/thong-tin-ca-nhan'),
     },
     {
       key: 'permission-matrix',
       icon: <SafetyCertificateOutlined style={{ color: '#0284c7' }} />,
-      label: 'Bảng Ma Trận Phân Quyền',
+      label: t('header.permissionMatrix'),
       onClick: () => setIsPermissionModalOpen(true),
     },
     {
@@ -490,7 +494,7 @@ const MainLayout = () => {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
             <Space size={6}>
               <CheckCircleFilled style={{ color: '#10b981', fontSize: '12px' }} />
-              <Text style={{ color: '#e2e8f0', fontSize: '11px', fontWeight: 600 }}>Hệ thống sẵn sàng</Text>
+              <Text style={{ color: '#e2e8f0', fontSize: '11px', fontWeight: 600 }}>{t('common.systemReady')}</Text>
             </Space>
             <Tag color="cyan" style={{ fontSize: '9.5px', margin: 0, padding: '0 4px', lineHeight: '16px' }}>
               BYT-39
@@ -498,7 +502,7 @@ const MainLayout = () => {
           </div>
           <div style={{ fontSize: '11px', color: '#94a3b8' }}>
             <PhoneOutlined style={{ marginRight: '6px', color: '#38bdf8' }} />
-            Hotline KT: <Text strong style={{ color: '#38bdf8' }}>024.3825.1100</Text>
+            {t('common.hotline')}: <Text strong style={{ color: '#38bdf8' }}>024.3825.1100</Text>
           </div>
         </div>
       )}
@@ -696,8 +700,8 @@ const MainLayout = () => {
                 {isMobile
                   ? 'MediAssetVN v2.5'
                   : isCompactHeader
-                    ? 'Quản Lý Vòng Đời Thiết Bị Y Tế'
-                    : 'Hệ Thống Quản Lý Vòng Đời và Định Danh Trang Thiết Bị Y Tế'}
+                    ? t('header.titleShort')
+                    : t('header.titleFull')}
               </Title>
               {!isMobile && (
                 <Text
@@ -712,15 +716,50 @@ const MainLayout = () => {
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  Bệnh viện Đa khoa MediAsset • Phân hệ Quản trị Tài sản và Kỹ thuật
+                  {t('header.subtitle')}
                 </Text>
               )}
             </div>
           </div>
 
-          {/* Công cụ góc phải: Nút quét camera, Chuông thông báo, Ma trận phân quyền và Profile Cán bộ */}
+          {/* Công cụ góc phải: Chuyển ngôn ngữ, Quét camera, Chuông thông báo, Ma trận phân quyền và Profile Cán bộ */}
           <Space size={isMobile ? 'small' : 'middle'} align="center" style={{ lineHeight: 'normal', flexShrink: 0 }}>
-            <Tooltip title="Xem chi tiết phân quyền của các vai trò trong hệ thống">
+            <Dropdown
+              menu={{
+                selectedKeys: [currentLang],
+                items: [
+                  {
+                    key: 'vi',
+                    label: t('common.vietnamese'),
+                    onClick: () => i18n.changeLanguage('vi'),
+                  },
+                  {
+                    key: 'en',
+                    label: t('common.english'),
+                    onClick: () => i18n.changeLanguage('en'),
+                  },
+                ],
+              }}
+              placement="bottomRight"
+              trigger={['click']}
+            >
+              <Tooltip title={t('common.language')}>
+                <Button
+                  icon={<GlobalOutlined style={{ color: '#0f4c81' }} />}
+                  style={{
+                    borderColor: '#cbd5e1',
+                    color: '#0f4c81',
+                    background: '#f8fafc',
+                    fontWeight: 600,
+                    fontSize: '12px',
+                  }}
+                >
+                  {currentLang.toUpperCase()}
+                </Button>
+              </Tooltip>
+            </Dropdown>
+
+            <Tooltip title={t('header.permissionsTooltip')}>
               <Button
                 icon={<SafetyCertificateOutlined style={{ color: '#0284c7' }} />}
                 onClick={() => setIsPermissionModalOpen(true)}
@@ -732,11 +771,11 @@ const MainLayout = () => {
                   fontSize: '12px',
                 }}
               >
-                {!isCompactHeader && 'Phân Quyền Cán Bộ'}
+                {!isCompactHeader && t('header.permissionsBtn')}
               </Button>
             </Tooltip>
 
-            <Tooltip title="Quét mã QR / Barcode thiết bị">
+            <Tooltip title={t('header.scanQrTooltip')}>
               <Button
                 type="text"
                 shape="circle"
@@ -754,7 +793,7 @@ const MainLayout = () => {
               />
             </Tooltip>
 
-            <Tooltip title={`Có ${alertCount} sự cố và hạn kiểm định cần chú ý`}>
+            <Tooltip title={t('header.alertsTooltip', { count: alertCount })}>
               <Badge
                 count={alertCount}
                 offset={[-3, 6]}
@@ -806,7 +845,7 @@ const MainLayout = () => {
             </Dropdown>
 
             {!isCompactHeader && (
-              <Tooltip title="Đăng xuất khỏi hệ thống">
+              <Tooltip title={t('header.logoutTooltip')}>
                 <Button
                   type="text"
                   danger

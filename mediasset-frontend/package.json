@@ -20,10 +20,12 @@
     "chart.js": "^4.5.1",
     "html2canvas": "^1.4.1",
     "html5-qrcode": "^2.3.8",
+    "i18next": "^27.2.11",
     "jspdf": "^4.2.1",
     "react": "^19.2.8",
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.2.8",
+    "react-i18next": "^18.0.3",
     "react-router-dom": "^7.18.4",
     "recharts": "^3.10.1",
     "xlsx": "^0.18.5"

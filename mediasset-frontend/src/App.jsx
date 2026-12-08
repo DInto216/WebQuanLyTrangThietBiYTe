@@ -1,7 +1,9 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ConfigProvider, Spin } from 'antd';
+import { useTranslation } from 'react-i18next';
 import viVN from 'antd/locale/vi_VN';
+import enUS from 'antd/locale/en_US';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginModal from './components/LoginModal';
 import Layout from './components/Layout';
@@ -46,9 +48,12 @@ const RequireAuth = () => {
 };
 
 function App() {
+  const { i18n } = useTranslation();
+  const antdLocale = i18n.language === 'en' ? enUS : viVN;
+
   return (
     <ConfigProvider
-      locale={viVN}
+      locale={antdLocale}
       getPopupContainer={() => document.body}
       theme={{
         token: {
