@@ -10,6 +10,7 @@ using MediAssetVN.API.DTOs;
 using MediAssetVN.API.Enums;
 using MediAssetVN.API.Extensions;
 using MediAssetVN.API.Models;
+using MediAssetVN.API.Services;
 
 namespace MediAssetVN.API.Controllers
 {
@@ -22,10 +23,12 @@ namespace MediAssetVN.API.Controllers
     public class BaoTriKiemDinhController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly IAlertEmailService _alertEmailService;
 
-        public BaoTriKiemDinhController(ApplicationDbContext context)
+        public BaoTriKiemDinhController(ApplicationDbContext context, IAlertEmailService alertEmailService)
         {
             _context = context;
+            _alertEmailService = alertEmailService;
         }
 
         // ==================== 1. THỐNG KÊ TỔNG QUAN ====================
@@ -894,6 +897,19 @@ namespace MediAssetVN.API.Controllers
             _context.PhieuBaoHongs.Add(item);
             await _context.SaveChangesAsync();
 
+            // Tự động gửi email thông báo ngay khi phát sinh sự cố mức độ Khẩn cấp hoặc Cao
+            if (item.MucDoUuTien == MucDoUuTien.KhanCap || item.MucDoUuTien == MucDoUuTien.Cao)
+            {
+                try
+                {
+                    await _alertEmailService.SendUrgentBreakdownAlertAsync(item, thietBi);
+                }
+                catch
+                {
+                    // Không làm gián đoạn thao tác lập phiếu báo hỏng nếu gửi email gặp sự cố mạng
+                }
+            }
+
             return Ok(new { Success = true, Message = $"Lập phiếu báo hỏng {item.SoPhieu} thành công.", Data = item });
         }
 
@@ -991,5 +1007,36 @@ namespace MediAssetVN.API.Controllers
             await _context.SaveChangesAsync();
             return Ok(new { Success = true, Message = "Đã xóa phiếu báo hỏng." });
         }
+
+        /// <summary>
+        /// Gửi báo cáo tổng hợp các cảnh báo sự cố, bảo trì, kiểm định và hợp đồng qua Email SMTP.
+        /// </summary>
+        [Authorize(Roles = "Admin,KySuThietBi,KeToanTaiSan")]
+        [HttpPost("canh-bao/gui-email")]
+        public async Task<IActionResult> GuiEmailCanhBao([FromBody] GuiEmailCanhBaoRequestDto? request)
+        {
+            var result = await _alertEmailService.SendAlertDigestAsync(
+                request?.RecipientEmail,
+                request?.IncludeBaoHong ?? true,
+                request?.IncludeBaoTri ?? true,
+                request?.IncludeKiemDinh ?? true,
+                request?.IncludeHopDong ?? true);
+
+            if (!result.Sent)
+            {
+                return BadRequest(new { Success = false, Message = result.Message, Data = result });
+            }
+
+            return Ok(new { Success = true, Message = result.Message, Data = result });
+        }
+    }
+
+    public class GuiEmailCanhBaoRequestDto
+    {
+        public string? RecipientEmail { get; set; }
+        public bool IncludeBaoHong { get; set; } = true;
+        public bool IncludeBaoTri { get; set; } = true;
+        public bool IncludeKiemDinh { get; set; } = true;
+        public bool IncludeHopDong { get; set; } = true;
     }
 }

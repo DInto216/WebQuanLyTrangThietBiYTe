@@ -22,6 +22,7 @@ import {
   Descriptions,
   Divider,
   Popconfirm,
+  Checkbox,
 } from 'antd';
 import {
   AlertOutlined,
@@ -75,6 +76,9 @@ export default function CanhBaoSuCo() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [isEmailAlertOpen, setIsEmailAlertOpen] = useState(false);
+  const [formEmailAlert] = Form.useForm();
   const [activeTab, setActiveTab] = useState('1');
 
   // Dữ liệu từ API
@@ -1083,6 +1087,26 @@ export default function CanhBaoSuCo() {
           >
             Xuất Báo Cáo Excel
           </Button>
+          {(user?.role === 'Admin' || user?.role === 'KySuThietBi' || user?.role === 'KeToanTaiSan') && (
+            <Button
+              type="primary"
+              icon={<MailOutlined />}
+              onClick={() => {
+                const defaultEmail = user?.email && !user.email.endsWith('@mediasset.vn') ? user.email : '';
+                formEmailAlert.setFieldsValue({
+                  recipientEmail: defaultEmail,
+                  includeBaoHong: true,
+                  includeBaoTri: true,
+                  includeKiemDinh: true,
+                  includeHopDong: true,
+                });
+                setIsEmailAlertOpen(true);
+              }}
+              style={{ backgroundColor: '#0284c7', borderColor: '#0284c7' }}
+            >
+              Gửi Cảnh Báo Email
+            </Button>
+          )}
           <Button
             type="primary"
             danger
@@ -1672,6 +1696,87 @@ export default function CanhBaoSuCo() {
 
           <Form.Item name="nguoiBao" label="Người báo sự cố" rules={[{ required: true }]}>
             <Input placeholder="Họ tên cán bộ y tế phát hiện sự cố" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* ─── Modal Gửi Báo Cáo Cảnh Báo Qua Email ─── */}
+      <Modal
+        title={
+          <Space>
+            <MailOutlined style={{ color: '#0284c7' }} />
+            <span>Gửi Cảnh Báo Thiết Bị Y Tế Qua Email</span>
+          </Space>
+        }
+        open={isEmailAlertOpen}
+        onCancel={() => setIsEmailAlertOpen(false)}
+        okText="Gửi Email Ngay"
+        cancelText="Đóng"
+        confirmLoading={sendingEmail}
+        onOk={async () => {
+          try {
+            const values = await formEmailAlert.validateFields();
+            setSendingEmail(true);
+            const res = await apiClient.post('/BaoTriKiemDinh/canh-bao/gui-email', {
+              recipientEmail: values.recipientEmail?.trim() || null,
+              includeBaoHong: values.includeBaoHong !== false,
+              includeBaoTri: values.includeBaoTri !== false,
+              includeKiemDinh: values.includeKiemDinh !== false,
+              includeHopDong: values.includeHopDong !== false,
+            });
+            if (res.data?.success) {
+              message.success(res.data.message || 'Đã gửi email cảnh báo thành công!');
+              setIsEmailAlertOpen(false);
+            }
+          } catch (err) {
+            if (err?.response?.data?.message) {
+              message.error(err.response.data.message);
+            }
+          } finally {
+            setSendingEmail(false);
+          }
+        }}
+        destroyOnClose
+      >
+        <Alert
+          type="info"
+          showIcon
+          message="Thông báo tự động qua Gmail SMTP"
+          description="Ngoài thao tác gửi tổng hợp ngay tại đây, hệ thống cũng tự động gửi email khi phát sinh phiếu báo hỏng Khẩn cấp hoặc Cao và gửi tổng hợp định kỳ."
+          style={{ marginBottom: 16, borderRadius: 8 }}
+        />
+        <Form form={formEmailAlert} layout="vertical">
+          <Form.Item
+            name="recipientEmail"
+            label="Email / Gmail nhận cảnh báo (Để trống để gửi mặc định cho Quản trị viên và Kỹ sư)"
+            rules={[
+              {
+                validator: (_, val) => {
+                  if (!val || !val.trim()) return Promise.resolve();
+                  const emails = val.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+                  const invalid = emails.some((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+                  return invalid ? Promise.reject(new Error('Định dạng Email không hợp lệ')) : Promise.resolve();
+                },
+              },
+            ]}
+          >
+            <Input prefix={<MailOutlined />} placeholder="Ví dụ: kieuducanhvts29@gmail.com" />
+          </Form.Item>
+          <Form.Item label="Nội dung cảnh báo đính kèm:" style={{ marginBottom: 0 }}>
+            <Space direction="vertical">
+              <Form.Item name="includeBaoHong" valuePropName="checked" noStyle>
+                <Checkbox>Sự cố hỏng hóc đang chờ xử lý ({stats.baoHongChoXuLy})</Checkbox>
+              </Form.Item>
+              <Form.Item name="includeBaoTri" valuePropName="checked" noStyle>
+                <Checkbox>Lịch bảo trì quá hạn hoặc sắp đến hạn ({stats.baoTriQuaHan})</Checkbox>
+              </Form.Item>
+              <Form.Item name="includeKiemDinh" valuePropName="checked" noStyle>
+                <Checkbox>Hồ sơ kiểm định quá hạn hoặc sắp hết hạn ({stats.kiemDinhQuaHan + stats.kiemDinhSapHetHan})</Checkbox>
+              </Form.Item>
+              <Form.Item name="includeHopDong" valuePropName="checked" noStyle>
+                <Checkbox>Hợp đồng bảo hành sắp hết hoặc đã hết hạn ({stats.hopDongSapHetHan + stats.hopDongDaHetHan})</Checkbox>
+              </Form.Item>
+            </Space>
           </Form.Item>
         </Form>
       </Modal>
