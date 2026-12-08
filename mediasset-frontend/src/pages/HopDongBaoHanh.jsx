@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import ThietBiRemoteSelect from "../components/ThietBiRemoteSelect";
 import {
   Card,
   Table,
@@ -133,15 +134,15 @@ const HopDongBaoHanh = () => {
     }
   }, []);
 
-  // Tải danh mục thiết bị để chọn liên kết
+  // Tải tối đa 5 thiết bị mẫu phục vụ nút Nạp mẫu kiểm thử
   const fetchDevices = useCallback(async () => {
     try {
-      const res = await apiClient.get("/ThietBi", { params: { pageSize: 100 } });
+      const res = await apiClient.get("/ThietBi", { params: { pageSize: 5 } });
       if (res.data?.success) {
         setDevicesList(res.data.data.items || []);
       }
     } catch (err) {
-      console.warn("Lỗi khi nạp danh sách thiết bị cho hợp đồng:", err);
+      console.warn("Lỗi khi nạp danh sách thiết bị mẫu cho hợp đồng:", err);
     }
   }, []);
 
@@ -759,18 +760,13 @@ const HopDongBaoHanh = () => {
             name="thietBiLienQuan"
             label="Trang thiết bị y tế thuộc phạm vi hợp đồng"
           >
-            <Select
+            <ThietBiRemoteSelect
               mode="multiple"
-              placeholder="Chọn các thiết bị y tế trong hệ thống..."
-              allowClear
+              valueField="maDinhDanh"
+              placeholder="Tìm mã định danh hoặc tên thiết bị y tế..."
+              formatLabel={(d) => `${d.maDinhDanh} - ${d.tenThietBi}${d.model ? ` (${d.model})` : ""}`}
               style={{ width: "100%" }}
-            >
-              {devicesList.map((d) => (
-                <Option key={d.maDinhDanh} value={d.maDinhDanh}>
-                  {d.maDinhDanh} - {d.tenThietBi} ({d.model})
-                </Option>
-              ))}
-            </Select>
+            />
           </Form.Item>
 
           <Row gutter={16}>

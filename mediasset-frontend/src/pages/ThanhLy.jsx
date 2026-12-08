@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ThietBiRemoteSelect from '../components/ThietBiRemoteSelect';
 import {
   Table, Card, Row, Col, Statistic, Input, Select, Button, Modal,
   Form, DatePicker, Space, Tag, Typography, message, Steps, Popconfirm,
@@ -97,7 +98,7 @@ export default function ThanhLyThietBi() {
 
   const fetchThietBi = useCallback(async () => {
     try {
-      const res = await apiClient.get('/ThietBi', { params: { pageSize: 200 } });
+      const res = await apiClient.get('/ThietBi', { params: { pageSize: 5 } });
       if (res.data?.success) {
         const list = res.data.data?.items ?? (Array.isArray(res.data.data) ? res.data.data : []);
         setThietBiList(list);
@@ -882,18 +883,17 @@ export default function ThanhLyThietBi() {
             </Col>
           </Row>
           <Form.Item label="Thiết bị cần thanh lý" name="thietBiId" rules={[{ required: true, message: 'Chọn thiết bị' }]}>
-            <Select
-              showSearch placeholder="Chọn thiết bị y tế..."
-              optionFilterProp="children"
-              options={(Array.isArray(thietBiList) ? thietBiList : []).map((t) => {
+            <ThietBiRemoteSelect
+              placeholder="Tìm mã định danh hoặc tên thiết bị y tế..."
+              disableItem={(t) =>
+                t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
+                t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy'
+              }
+              formatLabel={(t) => {
                 const isLocked = t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
                   t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy';
-                return {
-                  value: t.id,
-                  disabled: isLocked,
-                  label: `[${t.maDinhDanh}] ${t.tenThietBi} – ${t.tenKhoaPhong || t.tenKhoa || 'Kho tổng'} (${t.trangThaiText || 'Hoạt động'})${isLocked ? ' [KHÓA]' : ''}`,
-                };
-              })}
+                return `[${t.maDinhDanh}] ${t.tenThietBi} – ${t.tenKhoaPhong || t.tenKhoa || 'Kho tổng'} (${t.trangThaiText || 'Hoạt động'})${isLocked ? ' [KHÓA]' : ''}`;
+              }}
             />
           </Form.Item>
           <Row gutter={16}>

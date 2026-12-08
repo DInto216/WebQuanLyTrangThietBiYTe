@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ThietBiRemoteSelect from '../components/ThietBiRemoteSelect';
 import {
   Card,
   Row,
@@ -57,38 +58,36 @@ const TraCuuQR = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  // Tải danh sách thiết bị
+  // Tải thiết bị mặc định hoặc theo tham số ?code=... phía máy chủ
   useEffect(() => {
-    const loadThietBi = async () => {
+    const loadInitialThietBi = async () => {
       setLoading(true);
       try {
-        const res = await apiClient.get('/ThietBi?pageSize=100');
-        if (res.data?.success) {
-          const list = res.data.data.items || [];
-          setDanhSachThietBi(list);
-
-          // Kiểm tra xem trên URL có tham số ?code=... không (khi quét QR từ bên ngoài)
-          const codeFromUrl = searchParams.get('code') || searchParams.get('id');
-          if (codeFromUrl && list.length > 0) {
-            const kw = codeFromUrl.trim().toLowerCase();
-            const found = list.find(
-              (x) =>
-                (x.maDinhDanh && x.maDinhDanh.toLowerCase() === kw) ||
-                (x.soSerial && x.soSerial.toLowerCase() === kw) ||
-                x.id === codeFromUrl
-            );
-            if (found) {
-              setSelectedThietBiId(found.id);
-              setSelectedThietBi(found);
-              setSearchCode(found.maDinhDanh);
-              return;
-            }
+        const codeFromUrl = searchParams.get('code') || searchParams.get('id');
+        if (codeFromUrl) {
+          const kw = codeFromUrl.trim();
+          const res = await apiClient.get('/ThietBi', { params: { keyword: kw, pageSize: 10 } });
+          const list = res.data?.success ? (res.data.data.items || []) : [];
+          const lowerKw = kw.toLowerCase();
+          const found = list.find(
+            (x) =>
+              (x.maDinhDanh && x.maDinhDanh.toLowerCase() === lowerKw) ||
+              (x.soSerial && x.soSerial.toLowerCase() === lowerKw) ||
+              x.id === codeFromUrl
+          ) || list[0];
+          if (found) {
+            setSelectedThietBiId(found.id);
+            setSelectedThietBi(found);
+            setSearchCode(found.maDinhDanh);
+            return;
           }
+        }
 
-          if (list.length > 0) {
-            setSelectedThietBiId(list[0].id);
-            setSelectedThietBi(list[0]);
-          }
+        const resFirst = await apiClient.get('/ThietBi', { params: { pageSize: 1 } });
+        const firstList = resFirst.data?.success ? (resFirst.data.data.items || []) : [];
+        if (firstList.length > 0) {
+          setSelectedThietBiId(firstList[0].id);
+          setSelectedThietBi(firstList[0]);
         }
       } catch (err) {
         console.error('Lỗi khi tải thiết bị:', err);
@@ -96,57 +95,81 @@ const TraCuuQR = () => {
         setLoading(false);
       }
     };
-    loadThietBi();
+    loadInitialThietBi();
   }, [searchParams]);
 
-  // Chọn thiết bị từ dropdown
-  const handleSelectThietBi = (id) => {
+  // Chọn thiết bị từ dropdown tìm kiếm máy chủ
+  const handleSelectThietBi = async (id, deviceObj = null) => {
     setSelectedThietBiId(id);
-    const tb = danhSachThietBi.find((x) => x.id === id);
-    setSelectedThietBi(tb);
+    if (!id) {
+      setSelectedThietBi(null);
+      return;
+    }
+    if (deviceObj) {
+      setSelectedThietBi(deviceObj);
+      return;
+    }
+    try {
+      const res = await apiClient.get(`/ThietBi/${id}`);
+      if (res.data?.success) setSelectedThietBi(res.data.data);
+    } catch {
+      setSelectedThietBi(null);
+    }
   };
 
-  // Tra cứu theo mã nhập tay
-  const handleSearchByCode = () => {
+  // Tra cứu theo mã nhập tay (tìm kiếm phía máy chủ)
+  const handleSearchByCode = async () => {
     if (!searchCode.trim()) {
       message.warning('Vui lòng nhập mã định danh hoặc số serial thiết bị.');
       return;
     }
-    const kw = searchCode.trim().toLowerCase();
-    const found = danhSachThietBi.find(
-      (x) =>
-        (x.maDinhDanh && x.maDinhDanh.toLowerCase() === kw) ||
-        (x.soSerial && x.soSerial.toLowerCase() === kw) ||
-        (x.tenThietBi && x.tenThietBi.toLowerCase().includes(kw))
-    );
+    try {
+      const res = await apiClient.get('/ThietBi', { params: { keyword: searchCode.trim(), pageSize: 10 } });
+      const list = res.data?.success ? (res.data.data.items || []) : [];
+      const kw = searchCode.trim().toLowerCase();
+      const found = list.find(
+        (x) =>
+          (x.maDinhDanh && x.maDinhDanh.toLowerCase() === kw) ||
+          (x.soSerial && x.soSerial.toLowerCase() === kw) ||
+          (x.tenThietBi && x.tenThietBi.toLowerCase().includes(kw))
+      ) || list[0];
 
-    if (found) {
-      setSelectedThietBiId(found.id);
-      setSelectedThietBi(found);
-      message.success(`Đã tìm thấy thiết bị: ${found.tenThietBi}`);
-    } else {
-      message.error(`Không tìm thấy thiết bị nào khớp với mã "${searchCode}".`);
+      if (found) {
+        setSelectedThietBiId(found.id);
+        setSelectedThietBi(found);
+        message.success(`Đã tìm thấy thiết bị: ${found.tenThietBi}`);
+      } else {
+        message.error(`Không tìm thấy thiết bị nào khớp với mã "${searchCode}".`);
+      }
+    } catch {
+      message.error('Lỗi khi tra cứu thiết bị từ máy chủ.');
     }
   };
 
-  // Nhận kết quả từ Camera Scanner
-  const handleScanSuccess = (scannedCode) => {
+  // Nhận kết quả từ Camera Scanner (tìm kiếm phía máy chủ)
+  const handleScanSuccess = async (scannedCode) => {
     setIsScannerOpen(false);
     setSearchCode(scannedCode);
-    const kw = scannedCode.trim().toLowerCase();
-    const found = danhSachThietBi.find(
-      (x) =>
-        (x.maDinhDanh && x.maDinhDanh.toLowerCase() === kw) ||
-        (x.soSerial && x.soSerial.toLowerCase() === kw) ||
-        x.id === scannedCode
-    );
+    try {
+      const res = await apiClient.get('/ThietBi', { params: { keyword: scannedCode.trim(), pageSize: 10 } });
+      const list = res.data?.success ? (res.data.data.items || []) : [];
+      const kw = scannedCode.trim().toLowerCase();
+      const found = list.find(
+        (x) =>
+          (x.maDinhDanh && x.maDinhDanh.toLowerCase() === kw) ||
+          (x.soSerial && x.soSerial.toLowerCase() === kw) ||
+          x.id === scannedCode
+      ) || list[0];
 
-    if (found) {
-      setSelectedThietBiId(found.id);
-      setSelectedThietBi(found);
-      message.success(`Đã nhận diện thiết bị: ${found.tenThietBi}`);
-    } else {
-      message.warning(`Đã quét mã "${scannedCode}", nhưng chưa có trong cơ sở dữ liệu.`);
+      if (found) {
+        setSelectedThietBiId(found.id);
+        setSelectedThietBi(found);
+        message.success(`Đã nhận diện thiết bị: ${found.tenThietBi}`);
+      } else {
+        message.warning(`Đã quét mã "${scannedCode}", nhưng chưa có trong cơ sở dữ liệu.`);
+      }
+    } catch {
+      message.error('Lỗi khi tra cứu thiết bị từ mã QR.');
     }
   };
 
@@ -334,20 +357,12 @@ const TraCuuQR = () => {
                 <Text strong style={{ display: 'block', marginBottom: '6px' }}>
                   Chọn thiết bị trong viện:
                 </Text>
-                <Select
-                  showSearch
+                <ThietBiRemoteSelect
                   style={{ width: '100%' }}
-                  placeholder="Chọn thiết bị y tế"
+                  placeholder="Tìm và chọn thiết bị y tế..."
                   value={selectedThietBiId}
-                  onChange={handleSelectThietBi}
-                  optionFilterProp="children"
-                  filterOption={(input, option) =>
-                    (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
-                  }
-                  options={danhSachThietBi.map((t) => ({
-                    value: t.id,
-                    label: `${t.maDinhDanh} - ${t.tenThietBi} (${t.tenKhoaPhong || 'Kho tổng'})`,
-                  }))}
+                  onChange={(id, opt) => handleSelectThietBi(id, opt?.device)}
+                  formatLabel={(t) => `${t.maDinhDanh} - ${t.tenThietBi} (${t.tenKhoaPhong || 'Kho tổng'})`}
                 />
               </div>
 

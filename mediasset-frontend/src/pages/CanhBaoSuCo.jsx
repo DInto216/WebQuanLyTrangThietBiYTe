@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import ThietBiRemoteSelect from '../components/ThietBiRemoteSelect';
 import {
   Card,
   Row,
@@ -157,12 +158,6 @@ export default function CanhBaoSuCo() {
       const resKhoa = await apiClient.get('/KhoaPhong');
       if (resKhoa.data?.success) {
         setDanhSachKhoaPhong(resKhoa.data.data || []);
-      }
-
-      // 7. Danh mục thiết bị
-      const resTB = await apiClient.get('/ThietBi?pageSize=200');
-      if (resTB.data?.success) {
-        setDanhSachThietBi(resTB.data.data.items || resTB.data.data || []);
       }
     } catch (err) {
       console.error('Lỗi khi tải dữ liệu cảnh báo:', err);
@@ -1608,23 +1603,18 @@ export default function CanhBaoSuCo() {
                 label="Thiết bị y tế gặp sự cố"
                 rules={[{ required: true, message: 'Vui lòng chọn thiết bị' }]}
               >
-                <Select
-                  showSearch
-                  placeholder="Chọn thiết bị..."
-                  filterOption={(input, option) =>
-                    (option?.children ?? '').toLowerCase().includes(input.toLowerCase())
+                <ThietBiRemoteSelect
+                  placeholder="Tìm kiếm mã định danh hoặc tên thiết bị..."
+                  disableItem={(tb) =>
+                    tb.trangThai === 4 || tb.trangThai === 5 || tb.trangThai === 6 ||
+                    tb.trangThai === 'ChoThuHoi' || tb.trangThai === 'ChoThanhLy' || tb.trangThai === 'DaThanhLy'
                   }
-                >
-                  {danhSachThietBi.map((tb) => {
+                  formatLabel={(tb) => {
                     const isLocked = tb.trangThai === 4 || tb.trangThai === 5 || tb.trangThai === 6 ||
                       tb.trangThai === 'ChoThuHoi' || tb.trangThai === 'ChoThanhLy' || tb.trangThai === 'DaThanhLy';
-                    return (
-                      <Option key={tb.id} value={tb.id} disabled={isLocked}>
-                        {tb.maDinhDanh} - {tb.tenThietBi}{isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}
-                      </Option>
-                    );
-                  })}
-                </Select>
+                    return `${tb.maDinhDanh} - ${tb.tenThietBi}${isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}`;
+                  }}
+                />
               </Form.Item>
             </Col>
             <Col span={12}>

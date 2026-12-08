@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import ThietBiRemoteSelect from '../components/ThietBiRemoteSelect';
 import {
   Card,
   Tabs,
@@ -135,15 +136,15 @@ export default function DanhGiaLai() {
     }
   }, []);
 
-  // Tải danh sách thiết bị
+  // Tải tối đa 5 thiết bị mẫu phục vụ nút Nạp mẫu kiểm thử
   const fetchDevices = useCallback(async () => {
     try {
-      const res = await apiClient.get('/ThietBi', { params: { pageSize: 150 } });
+      const res = await apiClient.get('/ThietBi', { params: { pageSize: 5 } });
       if (res.data?.success) {
         setThietBiList(res.data.data.items || []);
       }
     } catch (err) {
-      console.warn('Lỗi tải danh mục thiết bị:', err);
+      console.warn('Lỗi tải danh mục thiết bị mẫu:', err);
     }
   }, []);
 
@@ -861,20 +862,18 @@ export default function DanhGiaLai() {
 
         <Form form={formKyThuat} layout="vertical" onFinish={handleSubmitKT}>
           <Form.Item label="Trang thiết bị y tế" name="thietBiId" rules={[{ required: true, message: 'Vui lòng chọn thiết bị' }]}>
-            <Select
-              showSearch
-              placeholder="Chọn thiết bị y tế..."
-              optionFilterProp="children"
-              options={thietBiList.map((t) => {
+            <ThietBiRemoteSelect
+              placeholder="Tìm mã định danh hoặc tên thiết bị y tế..."
+              disableItem={(t) =>
+                t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
+                t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy'
+              }
+              formatLabel={(t) => {
                 const isLocked = t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
                   t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy';
                 const khoa = t.tenKhoaPhong || t.tenKhoa || '';
-                return {
-                  value: t.id,
-                  disabled: isLocked,
-                  label: `[${t.maDinhDanh}] ${t.tenThietBi}${khoa ? ` - ${khoa}` : ''}${isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}`,
-                };
-              })}
+                return `[${t.maDinhDanh}] ${t.tenThietBi}${khoa ? ` - ${khoa}` : ''}${isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}`;
+              }}
             />
           </Form.Item>
 
@@ -978,17 +977,12 @@ export default function DanhGiaLai() {
 
         <Form form={formGiaTri} layout="vertical" onFinish={handleSubmitTC}>
           <Form.Item label="Trang thiết bị y tế cần đánh giá lại giá trị" name="thietBiId" rules={[{ required: true, message: 'Vui lòng chọn thiết bị' }]}>
-            <Select
-              showSearch
-              placeholder="Chọn thiết bị..."
-              optionFilterProp="children"
-              options={thietBiList.map((t) => {
+            <ThietBiRemoteSelect
+              placeholder="Tìm mã định danh hoặc tên thiết bị..."
+              formatLabel={(t) => {
                 const khoa = t.tenKhoaPhong || t.tenKhoa || '';
-                return {
-                  value: t.id,
-                  label: `[${t.maDinhDanh}] ${t.tenThietBi}${khoa ? ` - ${khoa}` : ''}`,
-                };
-              })}
+                return `[${t.maDinhDanh}] ${t.tenThietBi}${khoa ? ` - ${khoa}` : ''}`;
+              }}
             />
           </Form.Item>
 

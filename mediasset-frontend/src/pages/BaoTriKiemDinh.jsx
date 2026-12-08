@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ThietBiRemoteSelect from '../components/ThietBiRemoteSelect';
 import {
   Card,
   Tabs,
@@ -105,15 +106,15 @@ const BaoTriKiemDinh = () => {
   const [printData, setPrintData] = useState(null);
   const [exportingPdf, setExportingPdf] = useState(false);
 
-  // 1. Tải danh sách thiết bị để chọn trong Modal
+  // 1. Tải tối đa 5 thiết bị mẫu phục vụ các nút Nạp mẫu kiểm thử
   const fetchDevices = useCallback(async () => {
     try {
-      const res = await apiClient.get('/ThietBi', { params: { pageSize: 100 } });
+      const res = await apiClient.get('/ThietBi', { params: { pageSize: 5 } });
       if (res.data?.success) {
         setDevices(res.data.data.items);
       }
     } catch (err) {
-      console.warn('Lỗi tải danh mục thiết bị:', err);
+      console.warn('Lỗi tải danh mục thiết bị mẫu:', err);
     }
   }, []);
 
@@ -1564,17 +1565,18 @@ const BaoTriKiemDinh = () => {
         <Form form={mForm} layout="vertical">
           {!editingM && (
             <Form.Item name="thietBiId" label="Thiết bị y tế" rules={[{ required: true, message: 'Chọn thiết bị' }]}>
-              <Select placeholder="Chọn thiết bị bảo trì" showSearch optionFilterProp="children">
-                {devices.map((d) => {
+              <ThietBiRemoteSelect
+                placeholder="Tìm mã định danh hoặc tên thiết bị bảo trì..."
+                disableItem={(d) =>
+                  d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
+                  d.trangThai === 'ChoThuHoi' || d.trangThai === 'ChoThanhLy' || d.trangThai === 'DaThanhLy'
+                }
+                formatLabel={(d) => {
                   const isLocked = d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
                     d.trangThai === 'ChoThuHoi' || d.trangThai === 'ChoThanhLy' || d.trangThai === 'DaThanhLy';
-                  return (
-                    <Option key={d.id} value={d.id} disabled={isLocked}>
-                      {d.maDinhDanh} - {d.tenThietBi} ({d.tenKhoaPhong}){isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}
-                    </Option>
-                  );
-                })}
-              </Select>
+                  return `${d.maDinhDanh} - ${d.tenThietBi} (${d.tenKhoaPhong})${isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}`;
+                }}
+              />
             </Form.Item>
           )}
 
@@ -1631,8 +1633,13 @@ const BaoTriKiemDinh = () => {
             {!editingI && (
               <Col xs={24} sm={14}>
                 <Form.Item name="thietBiId" label="Thiết bị y tế thực hiện" rules={[{ required: true, message: 'Chọn thiết bị' }]}>
-                  <Select placeholder="Chọn thiết bị y tế" showSearch optionFilterProp="children">
-                    {devices.map((d) => {
+                  <ThietBiRemoteSelect
+                    placeholder="Tìm mã định danh hoặc tên thiết bị y tế..."
+                    disableItem={(d) =>
+                      d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
+                      d.trangThai === 'ChoThuHoi' || d.trangThai === 'ChoThanhLy' || d.trangThai === 'DaThanhLy'
+                    }
+                    formatLabel={(d) => {
                       const isLocked = d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
                         d.trangThai === 'ChoThuHoi' || d.trangThai === 'ChoThanhLy' || d.trangThai === 'DaThanhLy';
                       let tagNote = '';
@@ -1640,13 +1647,9 @@ const BaoTriKiemDinh = () => {
                       else if (d.canKiemDinh && d.canHieuChuan) tagNote = ' [KĐ và HC bắt buộc]';
                       else if (d.canKiemDinh) tagNote = ' [Bắt buộc KĐ]';
                       else if (d.canHieuChuan) tagNote = ' [Bắt buộc HC]';
-                      return (
-                        <Option key={d.id} value={d.id} disabled={isLocked}>
-                          {d.maDinhDanh} - {d.tenThietBi} ({d.tenKhoaPhong}){tagNote}
-                        </Option>
-                      );
-                    })}
-                  </Select>
+                      return `${d.maDinhDanh} - ${d.tenThietBi} (${d.tenKhoaPhong})${tagNote}`;
+                    }}
+                  />
                 </Form.Item>
               </Col>
             )}
@@ -1794,17 +1797,18 @@ const BaoTriKiemDinh = () => {
         <Form form={bForm} layout="vertical" style={{ marginTop: 16 }}>
           {!editingB && (
             <Form.Item name="thietBiId" label="Thiết bị gặp sự cố" rules={[{ required: true, message: 'Chọn thiết bị' }]}>
-              <Select placeholder="Chọn thiết bị báo hỏng" showSearch optionFilterProp="children">
-                {devices.map((d) => {
+              <ThietBiRemoteSelect
+                placeholder="Tìm mã định danh hoặc tên thiết bị báo hỏng..."
+                disableItem={(d) =>
+                  d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
+                  d.trangThai === 'ChoThuHoi' || d.trangThai === 'ChoThanhLy' || d.trangThai === 'DaThanhLy'
+                }
+                formatLabel={(d) => {
                   const isLocked = d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
                     d.trangThai === 'ChoThuHoi' || d.trangThai === 'ChoThanhLy' || d.trangThai === 'DaThanhLy';
-                  return (
-                    <Option key={d.id} value={d.id} disabled={isLocked}>
-                      {d.maDinhDanh} - {d.tenThietBi} ({d.tenKhoaPhong}){isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}
-                    </Option>
-                  );
-                })}
-              </Select>
+                  return `${d.maDinhDanh} - ${d.tenThietBi} (${d.tenKhoaPhong})${isLocked ? ' [ĐÃ THU HỒI / THANH LÝ - KHÓA]' : ''}`;
+                }}
+              />
             </Form.Item>
           )}
 

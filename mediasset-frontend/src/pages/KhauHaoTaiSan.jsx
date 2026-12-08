@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ThietBiRemoteSelect from '../components/ThietBiRemoteSelect';
 import {
   Table, Card, Row, Col, Statistic, Input, Select, Button, Modal,
   Form, DatePicker, Space, Tag, Typography, message, Tooltip,
@@ -114,7 +115,7 @@ export default function KhauHaoTaiSan() {
 
   const fetchThietBi = useCallback(async () => {
     try {
-      const res = await apiClient.get('/ThietBi', { params: { pageSize: 200 } });
+      const res = await apiClient.get('/ThietBi', { params: { pageSize: 5 } });
       if (res.data?.success) {
         const list = res.data.data?.items ?? (Array.isArray(res.data.data) ? res.data.data : []);
         setThietBiList(list);
@@ -700,21 +701,15 @@ export default function KhauHaoTaiSan() {
         </div>
         <Form form={formCreate} layout="vertical" onFinish={handleCreate}>
           <Form.Item label="Thiết bị" name="thietBiId" rules={[{ required: true, message: 'Vui lòng chọn thiết bị' }]}>
-            <Select
-              showSearch
-              placeholder="Chọn thiết bị..."
-              optionFilterProp="children"
-              filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
-              options={(Array.isArray(thietBiList) ? thietBiList : []).map((t) => {
+            <ThietBiRemoteSelect
+              placeholder="Tìm mã định danh hoặc tên thiết bị..."
+              disableItem={(t) => t.trangThai === 6 || t.trangThai === 'DaThanhLy'}
+              formatLabel={(t) => {
                 const isLiquidated = t.trangThai === 6 || t.trangThai === 'DaThanhLy';
-                return {
-                  value: t.id,
-                  disabled: isLiquidated,
-                  label: isLiquidated
-                    ? `[${t.maDinhDanh}] ${t.tenThietBi} - [ĐÃ THANH LÝ - ĐÓNG SỔ]`
-                    : `[${t.maDinhDanh}] ${t.tenThietBi}`,
-                };
-              })}
+                return isLiquidated
+                  ? `[${t.maDinhDanh}] ${t.tenThietBi} - [ĐÃ THANH LÝ - ĐÓNG SỔ]`
+                  : `[${t.maDinhDanh}] ${t.tenThietBi}`;
+              }}
             />
           </Form.Item>
           <Row gutter={16}>

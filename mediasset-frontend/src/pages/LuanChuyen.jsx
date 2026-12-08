@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ThietBiRemoteSelect from '../components/ThietBiRemoteSelect';
 import {
   Table,
   Card,
@@ -126,7 +127,7 @@ export default function LuanChuyen() {
   const fetchShared = useCallback(async () => {
     try {
       const [tbRes, kpRes] = await Promise.all([
-        apiClient.get('/ThietBi', { params: { pageSize: 300 } }),
+        apiClient.get('/ThietBi', { params: { pageSize: 5 } }),
         apiClient.get('/KhoaPhong'),
       ]);
       if (tbRes.data?.success) {
@@ -733,18 +734,20 @@ export default function LuanChuyen() {
           <Form.Item label="Thiết bị y tế bàn giao" name="thietBiId"
             rules={[{ required: true, message: 'Vui lòng chọn thiết bị y tế bàn giao' }]}
             tooltip="Hệ thống sẽ cập nhật trạng thái thiết bị thành 'Đang sử dụng' và chuyển khoa phòng nếu có">
-            <Select showSearch placeholder="Tìm kiếm theo mã định danh hoặc tên máy..." optionFilterProp="children"
-              options={(Array.isArray(thietBiList) ? thietBiList : []).map((t) => {
+            <ThietBiRemoteSelect
+              placeholder="Tìm kiếm theo mã định danh hoặc tên máy..."
+              disableItem={(t) =>
+                t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
+                t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy'
+              }
+              formatLabel={(t) => {
                 const isLocked = t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
                   t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy';
-                return {
-                  value: t.id,
-                  disabled: isLocked,
-                  label: isLocked
-                    ? `[${t.maDinhDanh}] ${t.tenThietBi} - [ĐÃ THU HỒI / THANH LÝ - KHÓA SỬ DỤNG]`
-                    : `[${t.maDinhDanh}] ${t.tenThietBi} - ${t.tenKhoaPhong || t.tenKhoa || 'Kho vật tư'}`,
-                };
-              })} />
+                return isLocked
+                  ? `[${t.maDinhDanh}] ${t.tenThietBi} - [ĐÃ THU HỒI / THANH LÝ - KHÓA SỬ DỤNG]`
+                  : `[${t.maDinhDanh}] ${t.tenThietBi} - ${t.tenKhoaPhong || t.tenKhoa || 'Kho vật tư'}`;
+              }}
+            />
           </Form.Item>
           <Row gutter={16}>
             <Col xs={24} sm={12}>
@@ -831,18 +834,20 @@ export default function LuanChuyen() {
           />
           <Form.Item label="Thiết bị cần điều chuyển" name="thietBiId"
             rules={[{ required: true, message: 'Chọn thiết bị' }]}>
-            <Select showSearch placeholder="Chọn thiết bị..." optionFilterProp="children"
-              options={(Array.isArray(thietBiList) ? thietBiList : []).map((t) => {
+            <ThietBiRemoteSelect
+              placeholder="Tìm mã định danh hoặc tên thiết bị..."
+              disableItem={(t) =>
+                t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
+                t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy'
+              }
+              formatLabel={(t) => {
                 const isLocked = t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
                   t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy';
-                return {
-                  value: t.id,
-                  disabled: isLocked,
-                  label: isLocked
-                    ? `[${t.maDinhDanh}] ${t.tenThietBi} - [ĐÃ THU HỒI / THANH LÝ - KHÓA SỬ DỤNG]`
-                    : `[${t.maDinhDanh}] ${t.tenThietBi} - ${t.tenKhoaPhong || t.tenKhoa || ''}`,
-                };
-              })} />
+                return isLocked
+                  ? `[${t.maDinhDanh}] ${t.tenThietBi} - [ĐÃ THU HỒI / THANH LÝ - KHÓA SỬ DỤNG]`
+                  : `[${t.maDinhDanh}] ${t.tenThietBi} - ${t.tenKhoaPhong || t.tenKhoa || ''}`;
+              }}
+            />
           </Form.Item>
           <Form.Item label="Khoa / Phòng đích (chuyển đến)" name="khoaPhongMoiId"
             rules={[{ required: true, message: 'Chọn khoa phòng đích' }]}>
