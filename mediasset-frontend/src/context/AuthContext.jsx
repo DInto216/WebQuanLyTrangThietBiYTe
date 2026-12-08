@@ -22,6 +22,7 @@ export const AuthProvider = ({ children }) => {
 
   const clearAuthStorage = useCallback(() => {
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
     sessionStorage.removeItem('notified_alert');
     setToken(null);
@@ -53,11 +54,23 @@ export const AuthProvider = ({ children }) => {
       setIsLoginModalOpen(false);
     };
 
+    const handleTokenRefreshed = (event) => {
+      const detail = event?.detail;
+      if (detail?.token) {
+        setToken(detail.token);
+      }
+      if (detail?.user) {
+        setUser(detail.user);
+      }
+    };
+
     window.addEventListener('mediasset:unauthorized', handleUnauthorized);
+    window.addEventListener('mediasset:token-refreshed', handleTokenRefreshed);
     initAuth();
 
     return () => {
       window.removeEventListener('mediasset:unauthorized', handleUnauthorized);
+      window.removeEventListener('mediasset:token-refreshed', handleTokenRefreshed);
     };
   }, [clearAuthStorage]);
 
@@ -65,10 +78,13 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await apiClient.post('/Auth/login', { email, password });
       if (response.data?.success && response.data?.token) {
-        const { token: jwtToken, user: userData } = response.data;
+        const { token: jwtToken, refreshToken: newRefreshToken, user: userData } = response.data;
         setToken(jwtToken);
         setUser(userData);
         localStorage.setItem('token', jwtToken);
+        if (newRefreshToken) {
+          localStorage.setItem('refreshToken', newRefreshToken);
+        }
         localStorage.setItem('user', JSON.stringify(userData));
         sessionStorage.removeItem('notified_alert');
         message.success({
@@ -86,6 +102,10 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    const currentRefreshToken = localStorage.getItem('refreshToken');
+    if (currentRefreshToken) {
+      apiClient.post('/Auth/logout', { refreshToken: currentRefreshToken }).catch(() => {});
+    }
     clearAuthStorage();
     setIsLoginModalOpen(false);
     message.success({

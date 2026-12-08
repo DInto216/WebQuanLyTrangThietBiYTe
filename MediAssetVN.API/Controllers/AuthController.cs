@@ -114,6 +114,87 @@ namespace MediAssetVN.API.Controllers
 
             await _userManager.ResetAccessFailedCountAsync(user);
 
+            var authResponse = await GenerateAuthTokensAsync(user, "Đăng nhập thành công");
+            return Ok(authResponse);
+        }
+
+        /// <summary>
+        /// Làm mới Access Token JWT bằng Refresh Token (có xoay vòng Refresh Token)
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("refresh")]
+        public async Task<ActionResult<AuthResponseDto>> RefreshToken([FromBody] RefreshTokenRequestDto model)
+        {
+            if (!ModelState.IsValid || string.IsNullOrWhiteSpace(model.RefreshToken))
+            {
+                return Unauthorized(new AuthResponseDto
+                {
+                    Success = false,
+                    Message = "Refresh token không hợp lệ hoặc bị thiếu."
+                });
+            }
+
+            var tokenHash = ComputeSha256Hex(model.RefreshToken.Trim());
+            var user = await _userManager.Users.FirstOrDefaultAsync(u => u.RefreshTokenHash == tokenHash);
+            if (user == null || !user.RefreshTokenExpiryUtc.HasValue || user.RefreshTokenExpiryUtc.Value <= DateTime.UtcNow)
+            {
+                return Unauthorized(new AuthResponseDto
+                {
+                    Success = false,
+                    Message = "Phiên làm mới đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại."
+                });
+            }
+
+            if (await _userManager.IsLockedOutAsync(user))
+            {
+                return Unauthorized(new AuthResponseDto
+                {
+                    Success = false,
+                    Message = "Tài khoản đang tạm khóa. Vui lòng thử lại sau."
+                });
+            }
+
+            var authResponse = await GenerateAuthTokensAsync(user, "Làm mới phiên đăng nhập thành công");
+            return Ok(authResponse);
+        }
+
+        /// <summary>
+        /// Đăng xuất và thu hồi Refresh Token hiện tại trên máy chủ
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout([FromBody] RefreshTokenRequestDto? model = null)
+        {
+            ApplicationUser? user = null;
+            var userId = User?.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrWhiteSpace(userId))
+            {
+                user = await _userManager.FindByIdAsync(userId);
+            }
+            else if (!string.IsNullOrWhiteSpace(model?.RefreshToken))
+            {
+                var tokenHash = ComputeSha256Hex(model.RefreshToken.Trim());
+                user = await _userManager.Users.FirstOrDefaultAsync(u => u.RefreshTokenHash == tokenHash);
+            }
+
+            if (user != null)
+            {
+                user.RefreshTokenHash = null;
+                user.RefreshTokenExpiryUtc = null;
+                await _userManager.UpdateAsync(user);
+            }
+
+            return Ok(new { Success = true, Message = "Đã đăng xuất và thu hồi phiên làm mới." });
+        }
+
+        private static string ComputeSha256Hex(string rawValue)
+        {
+            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawValue));
+            return Convert.ToHexString(bytes);
+        }
+
+        private async Task<AuthResponseDto> GenerateAuthTokensAsync(ApplicationUser user, string successMessage)
+        {
             var userRoles = await _userManager.GetRolesAsync(user);
             var primaryRole = userRoles.FirstOrDefault() ?? "NhanVienYTe";
 
@@ -142,8 +223,17 @@ namespace MediAssetVN.API.Controllers
                 throw new InvalidOperationException("Chưa cấu hình khóa bí mật JWT hợp lệ trong hệ thống.");
             }
             var authSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
-            var tokenDurationDays = Convert.ToInt32(_configuration["Jwt:DurationInDays"] ?? "7");
-            var expiration = DateTime.UtcNow.AddDays(tokenDurationDays);
+
+            var accessMinutes = 60;
+            if (int.TryParse(_configuration["Jwt:AccessTokenMinutes"], out var configuredMinutes) && configuredMinutes > 0)
+            {
+                accessMinutes = configuredMinutes;
+            }
+            else if (int.TryParse(_configuration["Jwt:DurationInDays"], out var configuredDays) && configuredDays > 0)
+            {
+                accessMinutes = configuredDays * 24 * 60;
+            }
+            var expiration = DateTime.UtcNow.AddMinutes(accessMinutes);
 
             var token = new JwtSecurityToken(
                 issuer: _configuration["Jwt:Issuer"] ?? "MediAssetVN.API",
@@ -153,6 +243,18 @@ namespace MediAssetVN.API.Controllers
                 signingCredentials: new SigningCredentials(authSigningKey, SecurityAlgorithms.HmacSha256)
             );
 
+            var refreshDays = 7;
+            if (int.TryParse(_configuration["Jwt:RefreshTokenDays"], out var configuredRefreshDays) && configuredRefreshDays > 0)
+            {
+                refreshDays = configuredRefreshDays;
+            }
+            var rawRefreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+            var refreshExpiration = DateTime.UtcNow.AddDays(refreshDays);
+
+            user.RefreshTokenHash = ComputeSha256Hex(rawRefreshToken);
+            user.RefreshTokenExpiryUtc = refreshExpiration;
+            await _userManager.UpdateAsync(user);
+
             // Lấy tên khoa phòng nếu có
             string? tenKhoaPhong = null;
             if (user.KhoaPhongId.HasValue)
@@ -161,12 +263,14 @@ namespace MediAssetVN.API.Controllers
                 tenKhoaPhong = khoa?.TenKhoa;
             }
 
-            return Ok(new AuthResponseDto
+            return new AuthResponseDto
             {
                 Success = true,
-                Message = "Đăng nhập thành công",
+                Message = successMessage,
                 Token = new JwtSecurityTokenHandler().WriteToken(token),
                 Expiration = expiration,
+                RefreshToken = rawRefreshToken,
+                RefreshTokenExpiration = refreshExpiration,
                 User = new UserDto
                 {
                     Id = user.Id,
@@ -178,7 +282,7 @@ namespace MediAssetVN.API.Controllers
                     Role = primaryRole,
                     RoleName = GetRoleFriendlyName(primaryRole)
                 }
-            });
+            };
         }
 
         /// <summary>

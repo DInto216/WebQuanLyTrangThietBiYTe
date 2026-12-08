@@ -23,12 +23,40 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Cấu hình Response Interceptor: Tập trung bắt lỗi 400, 401, 403, 500 và thông báo tiếng Việt rõ ràng bằng Ant Design
+// Hàng đợi Single-flight khi làm mới Access Token nhằm tránh gọi /Auth/refresh trùng lặp
+let isRefreshing = false;
+let refreshSubscribers = [];
+
+const subscribeTokenRefresh = (resolve, reject) => {
+  refreshSubscribers.push({ resolve, reject });
+};
+
+const notifyRefreshSubscribers = (error, newToken = null) => {
+  refreshSubscribers.forEach(({ resolve, reject }) => {
+    if (error) reject(error);
+    else resolve(newToken);
+  });
+  refreshSubscribers = [];
+};
+
+const shouldSkipRefresh = (url = '') => {
+  const normalized = String(url).toLowerCase();
+  return (
+    normalized.includes('/auth/login') ||
+    normalized.includes('/auth/refresh') ||
+    normalized.includes('/auth/logout') ||
+    normalized.includes('/auth/forgot-password') ||
+    normalized.includes('/auth/reset-password')
+  );
+};
+
+// Cấu hình Response Interceptor: Tự động Refresh Token khi 401 và thông báo lỗi HTTP chuẩn
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     if (error.response) {
       const { status, data } = error.response;
+      const originalRequest = error.config || {};
       const serverMsg = data?.message || data?.Message || data?.title;
 
       if (status === 400) {
@@ -38,7 +66,56 @@ apiClient.interceptors.response.use(
           duration: 4,
         });
       } else if (status === 401) {
+        const storedRefreshToken = localStorage.getItem('refreshToken');
+        if (storedRefreshToken && !originalRequest._retry && !shouldSkipRefresh(originalRequest.url)) {
+          originalRequest._retry = true;
+
+          if (isRefreshing) {
+            return new Promise((resolve, reject) => {
+              subscribeTokenRefresh(
+                (newToken) => {
+                  originalRequest.headers = originalRequest.headers || {};
+                  originalRequest.headers.Authorization = `Bearer ${newToken}`;
+                  resolve(apiClient(originalRequest));
+                },
+                (refreshErr) => reject(refreshErr)
+              );
+            });
+          }
+
+          isRefreshing = true;
+          try {
+            const refreshRes = await axios.post(
+              `${API_BASE_URL}/Auth/refresh`,
+              { refreshToken: storedRefreshToken },
+              { headers: { 'Content-Type': 'application/json' }, timeout: 15000 }
+            );
+
+            if (refreshRes.data?.success && refreshRes.data?.token) {
+              const { token: newToken, refreshToken: newRefreshToken, user: refreshedUser } = refreshRes.data;
+              localStorage.setItem('token', newToken);
+              if (newRefreshToken) {
+                localStorage.setItem('refreshToken', newRefreshToken);
+              }
+              if (refreshedUser) {
+                localStorage.setItem('user', JSON.stringify(refreshedUser));
+              }
+              window.dispatchEvent(new CustomEvent('mediasset:token-refreshed', { detail: refreshRes.data }));
+              notifyRefreshSubscribers(null, newToken);
+
+              originalRequest.headers = originalRequest.headers || {};
+              originalRequest.headers.Authorization = `Bearer ${newToken}`;
+              return apiClient(originalRequest);
+            }
+          } catch (refreshErr) {
+            notifyRefreshSubscribers(refreshErr, null);
+          } finally {
+            isRefreshing = false;
+          }
+        }
+
         localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
         localStorage.removeItem('user');
         window.dispatchEvent(new CustomEvent('mediasset:unauthorized'));
         message.warning({

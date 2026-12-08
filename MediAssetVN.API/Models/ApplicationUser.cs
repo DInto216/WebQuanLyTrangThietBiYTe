@@ -16,5 +16,10 @@ namespace MediAssetVN.API.Models
         // Navigation Property liên kết với bảng KhoaPhong
         [ForeignKey("KhoaPhongId")]
         public virtual KhoaPhong? KhoaPhong { get; set; }
+
+        [StringLength(128)]
+        public string? RefreshTokenHash { get; set; }
+
+        public DateTime? RefreshTokenExpiryUtc { get; set; }
     }
 }
