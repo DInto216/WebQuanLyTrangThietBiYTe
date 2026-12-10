@@ -457,7 +457,7 @@ const Dashboard = () => {
             title={
               <Space>
                 <SafetyCertificateOutlined style={{ color: '#eb2f96' }} />
-                <span>Phân loại mức độ rủi ro (NĐ 98/2021)</span>
+                <span>Phân loại mức độ rủi ro thiết bị</span>
               </Space>
             }
             bordered={false}

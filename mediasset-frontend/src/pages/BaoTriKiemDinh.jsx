@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import ThietBiRemoteSelect from '../components/ThietBiRemoteSelect';
 import {
   Card,
@@ -24,6 +24,7 @@ import {
   Switch,
   InputNumber,
   Divider,
+  AutoComplete,
 } from 'antd';
 import {
   ToolOutlined,
@@ -105,6 +106,38 @@ const BaoTriKiemDinh = () => {
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printData, setPrintData] = useState(null);
   const [exportingPdf, setExportingPdf] = useState(false);
+
+  // Danh sách gợi ý lựa chọn từ dữ liệu đã tồn tại
+  const kySuOptions = useMemo(() => {
+    const unique = new Set([
+      'Kỹ sư Kiều Đức Anh',
+      'Kỹ sư Nguyễn Văn A',
+      'Phòng Vật tư - Trang thiết bị Y tế',
+      ...maintenanceList.map((m) => m.nguoiThucHien).filter(Boolean),
+    ]);
+    return Array.from(unique).map((value) => ({ value }));
+  }, [maintenanceList]);
+
+  const donViKiemDinhOptions = useMemo(() => {
+    const unique = new Set([
+      'Trung tâm Kỹ thuật Tiêu chuẩn Đo lường Chất lượng 1 (Quatest 1)',
+      'Trung tâm Kiểm định An toàn Thiết bị Y tế',
+      'Viện Trang thiết bị và Công trình Y tế',
+      ...inspectionList.map((i) => i.donViKiemDinh).filter(Boolean),
+    ]);
+    return Array.from(unique).map((value) => ({ value }));
+  }, [inspectionList]);
+
+  const quyChuanOptions = useMemo(() => {
+    const unique = new Set([
+      'QCVN 02:2019/BYT',
+      'ĐLVN 330:2016',
+      'IEC 60601-2-12',
+      'ĐLVN 24:2017',
+      ...inspectionList.map((i) => i.quyChuanApDung).filter(Boolean),
+    ]);
+    return Array.from(unique).map((value) => ({ value }));
+  }, [inspectionList]);
 
   // 1. Tải tối đa 5 thiết bị mẫu phục vụ các nút Nạp mẫu kiểm thử
   const fetchDevices = useCallback(async () => {
@@ -331,7 +364,7 @@ const BaoTriKiemDinh = () => {
         donViKiemDinh: 'Trung tâm Kỹ thuật Tiêu chuẩn Đo lường Chất lượng 1 (Quatest 1)',
         kiemDinhVien: 'KS. Phan Trọng Tín (Thẻ KĐV: ATBX-0914)',
         chiPhi: 5500000,
-        quyChuanApDung: defaultDev?.quyChuanKiemDinh || 'QCVN 02:2019/BYT và Thông tư 05/2022/TT-BYT',
+        quyChuanApDung: defaultDev?.quyChuanKiemDinh || 'QCVN 02:2019/BYT',
         noiDungKetLuan: 'Thiết bị đo kiểm các chỉ tiêu an toàn điện môi, sai số đo lường trong phạm vi cho phép. ĐẠT TIÊU CHUẨN AN TOÀN VẬN HÀNH.',
       });
     }
@@ -672,7 +705,7 @@ const BaoTriKiemDinh = () => {
     const data = inspectionList.map((k, index) => {
       let dienBatBuoc = 'Không bắt buộc';
       if (k.canKiemDinh && k.canHieuChuan) dienBatBuoc = 'Bắt buộc Kiểm định và Hiệu chuẩn';
-      else if (k.canKiemDinh) dienBatBuoc = 'Bắt buộc Kiểm định (TT 05/2022/TT-BYT)';
+      else if (k.canKiemDinh) dienBatBuoc = 'Bắt buộc Kiểm định';
       else if (k.canHieuChuan) dienBatBuoc = 'Bắt buộc Hiệu chuẩn (Đo lường ĐLVN)';
 
       return [
@@ -701,7 +734,7 @@ const BaoTriKiemDinh = () => {
       fileName: 'SoTheoDoi_KiemDinh_HieuChuan_TTBYT_2026',
       sheetName: 'Kiểm Định và Hiệu Chuẩn',
       title: 'SỔ THEO DÕI KIỂM ĐỊNH AN TOÀN VÀ HIỆU CHUẨN ĐO LƯỜNG TRANG THIẾT BỊ Y TẾ',
-      subTitle: 'BỆNH VIỆN ĐA KHOA MEDIASSET • PHÒNG VẬT TƯ VÀ TRANG THIẾT BỊ Y TẾ (Theo NĐ 98/2021 và TT 05/2022)',
+      subTitle: 'BỆNH VIỆN ĐA KHOA MEDIASSET • PHÒNG VẬT TƯ VÀ TRANG THIẾT BỊ Y TẾ',
       headers,
       data,
       columnWidths,
@@ -1585,7 +1618,13 @@ const BaoTriKiemDinh = () => {
           </Form.Item>
 
           <Form.Item name="nguoiThucHien" label="Kỹ sư / Đơn vị thực hiện">
-            <Input placeholder="Ví dụ: Kỹ sư Nguyễn Văn A" />
+            <AutoComplete
+              options={kySuOptions}
+              placeholder="Chọn hoặc nhập tên kỹ sư / đơn vị thực hiện..."
+              filterOption={(input, option) =>
+                (option?.value ?? '').toLowerCase().includes(input.toLowerCase())
+              }
+            />
           </Form.Item>
 
           <Form.Item name="trangThai" label="Trạng thái tiến độ" rules={[{ required: true }]}>
@@ -1616,7 +1655,7 @@ const BaoTriKiemDinh = () => {
       >
         <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8, padding: "10px 14px", marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <Text style={{ color: "#15803d", fontSize: 13, fontWeight: 600 }}>Thực hiện theo Luật Đo lường và Thông tư 05/2022/TT-BYT</Text>
+            <Text style={{ color: "#15803d", fontSize: 13, fontWeight: 600 }}>Kiểm định an toàn kỹ thuật và hiệu chuẩn đo lường thiết bị</Text>
             <div style={{ fontSize: 11, color: '#166534' }}>Đo kiểm tra các chỉ tiêu an toàn bức xạ, an toàn điện môi và sai số đo lường lâm sàng.</div>
           </div>
           <Space>
@@ -1635,6 +1674,24 @@ const BaoTriKiemDinh = () => {
                 <Form.Item name="thietBiId" label="Thiết bị y tế thực hiện" rules={[{ required: true, message: 'Chọn thiết bị' }]}>
                   <ThietBiRemoteSelect
                     placeholder="Tìm mã định danh hoặc tên thiết bị y tế..."
+                    onSelectDevice={(dev) => {
+                      if (!dev) return;
+                      let autoLoaiHinh;
+                      if (dev.canKiemDinh && dev.canHieuChuan) autoLoaiHinh = 2;
+                      else if (dev.canHieuChuan) autoLoaiHinh = 1;
+                      else if (dev.canKiemDinh) autoLoaiHinh = 0;
+
+                      const cycleMonths =
+                        autoLoaiHinh === 1
+                          ? dev.chuKyHieuChuanThang || 12
+                          : dev.chuKyKiemDinhThang || 12;
+                      const baseDate = iForm.getFieldValue('ngayKiemDinh') || dayjs();
+                      iForm.setFieldsValue({
+                        loaiHinh: autoLoaiHinh,
+                        ngayHetHan: baseDate.add(cycleMonths, 'month'),
+                        quyChuanApDung: dev.quyChuanKiemDinh || undefined,
+                      });
+                    }}
                     disableItem={(d) =>
                       d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
                       d.trangThai === 'ChoThuHoi' || d.trangThai === 'ChoThanhLy' || d.trangThai === 'DaThanhLy'
@@ -1688,7 +1745,23 @@ const BaoTriKiemDinh = () => {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="ngayHetHan" label="Ngày hết hạn hiệu lực" rules={[{ required: true, message: 'Chọn ngày hết hạn' }]}>
+              <Form.Item
+                name="ngayHetHan"
+                label="Ngày hết hạn hiệu lực"
+                dependencies={['ngayKiemDinh']}
+                rules={[
+                  { required: true, message: 'Chọn ngày hết hạn' },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      const ngayKD = getFieldValue('ngayKiemDinh');
+                      if (!value || !ngayKD || value.isAfter(ngayKD, 'day')) {
+                        return Promise.resolve();
+                      }
+                      return Promise.reject(new Error('Ngày hết hạn phải sau ngày thực hiện kiểm định.'));
+                    },
+                  }),
+                ]}
+              >
                 <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
               </Form.Item>
             </Col>
@@ -1731,7 +1804,13 @@ const BaoTriKiemDinh = () => {
           <Row gutter={16}>
             <Col span={14}>
               <Form.Item name="donViKiemDinh" label="Đơn vị kiểm định / Hiệu chuẩn" rules={[{ required: true, message: 'Nhập đơn vị' }]}>
-                <Input placeholder="Ví dụ: Trung tâm Kỹ thuật Tiêu chuẩn Đo lường Chất lượng 1 (Quatest 1)" />
+                <AutoComplete
+                  options={donViKiemDinhOptions}
+                  placeholder="Chọn hoặc nhập đơn vị kiểm định / hiệu chuẩn..."
+                  filterOption={(input, option) =>
+                    (option?.value ?? '').toLowerCase().includes(input.toLowerCase())
+                  }
+                />
               </Form.Item>
             </Col>
             <Col span={10}>
@@ -1744,7 +1823,13 @@ const BaoTriKiemDinh = () => {
           <Row gutter={16}>
             <Col span={14}>
               <Form.Item name="quyChuanApDung" label="Tiêu chuẩn / Quy chuẩn áp dụng (QCVN / ĐLVN)">
-                <Input placeholder="Ví dụ: QCVN 02:2019/BYT, ĐLVN 330:2016, IEC 60601-2-12..." />
+                <AutoComplete
+                  options={quyChuanOptions}
+                  placeholder="Chọn hoặc nhập quy chuẩn áp dụng..."
+                  filterOption={(input, option) =>
+                    (option?.value ?? '').toLowerCase().includes(input.toLowerCase())
+                  }
+                />
               </Form.Item>
             </Col>
             <Col span={10}>
@@ -1776,7 +1861,7 @@ const BaoTriKiemDinh = () => {
           </Form.Item>
 
           <Alert
-            message="Quy định an toàn y tế (NĐ 98/2021/NĐ-CP và Thông tư 05/2022/TT-BYT)"
+            message="Quy định kiểm tra an toàn kỹ thuật thiết bị y tế"
             description="Thiết bị thuộc diện bắt buộc kiểm định/hiệu chuẩn nếu quá hạn hoặc không đạt sẽ tự động bị KHÓA KHÔNG CHO PHÉP ĐƯA VÀO SỬ DỤNG ĐIỀU TRỊ LÂM SÀNG cho đến khi hoàn thành tái kiểm định đạt chuẩn."
             type="info"
             showIcon

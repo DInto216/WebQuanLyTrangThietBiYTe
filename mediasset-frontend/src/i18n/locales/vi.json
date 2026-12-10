@@ -27,7 +27,9 @@
     "alertsTooltip": "Có {{count}} sự cố và hạn kiểm định cần chú ý",
     "logoutTooltip": "Đăng xuất khỏi hệ thống",
     "accountInfo": "Thông tin tài khoản",
-    "permissionMatrix": "Bảng Ma Trận Phân Quyền"
+    "permissionMatrix": "Bảng Ma Trận Phân Quyền",
+    "userGuideBtn": "Hướng dẫn",
+    "userGuideTooltip": "Xem tài liệu hướng dẫn sử dụng hệ thống và tải file PDF"
   },
   "nav": {
     "groupDashboard": "Tổng Quan và Giám Sát",
@@ -49,7 +51,8 @@
     "liquidation": "Thu hồi và Thanh lý",
     "groupReport": "Báo Cáo và Hệ Thống",
     "reports": "Báo cáo Kiểm kê Bộ Y tế",
-    "users": "Cán bộ và Phân quyền"
+    "users": "Cán bộ và Phân quyền",
+    "userGuide": "Hướng dẫn sử dụng"
   },
   "alerts": {
     "toastTitle": "CẢNH BÁO AN TOÀN TRANG THIẾT BỊ",

@@ -1225,7 +1225,7 @@ export default function CanhBaoSuCo() {
               suffix="thiết bị"
             />
             <div style={{ marginTop: '8px', fontSize: '12px', color: '#8c8c8c' }}>
-              Theo Thông tư 39/2016/TT-BYT và QCVN Quốc gia
+              Theo quy chuẩn kỹ thuật an toàn thiết bị y tế
             </div>
           </Card>
         </Col>
@@ -1379,7 +1379,7 @@ export default function CanhBaoSuCo() {
               children: (
                 <div>
                   <Alert
-                    message="Theo Thông tư 39/2016/TT-BYT và Nghị định 98/2021/NĐ-CP:"
+                    message="Cảnh báo quy trình an toàn sử dụng thiết bị y tế:"
                     description="Các trang thiết bị y tế loại B, C, D (máy X-quang, máy thở, máy sốc tim, dao mổ điện, monitor) bắt buộc phải kiểm định và hiệu chuẩn định kỳ. Thiết bị hết hạn kiểm định sẽ kích hoạt cơ chế khóa an toàn và không được phép sử dụng trên bệnh nhân."
                     type="error"
                     showIcon
@@ -1731,7 +1731,7 @@ export default function CanhBaoSuCo() {
         <Alert
           type="info"
           showIcon
-          message="Thông báo tự động qua Gmail SMTP"
+          message="Thông báo tự động qua Email"
           description="Ngoài thao tác gửi tổng hợp ngay tại đây, hệ thống cũng tự động gửi email khi phát sinh phiếu báo hỏng Khẩn cấp hoặc Cao và gửi tổng hợp định kỳ."
           style={{ marginBottom: 16, borderRadius: 8 }}
         />

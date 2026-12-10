@@ -1169,7 +1169,7 @@ const NhapKho = () => {
                 <div style={{ marginBottom: '20px' }}>
                   <Text strong style={{ display: 'block', marginBottom: '8px', color: '#0f4c81' }}>
                     <PaperClipOutlined style={{ marginRight: '6px' }} />
-                    Hồ sơ pháp lý và chứng từ kỹ thuật đính kèm theo lô nhập:
+                    Hồ sơ và chứng từ kỹ thuật đính kèm theo lô nhập:
                   </Text>
                   <HoSoDinhKemManager value={selectedPhieu.hoSoDinhKem} readOnly={true} deviceInfo={selectedPhieu} />
                 </div>

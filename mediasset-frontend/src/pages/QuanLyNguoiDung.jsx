@@ -447,7 +447,7 @@ const QuanLyNguoiDung = () => {
             <TeamOutlined /> Quản Lý Cán Bộ và Phân Quyền Người Dùng
           </Title>
           <Text type="secondary" style={{ fontSize: '13px' }}>
-            Quản trị định danh tài khoản cán bộ nhân viên, bảo mật đa tầng theo mô hình kiểm soát truy cập dựa trên vai trò (RBAC).
+            Quản trị tài khoản cán bộ nhân viên và phân quyền truy cập theo từng vai trò trong bệnh viện.
           </Text>
         </div>
 

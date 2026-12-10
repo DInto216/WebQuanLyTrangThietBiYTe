@@ -138,7 +138,7 @@ export default function PermissionMatrixModal({ open, onCancel }) {
         <Space align="center">
           <SafetyCertificateOutlined style={{ color: '#0ea5e9', fontSize: '22px' }} />
           <span style={{ color: '#0f4c81', fontWeight: 700, fontSize: '17px' }}>
-            Bảng Ma Trận Phân Quyền Cán Bộ Y Tế (MediAsset RBAC)
+            Bảng Ma Trận Phân Quyền Cán Bộ Y Tế
           </span>
         </Space>
       }

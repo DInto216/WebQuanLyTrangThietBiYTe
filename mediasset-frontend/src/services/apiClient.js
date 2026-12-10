@@ -138,7 +138,7 @@ apiClient.interceptors.response.use(
       }
     } else if (error.request) {
       message.error({
-        content: 'Không thể kết nối tới máy chủ Back-end. Vui lòng kiểm tra lại mạng và dịch vụ API.',
+        content: 'Không thể kết nối tới máy chủ hệ thống. Vui lòng kiểm tra lại kết nối mạng.',
         key: 'api-err-network',
         duration: 4,
       });

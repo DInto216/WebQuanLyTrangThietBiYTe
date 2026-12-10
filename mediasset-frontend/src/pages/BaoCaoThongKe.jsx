@@ -527,7 +527,7 @@ const BaoCaoThongKe = () => {
           <Row gutter={[16, 16]} style={{ marginBottom: '24px' }} className="no-print">
             <Col xs={24} md={12}>
               <Card
-                title="Phân loại rủi ro thiết bị (Nghị định 98/2021/NĐ-CP)"
+                title="Phân loại rủi ro thiết bị"
                 bordered={false}
                 style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
               >
@@ -701,7 +701,7 @@ const BaoCaoThongKe = () => {
               BIÊN BẢN KIỂM KÊ TỔNG HỢP TRANG THIẾT BỊ Y TẾ NĂM 2026
             </Title>
             <Text type="secondary" style={{ fontSize: '12px' }}>
-              (Ban hành theo Thông tư số 39/2016/TT-BYT và Nghị định 98/2021/NĐ-CP của Chính phủ)
+              (Mẫu sổ theo dõi và quản lý trang thiết bị y tế bệnh viện)
             </Text>
           </div>
 

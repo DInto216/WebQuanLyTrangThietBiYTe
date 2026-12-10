@@ -752,7 +752,7 @@ export default function ThanhLyThietBi() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <Text strong style={{ color: '#0f4c81', fontSize: 14 }}>
             <SafetyCertificateOutlined style={{ marginRight: 6 }} />
-            Quy trình chuẩn 5 bước Thu hồi và Thanh lý Tài sản Y tế (Nghị định 98/2021/NĐ-CP và Luật Quản lý TS công)
+            Quy trình chuẩn 5 bước Thu hồi và Thanh lý Tài sản Y tế
           </Text>
           <Tag color="volcano" icon={<LockOutlined />}>Bước 3 tự động khóa thiết bị không cho phân công</Tag>
         </div>
@@ -898,7 +898,7 @@ export default function ThanhLyThietBi() {
           </Form.Item>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item label="Người lập đề xuất" name="nguoiDeXuat" initialValue={user?.hoTen || 'Kiều Đức Anh'}>
+              <Form.Item label="Người lập đề xuất" name="nguoiDeXuat" initialValue={user?.hoTen || ''} rules={[{ required: true, message: 'Nhập người lập đề xuất' }]}>
                 <Input placeholder="Họ tên kỹ sư / cán bộ phụ trách..." prefix={<UserOutlined />} />
               </Form.Item>
             </Col>
@@ -1458,7 +1458,7 @@ export default function ThanhLyThietBi() {
                     BIÊN BẢN HỌP HỘI ĐỒNG THANH LÝ TRANG THIẾT BỊ Y TẾ
                   </div>
                   <div style={{ fontSize: '12px', fontStyle: 'italic' }}>
-                    (Căn cứ Thông tư 45/2013/TT-BTC, Thông tư 23/2023/TT-BTC và Nghị định 98/2021/NĐ-CP)
+                    (Hồ sơ quyết định thu hồi và thanh lý tài sản trang thiết bị y tế)
                   </div>
                 </div>
 
@@ -1571,7 +1571,7 @@ export default function ThanhLyThietBi() {
                 </div>
 
                 <div style={{ fontSize: '13px', textAlign: 'justify', marginBottom: 12 }}>
-                  Căn cứ Luật Quản lý, sử dụng tài sản công số 15/2017/QH14; Căn cứ Biên bản họp Hội đồng thanh lý tài sản Bệnh viện Đa khoa MediAsset ngày {dayjs(selectedRecord.ngayDeXuat).format('DD/MM/YYYY')};
+                  Căn cứ Biên bản họp Hội đồng thanh lý tài sản Bệnh viện Đa khoa MediAsset ngày {dayjs(selectedRecord.ngayDeXuat).format('DD/MM/YYYY')};
                   Xét đề nghị của Trưởng phòng Vật tư TTBYT và Kế toán trưởng;
                 </div>
 

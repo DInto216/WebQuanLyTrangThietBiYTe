@@ -22,6 +22,7 @@ import BaoHong from './pages/BaoHong';
 import BaoCaoThongKe from './pages/BaoCaoThongKe';
 import QuanLyNguoiDung from './pages/QuanLyNguoiDung';
 import HoSoCaNhan from './pages/HoSoCaNhan';
+import HuongDanSuDung from './pages/HuongDanSuDung';
 import HopDongBaoHanh from './pages/HopDongBaoHanh';
 import LichBaoTri from './pages/LichBaoTri';
 import NhapKho from './pages/NhapKho';
@@ -129,6 +130,7 @@ function App() {
               />
               <Route path="bao-cao" element={<BaoCaoThongKe />} />
               <Route path="thong-tin-ca-nhan" element={<HoSoCaNhan />} />
+              <Route path="huong-dan-su-dung" element={<HuongDanSuDung />} />
               <Route
                 path="nguoi-dung"
                 element={

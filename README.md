@@ -40,9 +40,10 @@ Website phục vụ 4 nhóm vai trò nghiệp vụ:
 - Tiếp nhận nhập kho hàng loạt, bàn giao đưa vào sử dụng và điều chuyển thiết bị giữa các khoa phòng.
 - Quản lý bảo trì định kỳ, kiểm định kỹ thuật, hiệu chuẩn đo lường, báo hỏng và nghiệm thu sửa chữa.
 - **Cảnh báo tự động qua Email SMTP:** Gửi báo cáo tổng hợp cảnh báo thủ công từ Trung tâm Cảnh báo, tự động gửi email khẩn cấp khi phát sinh phiếu báo hỏng mức `KhanCap` / `Cao`, và gửi định kỳ qua `AlertEmailBackgroundService`.
-- **Xác thực hiện đại:** Đăng nhập tại `/login` hoặc `LoginModal`, đăng xuất an toàn thu hồi phiên trên máy chủ, **Quên mật khẩu qua OTP Email**, trang **Hồ sơ cá nhân** (`/thong-tin-ca-nhan`), và **Refresh Token tự động** kèm xoay vòng token (Token Rotation).
+- **Xác thực hiện đại và Bắt buộc đăng nhập:** Khi chưa xác thực, mọi truy cập đều chuyển hướng về `/login` (không dùng nút đăng nhập nhanh); hỗ trợ đăng nhập tại `/login` hoặc `LoginModal`, đăng xuất thu hồi phiên trên máy chủ, **Quên mật khẩu qua OTP Email**, trang **Hồ sơ cá nhân** (`/thong-tin-ca-nhan`), và **Refresh Token tự động** kèm xoay vòng token (Token Rotation).
 - **Tìm kiếm phân trang phía máy chủ (`ThietBiRemoteSelect`):** Các ô chọn thiết bị trên 9 trang chi tiết truy vấn 20 bản ghi/trang theo từ khóa (debounce 300ms) và cuộn tải thêm từ API thay vì nạp danh sách lớn vào trình duyệt.
-- **Đa ngôn ngữ (`i18next` / `react-i18next`):** Hỗ trợ chuyển đổi song ngữ Việt (`vi`) và Anh (`en`) trên thanh điều hướng, tiêu đề, thông báo hệ thống và `ConfigProvider` của Ant Design.
+- **Nhập liệu thông minh và nhất quán theo cán bộ:** Tự động điền thông tin xác thực từ hồ sơ thiết bị, khoa phòng và cán bộ đăng nhập (`user?.hoTen`), cung cấp `AutoComplete`/dropdown tham chiếu, tự động tính toán (kỳ hạn kiểm định, mức khấu hao dự kiến/tháng, phân cấp chất lượng, chênh lệch giá trị), khóa các trường suy xuất theo sổ sách và kiểm tra tính hợp lệ trước khi lưu.
+- **Đa ngôn ngữ (`i18next` / `react-i18next`):** Hỗ trợ chuyển đổi song ngữ Việt (`vi`) và Anh (`en`) trên thanh điều hướng, tiêu đề, thông báo hệ thống và `ConfigProvider` của Ant Design; giao diện tối ưu ngôn ngữ nghiệp vụ bệnh viện, loại bỏ thuật ngữ CNTT chuyên ngành và dẫn chiếu văn bản pháp lý rườm rà.
 - **Biểu mẫu PDF chuẩn hóa:** Tích hợp 15 biểu mẫu PDF tiếng Việt khổ A4 cho hóa đơn GTGT, biên bản bàn giao, điều chuyển, sửa chữa, đánh giá lại, giấy chứng nhận kiểm định và chứng từ thanh lý.
 
 ---
@@ -348,7 +349,7 @@ Tệp tĩnh sau khi đóng gói của Front-end nằm trong thư mục `mediasse
 ## 7. Hướng dẫn sử dụng và Tài khoản mẫu
 
 ### 7.1. Tài khoản dùng thử được khởi tạo trong `DbInitializer`
-Khi chạy ứng dụng ở môi trường phát triển, `DbInitializer.SeedIdentityAsync` tự động tạo 4 tài khoản mẫu đại diện cho 4 vai trò (hoặc bạn có thể bấm chọn nhanh ngay trên màn hình Đăng nhập):
+Khi chạy ứng dụng ở môi trường phát triển, `DbInitializer.SeedIdentityAsync` tự động tạo 4 tài khoản mẫu đại diện cho 4 vai trò. Khi truy cập website mà chưa đăng nhập, hệ thống bắt buộc chuyển hướng về màn hình Đăng nhập tại `/login`:
 
 | Vai trò | Mã vai trò (`Role`) | Email đăng nhập | Mật khẩu mẫu | Phạm vi truy cập mặc định |
 | :--- | :--- | :--- | :--- | :--- |

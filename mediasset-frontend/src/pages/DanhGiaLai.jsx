@@ -26,6 +26,7 @@ import {
   Switch,
   Alert,
   DatePicker,
+  AutoComplete,
 } from 'antd';
 import {
   ToolOutlined,
@@ -103,10 +104,13 @@ export default function DanhGiaLai() {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [bookValueLocked, setBookValueLocked] = useState(false);
 
   // Forms
   const [formKyThuat] = Form.useForm();
   const [formGiaTri] = Form.useForm();
+  const watchedOldVal = Form.useWatch('giaTriTaiChinhCu', formGiaTri);
+  const watchedNewVal = Form.useWatch('giaTriTaiChinhMoi', formGiaTri);
 
   // Tải danh sách đánh giá lại
   const fetchData = useCallback(async () => {
@@ -216,7 +220,7 @@ export default function DanhGiaLai() {
         ngayDanhGia: dayjs(),
         giaTriTaiChinhCu: 1200000000,
         giaTriTaiChinhMoi: 1050000000,
-        lyDoDanhGia: 'Kiểm kê và đánh giá lại giá trị tài sản cố định theo giá thị trường hiện hành cuối năm (Thông tư 45/2013/TT-BTC).',
+        lyDoDanhGia: 'Kiểm kê và đánh giá lại giá trị tài sản cố định theo giá thị trường hiện hành cuối năm.',
         giuNguyenKhauHao: true, // Không tự động thay đổi số năm khấu hao
         nguoiDanhGia: user?.hoTen || 'CN. Phạm Thanh Thảo (Kế toán trưởng)',
         thanhPhanHoiDong: 'PGS.TS. Lê Đình Hoàng (Giám đốc), CN. Phạm Thanh Thảo (Kế toán trưởng), ThS. Trần Quang Minh (Trưởng phòng VTTBYT)',
@@ -391,7 +395,7 @@ export default function DanhGiaLai() {
         fileName: 'Bang_Danh_Gia_Lai_Gia_Tri_Tai_San_2026',
         sheetName: 'Đánh Giá Giá Trị',
         title: 'BẢNG THEO DÕI ĐÁNH GIÁ LẠI GIÁ TRỊ TÀI SẢN CỐ ĐỊNH TRANG THIẾT BỊ Y TẾ',
-        subTitle: 'CĂN CỨ THÔNG TƯ 45/2013/TT-BTC VÀ THÔNG TƯ 23/2023/TT-BTC',
+        subTitle: 'BỆNH VIỆN ĐA KHOA MEDIASSET • HỒ SƠ ĐÁNH GIÁ LẠI TÀI SẢN',
         headers,
         data,
         author: user?.hoTen || 'Phòng Tài chính Kế toán',
@@ -687,7 +691,7 @@ export default function DanhGiaLai() {
         description={
           <div>
             1. <strong>Đánh giá tình trạng kỹ thuật:</strong> Xác định tỷ lệ chất lượng còn lại (%), phân cấp Cấp 1 đến Cấp 4, đo kiểm an toàn điện - bức xạ và kết luận điều kiện tiếp tục vận hành trên bệnh nhân.<br />
-            2. <strong>Đánh giá lại giá trị tài sản:</strong> Xác định lại nguyên giá/giá trị thị trường theo Thông tư 45/2013/TT-BTC. <em>Hệ thống giữ nguyên số năm khấu hao đã thiết lập, không để việc cập nhật giá thị trường tự động làm đảo lộn kế hoạch trích khấu hao tài sản công.</em>
+            2. <strong>Đánh giá lại giá trị tài sản:</strong> Xác định lại nguyên giá/giá trị thị trường hiện hành. <em>Hệ thống giữ nguyên số năm khấu hao đã thiết lập, không để việc cập nhật giá thị trường tự động làm đảo lộn kế hoạch trích khấu hao tài sản công.</em>
           </div>
         }
         type="info"
@@ -884,7 +888,7 @@ export default function DanhGiaLai() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label="Người chủ trì đánh giá" name="nguoiDanhGia" initialValue={user?.hoTen || 'Kiều Đức Anh'} rules={[{ required: true }]}>
+              <Form.Item label="Người chủ trì đánh giá" name="nguoiDanhGia" initialValue={user?.hoTen || ''} rules={[{ required: true, message: 'Vui lòng nhập người chủ trì' }]}>
                 <Input placeholder="Họ tên kỹ sư..." />
               </Form.Item>
             </Col>
@@ -896,11 +900,15 @@ export default function DanhGiaLai() {
               <Slider
                 marks={{ 0: '0%', 50: '50% (Cấp 3)', 65: '65% (Cấp 2)', 80: '80% (Cấp 1)', 100: '100%' }}
                 max={100}
+                onChange={(val) => {
+                  const autoCap = val >= 80 ? 1 : val >= 65 ? 2 : val >= 50 ? 3 : 4;
+                  formKyThuat.setFieldsValue({ phanCapChatLuong: autoCap });
+                }}
               />
             </Form.Item>
 
-            <Form.Item label="Phân cấp chất lượng kỹ thuật" name="phanCapChatLuong" initialValue={1} rules={[{ required: true }]}>
-              <Select>
+            <Form.Item label="Phân cấp chất lượng kỹ thuật (tự tính theo %)" name="phanCapChatLuong" initialValue={1} rules={[{ required: true }]}>
+              <Select disabled>
                 <Option value={1}>Cấp 1 (Chất lượng rất tốt &gt; 80% - Vận hành an toàn tuyệt đối)</Option>
                 <Option value={2}>Cấp 2 (Chất lượng tốt 65% - 80% - Hao mòn nhẹ, đang dùng tốt)</Option>
                 <Option value={3}>Cấp 3 (Xuống cấp 50% - 65% - Cần đại tu, thay thế linh kiện)</Option>
@@ -930,7 +938,19 @@ export default function DanhGiaLai() {
           </Row>
 
           <Form.Item label="Kết luận của hội đồng kỹ thuật" name="ketLuanKyThuat" rules={[{ required: true, message: 'Nhập kết luận kỹ thuật' }]}>
-            <TextArea rows={3} placeholder="Đánh giá chi tiết hiện trạng các khối chức năng và điều kiện cấp phép vận hành..." />
+            <AutoComplete
+              options={[
+                { value: 'Thiết bị hoạt động ổn định, đạt tiêu chuẩn an toàn, đủ điều kiện tiếp tục sử dụng lâm sàng.' },
+                { value: 'Thiết bị hao mòn nhẹ theo thời gian, cần bảo dưỡng và thay thế linh kiện tiêu hao định kỳ.' },
+                { value: 'Thiết bị xuống cấp, cần đại tu hoặc hiệu chuẩn lại trước khi đưa vào sử dụng.' },
+                { value: 'Thiết bị không đảm bảo an toàn kỹ thuật, đề xuất ngừng vận hành và thu hồi thanh lý.' },
+              ]}
+              filterOption={(input, option) =>
+                (option?.value ?? '').toLowerCase().includes(input.toLowerCase())
+              }
+            >
+              <TextArea rows={3} placeholder="Chọn mẫu kết luận hoặc nhập đánh giá chi tiết hiện trạng các khối chức năng..." />
+            </AutoComplete>
           </Form.Item>
 
           <Form.Item label="Thành phần Hội đồng đánh giá" name="thanhPhanHoiDong" initialValue="ThS. Trần Quang Minh (Trưởng phòng VTTBYT), Kiều Đức Anh (Kỹ sư phụ trách), Đại diện Khoa lâm sàng">
@@ -968,7 +988,7 @@ export default function DanhGiaLai() {
       >
         <div style={{ background: '#f9f0ff', border: '1px solid #d3adf7', borderRadius: 8, padding: '10px 14px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ color: '#531dab', fontSize: 13 }}>
-            Căn cứ Thông tư 45/2013/TT-BTC. Đánh giá lại giá trị sổ sách và thẩm định giá thị trường.
+            Đánh giá lại giá trị sổ sách và thẩm định giá thị trường tài sản.
           </Text>
           <Button size="small" type="dashed" onClick={handleFillSampleTC}>
             Nạp mẫu kiểm thử
@@ -979,6 +999,29 @@ export default function DanhGiaLai() {
           <Form.Item label="Trang thiết bị y tế cần đánh giá lại giá trị" name="thietBiId" rules={[{ required: true, message: 'Vui lòng chọn thiết bị' }]}>
             <ThietBiRemoteSelect
               placeholder="Tìm mã định danh hoặc tên thiết bị..."
+              onSelectDevice={async (dev) => {
+                if (!dev) {
+                  setBookValueLocked(false);
+                  return;
+                }
+                try {
+                  const res = await apiClient.get('/ThongTinKhauHao', {
+                    params: { search: dev.maDinhDanh, pageSize: 5 },
+                  });
+                  const list = res.data?.data?.items || [];
+                  const match = list.find((k) => k.thietBiId === dev.id);
+                  if (match) {
+                    const bookValue = match.giaTriConLai ?? match.nguyenGia;
+                    if (typeof bookValue === 'number') {
+                      formGiaTri.setFieldsValue({ giaTriTaiChinhCu: bookValue });
+                      setBookValueLocked(true);
+                      return;
+                    }
+                  }
+                } catch {}
+                setBookValueLocked(false);
+                formGiaTri.setFieldsValue({ giaTriTaiChinhCu: undefined });
+              }}
               formatLabel={(t) => {
                 const khoa = t.tenKhoaPhong || t.tenKhoa || '';
                 return `[${t.maDinhDanh}] ${t.tenThietBi}${khoa ? ` - ${khoa}` : ''}`;
@@ -993,18 +1036,23 @@ export default function DanhGiaLai() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label="Người lập biểu / Thẩm định" name="nguoiDanhGia" initialValue={user?.hoTen || 'CN. Phạm Thanh Thảo'} rules={[{ required: true }]}>
-                <Input placeholder="Họ tên kế toán..." />
+              <Form.Item label="Người lập biểu / Thẩm định" name="nguoiDanhGia" initialValue={user?.hoTen || ''} rules={[{ required: true, message: 'Vui lòng nhập người thẩm định' }]}>
+                <Input placeholder="Họ tên cán bộ thẩm định..." />
               </Form.Item>
             </Col>
           </Row>
 
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item label="Giá trị tài chính cũ trên sổ sách (VNĐ)" name="giaTriTaiChinhCu" rules={[{ required: true }]}>
+              <Form.Item
+                label={bookValueLocked ? 'Giá trị cũ trên sổ sách (Khóa theo KH)' : 'Giá trị tài chính cũ trên sổ sách (VNĐ)'}
+                name="giaTriTaiChinhCu"
+                rules={[{ required: true, message: 'Nhập giá trị sổ sách cũ' }]}
+              >
                 <InputNumber
                   style={{ width: '100%' }}
                   min={0}
+                  disabled={bookValueLocked}
                   formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                   parser={(v) => v.replace(/,/g, '')}
                   placeholder="VD: 1,000,000,000"
@@ -1012,7 +1060,7 @@ export default function DanhGiaLai() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label="Giá trị đánh giá lại mới (VNĐ)" name="giaTriTaiChinhMoi" rules={[{ required: true }]}>
+              <Form.Item label="Giá trị đánh giá lại mới (VNĐ)" name="giaTriTaiChinhMoi" rules={[{ required: true, message: 'Nhập giá trị đánh giá mới' }]}>
                 <InputNumber
                   style={{ width: '100%' }}
                   min={0}
@@ -1023,11 +1071,20 @@ export default function DanhGiaLai() {
               </Form.Item>
             </Col>
           </Row>
+          {typeof watchedOldVal === 'number' && typeof watchedNewVal === 'number' && (
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 12px', marginBottom: 14, fontSize: 12.5 }}>
+              Chênh lệch đánh giá lại:{' '}
+              <strong style={{ color: watchedNewVal - watchedOldVal >= 0 ? '#16a34a' : '#dc2626' }}>
+                {watchedNewVal - watchedOldVal >= 0 ? '+' : ''}
+                {(watchedNewVal - watchedOldVal).toLocaleString('vi-VN')} VNĐ
+              </strong>
+            </div>
+          )}
 
           <Form.Item label="Lý do đánh giá lại giá trị tài sản" name="lyDoDanhGia" rules={[{ required: true, message: 'Nhập lý do đánh giá lại' }]}>
             <Select>
-              <Option value="Kiểm kê định kỳ đánh giá lại giá trị tài sản theo giá thị trường (Thông tư 45/2013/TT-BTC)">
-                Kiểm kê định kỳ theo giá thị trường (Thông tư 45/2013/TT-BTC)
+              <Option value="Kiểm kê định kỳ đánh giá lại giá trị tài sản theo giá thị trường">
+                Kiểm kê định kỳ theo giá thị trường
               </Option>
               <Option value="Tái định giá sau khi đầu tư nâng cấp, thay thế cụm linh kiện chính hãng">
                 Tái định giá sau khi nâng cấp linh kiện lớn
@@ -1156,8 +1213,8 @@ export default function DanhGiaLai() {
               </div>
               <div style={{ fontSize: '12px', fontStyle: 'italic' }}>
                 {selectedRecord.loaiDanhGia === 0
-                  ? '(Căn cứ Thông tư 39/2016/TT-BYT và Nghị định 98/2021/NĐ-CP)'
-                  : '(Căn cứ Thông tư 45/2013/TT-BTC và Thông tư 23/2023/TT-BTC của Bộ Tài chính)'}
+                  ? '(Biên bản đánh giá hiện trạng kỹ thuật trang thiết bị y tế)'
+                  : '(Biên bản đánh giá lại giá trị tài sản cố định)'}
               </div>
             </div>
 
@@ -1236,7 +1293,7 @@ export default function DanhGiaLai() {
                     </td>
                   </tr>
                   <tr>
-                    <td style={{ border: '1px solid #333', padding: '6px 10px', background: '#fafafa', fontWeight: 'bold' }}>Lý do và Căn cứ pháp lý:</td>
+                    <td style={{ border: '1px solid #333', padding: '6px 10px', background: '#fafafa', fontWeight: 'bold' }}>Lý do đánh giá:</td>
                     <td style={{ border: '1px solid #333', padding: '6px 10px' }}>{selectedRecord.lyDoDanhGia}</td>
                   </tr>
                 </tbody>

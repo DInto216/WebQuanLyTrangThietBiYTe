@@ -285,7 +285,7 @@ export default function LichBaoTri() {
 
     exportStyledExcel({
       title: "KẾ HOẠCH KIỂM ĐỊNH và HIỆU CHUẨN THIẾT BỊ Y TẾ BỆNH VIỆN",
-      subtitle: "Theo Nghị định số 98/2021/NĐ-CP và Thông tư số 05/2022/TT-BYT",
+      subtitle: "Bệnh viện Đa khoa MediAsset • Kế hoạch kiểm định và hiệu chuẩn",
       data: exportData,
       filename: `KeHoachKiemDinh_TTBYT_${dayjs().format("YYYYMMDD")}.xlsx`,
       sheetName: "LichKiemDinh",
@@ -585,7 +585,7 @@ export default function LichBaoTri() {
               key: "inspection",
               label: (
                 <span>
-                  <SafetyCertificateOutlined style={{ color: "#0284c7" }} /> Lịch Kiểm Định và Hiệu Chuẩn Bắt Buộc (NĐ 98/2021)
+                  <SafetyCertificateOutlined style={{ color: "#0284c7" }} /> Lịch Kiểm Định và Hiệu Chuẩn Bắt Buộc
                   {inspectionStats.overdue > 0 && (
                     <Badge count={inspectionStats.overdue} overflowCount={99} style={{ backgroundColor: "#ff4d4f", marginLeft: 6 }} />
                   )}
@@ -596,7 +596,7 @@ export default function LichBaoTri() {
                   <Alert
                     type="info"
                     showIcon
-                    message="Quy định kiểm định an toàn và hiệu chuẩn thiết bị y tế (Nghị định 98/2021/NĐ-CP và Thông tư 05/2022/TT-BYT):"
+                    message="Quy định kiểm định an toàn và hiệu chuẩn thiết bị y tế:"
                     description="Các thiết bị y tế thuộc nhóm rủi ro cao (Loại C, Loại D) như máy X-quang, máy gây mê, máy thở, máy sốc tim, monitor theo dõi bệnh nhân bắt buộc phải được kiểm định định kỳ bởi tổ chức kiểm định được Bộ Y tế chỉ định trước khi đưa vào vận hành và theo chu kỳ hàng năm."
                     style={{ marginBottom: 16 }}
                   />
@@ -821,7 +821,7 @@ export default function LichBaoTri() {
           </Form.Item>
           <Form.Item name="hinhThuc" label="Hình thức đo lường an toàn" initialValue="Kiểm định định kỳ">
             <Select>
-              <Option value="Kiểm định định kỳ">Kiểm định định kỳ hàng năm (Nghị định 98)</Option>
+              <Option value="Kiểm định định kỳ">Kiểm định định kỳ hàng năm</Option>
               <Option value="Hiệu chuẩn đo lường">Hiệu chuẩn chuẩn đo lường (ĐLVN)</Option>
               <Option value="Kiểm định ban đầu">Kiểm định ban đầu trước khi đưa vào vận hành</Option>
               <Option value="Kiểm định sau sửa chữa">Kiểm định kỹ thuật sau đại tu / sửa chữa lớn</Option>

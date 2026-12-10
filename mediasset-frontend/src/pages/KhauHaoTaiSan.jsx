@@ -75,6 +75,12 @@ export default function KhauHaoTaiSan() {
 
   const [formCreate] = Form.useForm();
   const [formCalc] = Form.useForm();
+  const watchedNguyenGia = Form.useWatch('nguyenGia', formCreate);
+  const watchedSoThang = Form.useWatch('thoiGianKhauHaoThang', formCreate);
+  const estimatedMonthlyDep =
+    watchedNguyenGia > 0 && watchedSoThang > 0
+      ? Math.round(watchedNguyenGia / watchedSoThang)
+      : 0;
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -245,7 +251,7 @@ export default function KhauHaoTaiSan() {
       fileName: 'Bang_Trich_Khau_Hao_TTBYT_2026',
       sheetName: 'Bảng Khấu Hao',
       title: 'BẢNG TỔNG HỢP TRÍCH KHẤU HAO TÀI SẢN CỐ ĐỊNH TRANG THIẾT BỊ Y TẾ',
-      subTitle: 'CĂN CỨ THÔNG TƯ 45/2013/TT-BTC VÀ THÔNG TƯ 23/2023/TT-BTC CỦA BỘ TÀI CHÍNH',
+      subTitle: 'BỆNH VIỆN ĐA KHOA MEDIASSET • BÁO CÁO KHẤU HAO TÀI SẢN',
       headers,
       data: excelData,
       author: user?.hoTen || 'Phòng Tài chính Kế toán',
@@ -693,7 +699,7 @@ export default function KhauHaoTaiSan() {
       >
         <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 8, padding: '10px 14px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ color: '#0369a1', fontSize: 13 }}>
-            Áp dụng phương pháp khấu hao đường thẳng theo Thông tư 45/2013/TT-BTC.
+            Áp dụng phương pháp khấu hao đường thẳng theo quy chuẩn kế toán tài sản.
           </Text>
           <Button size="small" type="dashed" onClick={handleFillSample}>
             Nạp mẫu kiểm thử
@@ -703,6 +709,13 @@ export default function KhauHaoTaiSan() {
           <Form.Item label="Thiết bị" name="thietBiId" rules={[{ required: true, message: 'Vui lòng chọn thiết bị' }]}>
             <ThietBiRemoteSelect
               placeholder="Tìm mã định danh hoặc tên thiết bị..."
+              onSelectDevice={(dev) => {
+                if (!dev) return;
+                const start = dev.ngayLapDat || dev.ngayMua;
+                if (start) {
+                  formCreate.setFieldsValue({ thoiDiemBatDau: dayjs(start) });
+                }
+              }}
               disableItem={(t) => t.trangThai === 6 || t.trangThai === 'DaThanhLy'}
               formatLabel={(t) => {
                 const isLiquidated = t.trangThai === 6 || t.trangThai === 'DaThanhLy';
@@ -714,7 +727,17 @@ export default function KhauHaoTaiSan() {
           </Form.Item>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item label="Nguyên giá (VNĐ)" name="nguyenGia" rules={[{ required: true, message: 'Nhập nguyên giá' }]}>
+              <Form.Item
+                label="Nguyên giá (VNĐ)"
+                name="nguyenGia"
+                rules={[
+                  { required: true, message: 'Nhập nguyên giá' },
+                  {
+                    validator: (_, val) =>
+                      val > 0 ? Promise.resolve() : Promise.reject(new Error('Nguyên giá phải lớn hơn 0.')),
+                  },
+                ]}
+              >
                 <InputNumber
                   style={{ width: '100%' }}
                   min={0}
@@ -730,6 +753,24 @@ export default function KhauHaoTaiSan() {
               </Form.Item>
             </Col>
           </Row>
+          <div style={{ marginBottom: 14, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <Text type="secondary" style={{ fontSize: 12 }}>Chọn nhanh kỳ hạn:</Text>
+            {[36, 48, 60, 84, 120].map((m) => (
+              <Tag
+                key={m}
+                color={watchedSoThang === m ? 'blue' : 'default'}
+                style={{ cursor: 'pointer', margin: 0 }}
+                onClick={() => formCreate.setFieldsValue({ thoiGianKhauHaoThang: m })}
+              >
+                {m} tháng ({m / 12} năm)
+              </Tag>
+            ))}
+          </div>
+          {estimatedMonthlyDep > 0 && (
+            <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 6, padding: '8px 12px', marginBottom: 14, fontSize: 12.5 }}>
+              Mức trích khấu hao dự kiến: <strong style={{ color: '#0f4c81' }}>{estimatedMonthlyDep.toLocaleString('vi-VN')} VNĐ/tháng</strong>
+            </div>
+          )}
           <Form.Item label="Thời điểm bắt đầu tính KH" name="thoiDiemBatDau" rules={[{ required: true, message: 'Chọn ngày bắt đầu' }]} initialValue={dayjs()}>
             <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" />
           </Form.Item>
@@ -871,7 +912,7 @@ export default function KhauHaoTaiSan() {
               BẢNG TỔNG HỢP TRÍCH KHẤU HAO TÀI SẢN CỐ ĐỊNH TRANG THIẾT BỊ Y TẾ
             </div>
             <div style={{ fontSize: '12px', fontStyle: 'italic' }}>
-              (Ban hành theo Thông tư 45/2013/TT-BTC và Thông tư 23/2023/TT-BTC của Bộ Tài chính)
+              (Báo cáo theo dõi trích khấu hao tài sản cố định bệnh viện)
             </div>
           </div>
 

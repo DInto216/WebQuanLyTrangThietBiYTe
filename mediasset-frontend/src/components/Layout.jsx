@@ -47,6 +47,7 @@ import {
   InboxOutlined,
   SlidersOutlined,
   GlobalOutlined,
+  BookOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -107,7 +108,7 @@ const MainLayout = () => {
     if (path === '/bao-tri' || path === '/lich-bao-tri' || path === '/bao-hong' || path === '/luan-chuyen' || path === '/danh-gia-lai') return ['sub-technical'];
     if (path === '/khau-hao' || path === '/hop-dong' || path === '/thanh-ly') return ['sub-finance'];
     if (path === '/khau-hao' || path === '/thanh-ly') return ['sub-finance'];
-    if (path === '/bao-cao' || path === '/nguoi-dung') return ['sub-report'];
+    if (path === '/bao-cao' || path === '/nguoi-dung' || path === '/huong-dan-su-dung') return ['sub-report'];
     return ['sub-dashboard', 'sub-equipment', 'sub-technical'];
   };
 
@@ -283,6 +284,11 @@ const MainLayout = () => {
           key: '/nguoi-dung',
           icon: <TeamOutlined style={{ color: '#6366f1' }} />,
           label: t('nav.users'),
+        },
+        {
+          key: '/huong-dan-su-dung',
+          icon: <BookOutlined style={{ color: '#38bdf8' }} />,
+          label: t('nav.userGuide'),
         },
       ],
     },
@@ -497,7 +503,7 @@ const MainLayout = () => {
               <Text style={{ color: '#e2e8f0', fontSize: '11px', fontWeight: 600 }}>{t('common.systemReady')}</Text>
             </Space>
             <Tag color="cyan" style={{ fontSize: '9.5px', margin: 0, padding: '0 4px', lineHeight: '16px' }}>
-              BYT-39
+              MEDIASSET
             </Tag>
           </div>
           <div style={{ fontSize: '11px', color: '#94a3b8' }}>
@@ -758,6 +764,22 @@ const MainLayout = () => {
                 </Button>
               </Tooltip>
             </Dropdown>
+
+            <Tooltip title={t('header.userGuideTooltip')}>
+              <Button
+                icon={<BookOutlined style={{ color: '#0f4c81' }} />}
+                onClick={() => navigate('/huong-dan-su-dung')}
+                style={{
+                  borderColor: '#cbd5e1',
+                  color: '#0f4c81',
+                  background: '#ffffff',
+                  fontWeight: 500,
+                  fontSize: '12px',
+                }}
+              >
+                {!isCompactHeader && t('header.userGuideBtn')}
+              </Button>
+            </Tooltip>
 
             <Tooltip title={t('header.permissionsTooltip')}>
               <Button

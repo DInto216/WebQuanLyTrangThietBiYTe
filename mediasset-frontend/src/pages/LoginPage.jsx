@@ -35,45 +35,6 @@ import apiClient from '../services/apiClient';
 
 const { Title, Text, Paragraph } = Typography;
 
-export const DEMO_ACCOUNTS = [
-  {
-    role: 'Admin',
-    roleName: 'Quản trị viên',
-    name: 'Kiều Đức Anh',
-    email: 'admin@mediasset.vn',
-    password: 'Admin@123',
-    tagColor: 'purple',
-    scope: 'Toàn quyền hệ thống',
-  },
-  {
-    role: 'KySuThietBi',
-    roleName: 'Kỹ sư TTBYT',
-    name: 'Kiều Đức Anh',
-    email: 'ky.nguyen@mediasset.vn',
-    password: 'Kysu@123',
-    tagColor: 'blue',
-    scope: 'Phòng Vật tư và Kỹ thuật',
-  },
-  {
-    role: 'NhanVienYTe',
-    roleName: 'Khoa Cấp cứu',
-    name: 'Kiều Đức Anh',
-    email: 'phuc.tran@mediasset.vn',
-    password: 'Bacsi@123',
-    tagColor: 'green',
-    scope: 'Nhân viên lâm sàng',
-  },
-  {
-    role: 'KeToanTaiSan',
-    roleName: 'Kế toán Tài sản',
-    name: 'Kiều Đức Anh',
-    email: 'mai.le@mediasset.vn',
-    password: 'Ketoan@123',
-    tagColor: 'orange',
-    scope: 'Tài chính và Khấu hao',
-  },
-];
-
 const LoginPage = () => {
   const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
@@ -98,14 +59,6 @@ const LoginPage = () => {
   if (isAuthenticated) {
     return <Navigate to={from} replace />;
   }
-
-  const handleQuickFill = (acc) => {
-    form.setFieldsValue({
-      email: acc.email,
-      password: acc.password,
-    });
-    setErrorMessage('');
-  };
 
   const handleSubmit = async (values) => {
     setSubmitting(true);
@@ -298,7 +251,7 @@ const LoginPage = () => {
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
                   <MedicineBoxOutlined style={{ color: '#5eead4', fontSize: '16px', marginTop: '3px' }} />
                   <Text style={{ color: '#e2e8f0', fontSize: '13px' }}>
-                    Phân loại rủi ro thiết bị theo Nghị định 98/2021 và cảnh báo kiểm định an toàn.
+                    Phân loại rủi ro thiết bị và cảnh báo kiểm định an toàn.
                   </Text>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
@@ -310,7 +263,7 @@ const LoginPage = () => {
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
                   <AuditOutlined style={{ color: '#fde68a', fontSize: '16px', marginTop: '3px' }} />
                   <Text style={{ color: '#e2e8f0', fontSize: '13px' }}>
-                    Bảo mật JWT, phân quyền 4 vai trò và kiểm soát phạm vi từng khoa phòng.
+                    Bảo mật đa tầng, phân quyền 4 vai trò và kiểm soát phạm vi từng khoa phòng.
                   </Text>
                 </div>
               </Space>
@@ -418,52 +371,6 @@ const LoginPage = () => {
               </Button>
             </Form>
 
-            <Divider style={{ margin: '22px 0 14px' }}>
-              <Text type="secondary" style={{ fontSize: '12px' }}>
-                Chọn nhanh tài khoản dùng thử theo vai trò
-              </Text>
-            </Divider>
-
-            <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-              <Row gutter={[10, 10]}>
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <Col xs={24} sm={12} key={acc.email}>
-                    <div
-                      onClick={() => handleQuickFill(acc)}
-                      style={{
-                        padding: '9px 12px',
-                        borderRadius: '8px',
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = '#0284c7';
-                        e.currentTarget.style.boxShadow = '0 3px 10px rgba(2, 132, 199, 0.14)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = '#cbd5e1';
-                        e.currentTarget.style.boxShadow = 'none';
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                        <Text strong style={{ fontSize: '12.5px', color: '#0f172a' }}>{acc.name}</Text>
-                        <Tag color={acc.tagColor} style={{ fontSize: '10.5px', margin: 0, lineHeight: '18px' }}>
-                          {acc.roleName}
-                        </Tag>
-                      </div>
-                      <Text type="secondary" style={{ fontSize: '11.5px', display: 'block', marginTop: '3px' }}>
-                        {acc.email}
-                      </Text>
-                      <div style={{ fontSize: '11px', color: '#0284c7', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <CheckCircleOutlined /> {acc.scope}
-                      </div>
-                    </div>
-                  </Col>
-                ))}
-              </Row>
-            </div>
           </Col>
         </Row>
       </Card>

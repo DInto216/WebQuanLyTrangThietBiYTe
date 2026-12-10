@@ -316,7 +316,7 @@ export default function BaoHong() {
       linhKienThayThe: record.linhKienThayThe || 'Đã thay mới linh kiện tiêu chuẩn theo khuyến cáo nhà sản xuất',
       chiPhi: record.chiPhi || 5000000,
       ketQuaXuLy: 'Đã hoàn thành sửa chữa, hiệu chuẩn các thông số kỹ thuật, chạy thử nghiệm tải an toàn 2 giờ liên tục.',
-      danhGiaNghiemThu: 'Thiết bị hoạt động ổn định, đạt tiêu chuẩn an toàn điện y tế theo NĐ 98/2021, đủ điều kiện đưa vào điều trị bệnh nhân.',
+      danhGiaNghiemThu: 'Thiết bị hoạt động ổn định, đạt tiêu chuẩn an toàn điện y tế, đủ điều kiện đưa vào điều trị bệnh nhân.',
     });
     setIsNghiemThuModalOpen(true);
   };
@@ -790,9 +790,10 @@ export default function BaoHong() {
               <Form.Item
                 name="nguoiBao"
                 label="Họ tên người phát hiện và báo hỏng"
+                initialValue={user?.hoTen || ''}
                 rules={[{ required: true, message: 'Vui lòng nhập họ tên người báo' }]}
               >
-                <Input placeholder="Vd: ĐD. Nguyễn Thị Thu Hà" />
+                <Input placeholder="Nhập họ tên người báo hỏng" disabled={user?.role === 'NhanVienYTe'} />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>
@@ -977,7 +978,7 @@ export default function BaoHong() {
               >
                 <TextArea
                   rows={2}
-                  placeholder="Vd: Thiết bị chạy thử nghiệm tải an toàn 2h liên tục đạt yêu cầu, kiểm tra an toàn điện y tế đạt chuẩn NĐ 98/2021, đủ điều kiện đưa vào sử dụng lâm sàng."
+                  placeholder="Vd: Thiết bị chạy thử nghiệm tải an toàn 2h liên tục đạt yêu cầu, kiểm tra an toàn điện y tế đạt chuẩn, đủ điều kiện đưa vào sử dụng lâm sàng."
                 />
               </Form.Item>
 
@@ -1069,7 +1070,7 @@ export default function BaoHong() {
                 Số phiếu: {selectedPhieu.soPhieu || 'PBH-2026-001'}
               </div>
               <div style={{ fontSize: '9pt', fontStyle: 'italic', color: '#64748b', marginTop: 4 }}>
-                (Căn cứ Thông tư 39/2016/TT-BYT và Nghị định 98/2021/NĐ-CP của Chính phủ về quản lý trang thiết bị y tế)
+                (Hồ sơ nghiệm thu sửa chữa và kiểm tra an toàn trang thiết bị y tế)
               </div>
             </div>
 
@@ -1160,7 +1161,7 @@ export default function BaoHong() {
               <div style={{ fontWeight: 'bold', marginBottom: 4 }}>IV. ĐÁNH GIÁ AN TOÀN VÀ KẾT LUẬN NGHIỆM THU:</div>
               <div style={{ fontSize: '9.5pt', lineHeight: 1.6 }}>
                 {selectedPhieu.danhGiaNghiemThu ||
-                  'Thiết bị đã được kiểm tra an toàn điện y tế theo Nghị định 98/2021/NĐ-CP, hoàn tất chạy thử nghiệm tải 2 giờ liên tục đạt thông số nhà sản xuất. Hai bên thống nhất nghiệm thu và bàn giao đưa thiết bị vào sử dụng phục vụ người bệnh.'}
+                  'Thiết bị đã được kiểm tra an toàn điện y tế, hoàn tất chạy thử nghiệm tải 2 giờ liên tục đạt thông số nhà sản xuất. Hai bên thống nhất nghiệm thu và bàn giao đưa thiết bị vào sử dụng phục vụ người bệnh.'}
               </div>
               <div style={{ marginTop: 8, fontSize: '9pt', color: '#16a34a', fontWeight: 'bold' }}>
                 ✓ Thiết bị đủ điều kiện vận hành an toàn lâm sàng.

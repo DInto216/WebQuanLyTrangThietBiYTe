@@ -428,7 +428,7 @@ const TraCuuQR = () => {
                     <div>
                       <div><strong>Lý do chi tiết:</strong> {selectedThietBi.lyDoCanhBaoAnToan || 'Thiết bị đang bảo dưỡng, sửa chữa sự cố hoặc đã quá hạn kiểm định.'}</div>
                       <div style={{ marginTop: '4px', fontSize: '12px', color: '#cf1322' }}>
-                        ⛔ Theo quy định của Bộ Y Tế và Nghị định 98/2021/NĐ-CP: Nghiêm cấm đưa thiết bị vào quy trình điều trị cho đến khi hoàn thành nghiệm thu kỹ thuật.
+                        ⛔ Cảnh báo an toàn: Nghiêm cấm đưa thiết bị vào quy trình điều trị cho đến khi hoàn thành nghiệm thu kỹ thuật.
                       </div>
                     </div>
                   }

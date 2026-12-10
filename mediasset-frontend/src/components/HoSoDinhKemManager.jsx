@@ -231,7 +231,7 @@ export const HoSoDinhKemManager = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <div>
             <Text strong style={{ fontSize: '13px', color: '#1e293b' }}>
-              Quy chuẩn nhập tài sản: Đính kèm đủ 4 nhóm hồ sơ pháp lý và kỹ thuật
+              Quy chuẩn nhập tài sản: Đính kèm đủ 4 nhóm hồ sơ và tài liệu kỹ thuật
             </Text>
             <div style={{ fontSize: '12px', color: '#64748b' }}>
               Hóa đơn mua sắm, Biên bản bàn giao, Hướng dẫn sử dụng (User Manual) và Hồ sơ bảo hành

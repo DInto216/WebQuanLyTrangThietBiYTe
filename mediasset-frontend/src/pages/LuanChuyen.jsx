@@ -75,6 +75,7 @@ export default function LuanChuyen() {
   const [thietBiList, setThietBiList] = useState([]);
   const [khoaPhongs, setKhoaPhongs] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [selectedDcSourceKhoaId, setSelectedDcSourceKhoaId] = useState(null);
   const [formBG] = Form.useForm();
   const [formDC] = Form.useForm();
 
@@ -187,7 +188,7 @@ export default function LuanChuyen() {
       viTriBanGiao: `Phòng điều trị số 02 - Khoa ${kp?.tenKhoa || 'Lâm sàng'}`,
       ngayBanGiao: dayjs(),
       tinhTrangBanGiao:
-        'Thiết bị kiểm tra đạt chuẩn an toàn điện y tế theo NĐ 98/2021. Đã bàn giao đầy đủ tài liệu HDSD, phụ kiện tiêu chuẩn.',
+        'Thiết bị kiểm tra đạt chuẩn an toàn điện y tế. Đã bàn giao đầy đủ tài liệu HDSD, phụ kiện tiêu chuẩn.',
       bienBanDinhKem: '/uploads/samples/BienBan_BanGiao_NghiemThu.pdf',
     });
     message.success('Đã nạp thông tin biên bản bàn giao mẫu!');
@@ -736,6 +737,17 @@ export default function LuanChuyen() {
             tooltip="Hệ thống sẽ cập nhật trạng thái thiết bị thành 'Đang sử dụng' và chuyển khoa phòng nếu có">
             <ThietBiRemoteSelect
               placeholder="Tìm kiếm theo mã định danh hoặc tên máy..."
+              onSelectDevice={(dev) => {
+                if (!dev) return;
+                const targetKhoa = khoaPhongs.find((k) => k.id === dev.khoaPhongId);
+                formBG.setFieldsValue({
+                  ...(dev.khoaPhongId ? { khoaPhongNhanId: dev.khoaPhongId } : {}),
+                  ...(targetKhoa?.viTri ? { viTriBanGiao: targetKhoa.viTri } : {}),
+                  ...(targetKhoa?.truongKhoa ? { nguoiNhan: targetKhoa.truongKhoa } : {}),
+                  nguoiBanGiao: formBG.getFieldValue('nguoiBanGiao') || user?.hoTen || undefined,
+                  ngayBanGiao: formBG.getFieldValue('ngayBanGiao') || dayjs(),
+                });
+              }}
               disableItem={(t) =>
                 t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
                 t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy'
@@ -753,7 +765,20 @@ export default function LuanChuyen() {
             <Col xs={24} sm={12}>
               <Form.Item label="Khoa / Phòng tiếp nhận" name="khoaPhongNhanId"
                 rules={[{ required: true, message: 'Vui lòng chọn khoa phòng nhận thiết bị' }]}>
-                <Select placeholder="Chọn khoa phòng lâm sàng tiếp nhận">
+                <Select
+                  showSearch
+                  optionFilterProp="children"
+                  placeholder="Chọn khoa phòng lâm sàng tiếp nhận"
+                  onChange={(khoaId) => {
+                    const khoa = khoaPhongs.find((k) => k.id === khoaId);
+                    if (khoa) {
+                      formBG.setFieldsValue({
+                        ...(khoa.viTri ? { viTriBanGiao: khoa.viTri } : {}),
+                        ...(khoa.truongKhoa ? { nguoiNhan: khoa.truongKhoa } : {}),
+                      });
+                    }
+                  }}
+                >
                   {khoaPhongs.map((k) => <Option key={k.id} value={k.id}>{k.tenKhoa}</Option>)}
                 </Select>
               </Form.Item>
@@ -836,6 +861,14 @@ export default function LuanChuyen() {
             rules={[{ required: true, message: 'Chọn thiết bị' }]}>
             <ThietBiRemoteSelect
               placeholder="Tìm mã định danh hoặc tên thiết bị..."
+              onSelectDevice={(dev) => {
+                setSelectedDcSourceKhoaId(dev?.khoaPhongId || null);
+                if (dev) {
+                  formDC.setFieldsValue({
+                    ngayChuyen: formDC.getFieldValue('ngayChuyen') || dayjs(),
+                  });
+                }
+              }}
               disableItem={(t) =>
                 t.trangThai === 4 || t.trangThai === 5 || t.trangThai === 6 ||
                 t.trangThai === 'ChoThuHoi' || t.trangThai === 'ChoThanhLy' || t.trangThai === 'DaThanhLy'
@@ -850,9 +883,24 @@ export default function LuanChuyen() {
             />
           </Form.Item>
           <Form.Item label="Khoa / Phòng đích (chuyển đến)" name="khoaPhongMoiId"
-            rules={[{ required: true, message: 'Chọn khoa phòng đích' }]}>
+            rules={[
+              { required: true, message: 'Chọn khoa phòng đích' },
+              {
+                validator: (_, val) =>
+                  selectedDcSourceKhoaId && val === selectedDcSourceKhoaId
+                    ? Promise.reject(new Error('Khoa phòng đích phải khác khoa phòng hiện tại của thiết bị.'))
+                    : Promise.resolve(),
+              },
+            ]}>
             <Select showSearch placeholder="Chọn khoa/phòng..." optionFilterProp="children">
-              {khoaPhongs.map((k) => <Option key={k.id} value={k.id}>{k.tenKhoa}</Option>)}
+              {khoaPhongs.map((k) => {
+                const isCurrent = selectedDcSourceKhoaId && k.id === selectedDcSourceKhoaId;
+                return (
+                  <Option key={k.id} value={k.id} disabled={isCurrent}>
+                    {k.tenKhoa}{isCurrent ? ' (Khoa hiện tại)' : ''}
+                  </Option>
+                );
+              })}
             </Select>
           </Form.Item>
           <Row gutter={16}>
@@ -969,7 +1017,7 @@ export default function LuanChuyen() {
               </h2>
               <div style={{ fontSize: '12pt', fontWeight: 'bold', color: '#334155' }}>TRANG THIẾT BỊ Y TẾ CHUYÊN DÙNG</div>
               <div style={{ fontSize: '9pt', fontStyle: 'italic', color: '#64748b', marginTop: 4 }}>
-                (Căn cứ Thông tư 39/2016/TT-BYT và Nghị định 98/2021/NĐ-CP của Chính phủ về quản lý trang thiết bị y tế)
+                (Biên bản bàn giao và tiếp nhận đưa trang thiết bị y tế vào sử dụng)
               </div>
             </div>
 
@@ -1140,7 +1188,7 @@ export default function LuanChuyen() {
               </h2>
               <div style={{ fontSize: '11pt', fontWeight: 'bold', color: '#334155' }}>ĐIỀU CHUYỂN NỘI BỘ GIỮA CÁC KHOA / PHÒNG</div>
               <div style={{ fontSize: '9pt', fontStyle: 'italic', color: '#64748b', marginTop: 4 }}>
-                (Căn cứ Thông tư 39/2016/TT-BYT và Nghị định 98/2021/NĐ-CP của Chính phủ; Quyết định điều chuyển nội bộ bệnh viện)
+                (Quyết định điều chuyển trang thiết bị y tế nội bộ bệnh viện)
               </div>
             </div>
 

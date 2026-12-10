@@ -27,7 +27,9 @@
     "alertsTooltip": "{{count}} incidents and calibration deadlines need attention",
     "logoutTooltip": "Sign out of the system",
     "accountInfo": "Account Profile",
-    "permissionMatrix": "Permission Matrix"
+    "permissionMatrix": "Permission Matrix",
+    "userGuideBtn": "User Guide",
+    "userGuideTooltip": "View the system user guide and download PDF"
   },
   "nav": {
     "groupDashboard": "Overview & Monitoring",
@@ -49,7 +51,8 @@
     "liquidation": "Disposal & Liquidation",
     "groupReport": "Reports & Administration",
     "reports": "MOH Inventory Reports",
-    "users": "Staff & Access Control"
+    "users": "Staff & Access Control",
+    "userGuide": "User Guide"
   },
   "alerts": {
     "toastTitle": "MEDICAL EQUIPMENT SAFETY ALERT",

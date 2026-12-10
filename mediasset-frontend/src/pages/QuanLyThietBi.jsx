@@ -177,7 +177,7 @@ const QuanLyThietBi = () => {
         }
       } catch (err) {
         console.error('Lỗi khi tải danh sách thiết bị:', err);
-        message.error('Không thể kết nối máy chủ API backend. Vui lòng kiểm tra lại dịch vụ.');
+        message.error('Không thể kết nối tới máy chủ hệ thống. Vui lòng kiểm tra lại kết nối.');
       } finally {
         setLoading(false);
       }
@@ -739,7 +739,7 @@ const QuanLyThietBi = () => {
       key: 'mucDoRuiRo',
       width: 165,
       render: (mucDoRuiRo, record) => {
-        const info = MUC_DO_RUI_RO_MAP[mucDoRuiRo] || { shortLabel: record.mucDoRuiRoText || 'Loại B', color: 'blue', desc: 'Quy chuẩn NĐ 98/2021' };
+        const info = MUC_DO_RUI_RO_MAP[mucDoRuiRo] || { shortLabel: record.mucDoRuiRoText || 'Loại B', color: 'blue', desc: 'Phân loại rủi ro thiết bị' };
         return (
           <Tooltip title={`${info.label || info.shortLabel}: ${info.desc || ''}`}>
             <Tag color={info.color} style={{ fontWeight: 600, padding: '2px 8px' }}>
@@ -1065,7 +1065,7 @@ const QuanLyThietBi = () => {
 
           <Col xs={24} sm={12} md={12} lg={4}>
             <Select
-              placeholder="Rủi ro (Nghị định 98)"
+              placeholder="Mức độ rủi ro"
               value={selectedRisk}
               onChange={(val) => setSelectedRisk(val)}
               allowClear
@@ -1249,7 +1249,7 @@ const QuanLyThietBi = () => {
                 name="mucDoRuiRo"
                 label="Phân loại rủi ro (NĐ 98)"
                 rules={[{ required: true, message: 'Chọn mức độ rủi ro' }]}
-                tooltip="Theo Nghị định 98/2021/NĐ-CP: Loại A (thấp), Loại B (TB thấp), Loại C (TB cao), Loại D (cao - bắt buộc kiểm định nghiêm ngặt)"
+                tooltip="Phân loại rủi ro: Loại A (thấp), Loại B (TB thấp), Loại C (TB cao), Loại D (cao - bắt buộc kiểm định nghiêm ngặt)"
               >
                 <Select placeholder="Phân loại rủi ro">
                   <Option value={0}>Loại A - Rủi ro thấp</Option>
@@ -1263,7 +1263,7 @@ const QuanLyThietBi = () => {
 
           <Card
             size="small"
-            title={<Space><SafetyCertificateOutlined style={{ color: '#0f4c81' }} /><span style={{ fontSize: 13, fontWeight: 600 }}>Quy chuẩn Kiểm định và Hiệu chuẩn (Nghị định 98/2021 và Thông tư 05/2022/TT-BYT)</span></Space>}
+            title={<Space><SafetyCertificateOutlined style={{ color: '#0f4c81' }} /><span style={{ fontSize: 13, fontWeight: 600 }}>Quy chuẩn Kiểm định và Hiệu chuẩn</span></Space>}
             style={{ marginBottom: 16, background: '#f8fafc', borderColor: '#e2e8f0' }}
           >
             <Row gutter={16} align="middle">
@@ -1272,7 +1272,7 @@ const QuanLyThietBi = () => {
                   name="canKiemDinh"
                   label="Bắt buộc Kiểm định kỹ thuật"
                   valuePropName="checked"
-                  tooltip="Thiết bị thuộc danh mục bắt buộc kiểm định an toàn kỹ thuật theo Thông tư 05/2022/TT-BYT (X-quang, CT, MRI, máy thở, máy sốc tim...)"
+                  tooltip="Thiết bị thuộc danh mục bắt buộc kiểm định an toàn kỹ thuật (X-quang, CT, MRI, máy thở, máy sốc tim...)"
                 >
                   <Switch checkedChildren="Có" unCheckedChildren="Không" />
                 </Form.Item>
@@ -1291,7 +1291,7 @@ const QuanLyThietBi = () => {
                   name="canHieuChuan"
                   label="Bắt buộc Hiệu chuẩn đo lường"
                   valuePropName="checked"
-                  tooltip="Thiết bị có chức năng đo lường y tế bắt buộc hiệu chuẩn theo quy chuẩn ĐLVN (Luật Đo lường)"
+                  tooltip="Thiết bị có chức năng đo lường y tế bắt buộc hiệu chuẩn định kỳ"
                 >
                   <Switch checkedChildren="Có" unCheckedChildren="Không" />
                 </Form.Item>
@@ -1376,7 +1376,7 @@ const QuanLyThietBi = () => {
                             <div>
                               <div><strong>Lý do:</strong> {selectedDevice.lyDoCanhBaoAnToan || 'Thiết bị đang bảo trì, sửa chữa hoặc đã quá hạn kiểm định.'}</div>
                               <div style={{ marginTop: '4px', fontSize: '12px', color: '#cf1322' }}>
-                                ⚠️ Theo quy định của Bộ Y Tế và Nghị định 98/2021/NĐ-CP, nghiêm cấm nhân viên y tế đưa thiết bị vào quy trình khám chữa bệnh cho đến khi hoàn thành nghiệm thu kỹ thuật.
+                                ⚠️ Nghiêm cấm nhân viên y tế đưa thiết bị vào quy trình khám chữa bệnh cho đến khi hoàn thành nghiệm thu kỹ thuật.
                               </div>
                             </div>
                           }
