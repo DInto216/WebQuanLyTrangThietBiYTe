@@ -620,24 +620,38 @@ namespace MediAssetVN.API.Data
             }
             catch { }
 
-            // 2. Khởi tạo tài khoản Quản trị viên (Admin)
-            var adminEmail = "admin@mediasset.vn";
+            // 2. Chỉ giữ 1 tài khoản Quản trị viên (Admin) duy nhất dùng kieuducanhvts29@gmail.com
+            var adminEmail = "kieuducanhvts29@gmail.com";
             var existingAdmin = await userManager.FindByEmailAsync(adminEmail);
             if (existingAdmin == null)
             {
-                var adminUser = new ApplicationUser
+                var legacyAdmin = await userManager.FindByEmailAsync("admin@mediasset.vn");
+                if (legacyAdmin != null)
                 {
-                    UserName = adminEmail,
-                    Email = adminEmail,
-                    HoTen = "Kiều Đức Anh",
-                    EmailConfirmed = true,
-                    PhoneNumber = "024.3825.1100"
-                };
+                    await userManager.SetUserNameAsync(legacyAdmin, adminEmail);
+                    await userManager.SetEmailAsync(legacyAdmin, adminEmail);
+                    legacyAdmin.EmailConfirmed = true;
+                    legacyAdmin.HoTen = "Kiều Đức Anh";
+                    await userManager.UpdateAsync(legacyAdmin);
+                    if (!await userManager.IsInRoleAsync(legacyAdmin, "Admin"))
+                        await userManager.AddToRoleAsync(legacyAdmin, "Admin");
+                }
+                else
+                {
+                    var adminUser = new ApplicationUser
+                    {
+                        UserName = adminEmail,
+                        Email = adminEmail,
+                        HoTen = "Kiều Đức Anh",
+                        EmailConfirmed = true,
+                        PhoneNumber = "024.3825.1100"
+                    };
 
-                var result = await userManager.CreateAsync(adminUser, "Admin@123");
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(adminUser, "Admin");
+                    var result = await userManager.CreateAsync(adminUser, "Admin@123");
+                    if (result.Succeeded)
+                    {
+                        await userManager.AddToRoleAsync(adminUser, "Admin");
+                    }
                 }
             }
             else if (existingAdmin.HoTen != "Kiều Đức Anh")
@@ -646,84 +660,18 @@ namespace MediAssetVN.API.Data
                 await userManager.UpdateAsync(existingAdmin);
             }
 
-            // 3. Khởi tạo Kỹ sư Thiết bị y tế (Kiều Đức Anh)
-            var kySuEmail = "ky.nguyen@mediasset.vn";
-            var existingKySu = await userManager.FindByEmailAsync(kySuEmail);
-            if (existingKySu == null)
+            // Gỡ bỏ các tài khoản mẫu cũ nếu còn tồn tại trong DB
+            foreach (var oldEmail in new[] { "ky.nguyen@mediasset.vn", "phuc.tran@mediasset.vn", "mai.le@mediasset.vn" })
             {
-                var kySuUser = new ApplicationUser
+                try
                 {
-                    UserName = kySuEmail,
-                    Email = kySuEmail,
-                    HoTen = "Kiều Đức Anh",
-                    EmailConfirmed = true,
-                    PhoneNumber = "0912.345.678"
-                };
-
-                var result = await userManager.CreateAsync(kySuUser, "Kysu@123");
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(kySuUser, "KySuThietBi");
+                    var oldUser = await userManager.FindByEmailAsync(oldEmail);
+                    if (oldUser != null)
+                    {
+                        await userManager.DeleteAsync(oldUser);
+                    }
                 }
-            }
-            else if (existingKySu.HoTen != "Kiều Đức Anh")
-            {
-                existingKySu.HoTen = "Kiều Đức Anh";
-                await userManager.UpdateAsync(existingKySu);
-            }
-
-            // 4. Khởi tạo Bác sĩ / Cán bộ Khoa Cấp cứu (Kiều Đức Anh)
-            var bsEmail = "phuc.tran@mediasset.vn";
-            var existingBs = await userManager.FindByEmailAsync(bsEmail);
-            if (existingBs == null)
-            {
-                var capCuuKhoa = context.KhoaPhongs.FirstOrDefault(k => k.TenKhoa.Contains("Cấp cứu"));
-                var bsUser = new ApplicationUser
-                {
-                    UserName = bsEmail,
-                    Email = bsEmail,
-                    HoTen = "Kiều Đức Anh",
-                    EmailConfirmed = true,
-                    PhoneNumber = "0988.765.432",
-                    KhoaPhongId = capCuuKhoa?.Id
-                };
-
-                var result = await userManager.CreateAsync(bsUser, "Bacsi@123");
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(bsUser, "NhanVienYTe");
-                }
-            }
-            else if (existingBs.HoTen != "Kiều Đức Anh")
-            {
-                existingBs.HoTen = "Kiều Đức Anh";
-                await userManager.UpdateAsync(existingBs);
-            }
-
-            // 5. Khởi tạo Kế toán Quản trị Tài sản (Kiều Đức Anh)
-            var ktEmail = "mai.le@mediasset.vn";
-            var existingKt = await userManager.FindByEmailAsync(ktEmail);
-            if (existingKt == null)
-            {
-                var ktUser = new ApplicationUser
-                {
-                    UserName = ktEmail,
-                    Email = ktEmail,
-                    HoTen = "Kiều Đức Anh",
-                    EmailConfirmed = true,
-                    PhoneNumber = "0903.112.334"
-                };
-
-                var result = await userManager.CreateAsync(ktUser, "Ketoan@123");
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(ktUser, "KeToanTaiSan");
-                }
-            }
-            else if (existingKt.HoTen != "Kiều Đức Anh")
-            {
-                existingKt.HoTen = "Kiều Đức Anh";
-                await userManager.UpdateAsync(existingKt);
+                catch { }
             }
 
             // 6. Khởi tạo danh mục Phiếu Nhập Kho mẫu nếu chưa có

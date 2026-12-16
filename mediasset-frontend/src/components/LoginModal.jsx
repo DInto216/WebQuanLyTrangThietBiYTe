@@ -86,7 +86,7 @@ const LoginModal = () => {
               { type: 'email', message: 'Email không đúng định dạng' },
             ]}
           >
-            <Input prefix={<UserOutlined style={{ color: '#94a3b8' }} />} placeholder="vd: ky.nguyen@mediasset.vn" size="large" />
+            <Input prefix={<UserOutlined style={{ color: '#94a3b8' }} />} placeholder="vd: kieuducanhvts29@gmail.com" size="large" />
           </Form.Item>
 
           <Form.Item

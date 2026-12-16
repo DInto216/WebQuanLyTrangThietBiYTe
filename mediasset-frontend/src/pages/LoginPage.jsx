@@ -317,7 +317,7 @@ const LoginPage = () => {
               >
                 <Input
                   prefix={<UserOutlined style={{ color: '#94a3b8' }} />}
-                  placeholder="vd: admin@mediasset.vn"
+                  placeholder="vd: kieuducanhvts29@gmail.com"
                   size="large"
                   autoComplete="email"
                 />
@@ -424,7 +424,7 @@ const LoginPage = () => {
                 { type: 'email', message: 'Địa chỉ Email không đúng định dạng' },
               ]}
             >
-              <Input prefix={<MailOutlined style={{ color: '#94a3b8' }} />} placeholder="vd: admin@mediasset.vn" size="large" />
+              <Input prefix={<MailOutlined style={{ color: '#94a3b8' }} />} placeholder="vd: kieuducanhvts29@gmail.com" size="large" />
             </Form.Item>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <Button onClick={() => setForgotOpen(false)}>Đóng</Button>
