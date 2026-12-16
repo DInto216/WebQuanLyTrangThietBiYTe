@@ -73,9 +73,15 @@ namespace MediAssetVN.API.Controllers
             var baoHongChoXuLy = await baoHongQuery.CountAsync(p => !p.DaXuLy);
             var baoHongDaXuLy = await baoHongQuery.CountAsync(p => p.DaXuLy);
 
-            var tongHopDong = await _context.HopDongBaoHanhs.AsNoTracking().CountAsync();
-            var hdSapHetHan = await _context.HopDongBaoHanhs.AsNoTracking().CountAsync(h => h.NgayKetThuc >= now && h.NgayKetThuc <= thirtyDaysLater);
-            var hdDaHetHan = await _context.HopDongBaoHanhs.AsNoTracking().CountAsync(h => h.NgayKetThuc < now);
+            int tongHopDong = 0;
+            int hdSapHetHan = 0;
+            int hdDaHetHan = 0;
+            if (!User.IsDepartmentScopedRole())
+            {
+                tongHopDong = await _context.HopDongBaoHanhs.AsNoTracking().CountAsync();
+                hdSapHetHan = await _context.HopDongBaoHanhs.AsNoTracking().CountAsync(h => h.NgayKetThuc >= now && h.NgayKetThuc <= thirtyDaysLater);
+                hdDaHetHan = await _context.HopDongBaoHanhs.AsNoTracking().CountAsync(h => h.NgayKetThuc < now);
+            }
 
             var stats = new ThongKeBaoTriKiemDinhDto
             {
@@ -202,8 +208,8 @@ namespace MediAssetVN.API.Controllers
                 GhiChu = request.GhiChu
             };
 
-            // Nếu lịch ở trạng thái đang thực hiện, tự động cập nhật trạng thái thiết bị sang Đang bảo trì
-            if (request.TrangThai == TrangThaiBaoTri.DangThucHien)
+            // Nếu lịch ở trạng thái đang thực hiện và thiết bị không đang sửa chữa sự cố, cập nhật sang Đang bảo trì
+            if (request.TrangThai == TrangThaiBaoTri.DangThucHien && thietBi.TrangThai != TrangThaiThietBi.DangSuaChua)
             {
                 thietBi.TrangThai = TrangThaiThietBi.DangBaoTri;
             }
@@ -229,14 +235,22 @@ namespace MediAssetVN.API.Controllers
             item.TrangThai = request.TrangThai;
             item.GhiChu = request.GhiChu;
 
-            // Đồng bộ trạng thái thiết bị (không mở khóa thiết bị đang thu hồi hoặc thanh lý)
-            if (request.TrangThai == TrangThaiBaoTri.HoanThanh && !item.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
+            // Đồng bộ trạng thái thiết bị dựa trên phiếu báo hỏng mở và các lịch bảo trì đang thực hiện khác
+            var hasOpenBreakdown = await _context.PhieuBaoHongs.AsNoTracking()
+                .AnyAsync(p => p.ThietBiId == item.ThietBiId && !p.DaXuLy);
+            if (hasOpenBreakdown)
             {
-                item.ThietBi.TrangThai = TrangThaiThietBi.SanSangSuDung;
+                item.ThietBi.TrangThai = TrangThaiThietBi.DangSuaChua;
             }
-            else if (request.TrangThai == TrangThaiBaoTri.DangThucHien && !item.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
+            else if (request.TrangThai == TrangThaiBaoTri.DangThucHien)
             {
                 item.ThietBi.TrangThai = TrangThaiThietBi.DangBaoTri;
+            }
+            else if (item.ThietBi.TrangThai == TrangThaiThietBi.DangBaoTri)
+            {
+                var hasOtherActive = await _context.LichBaoTris.AsNoTracking()
+                    .AnyAsync(b => b.Id != id && b.ThietBiId == item.ThietBiId && b.TrangThai == TrangThaiBaoTri.DangThucHien);
+                item.ThietBi.TrangThai = hasOtherActive ? TrangThaiThietBi.DangBaoTri : TrangThaiThietBi.SanSangSuDung;
             }
 
             await _context.SaveChangesAsync();
@@ -247,8 +261,20 @@ namespace MediAssetVN.API.Controllers
         [HttpDelete("bao-tri/{id}")]
         public async Task<IActionResult> XoaLichBaoTri(Guid id)
         {
-            var item = await _context.LichBaoTris.FindAsync(id);
+            var item = await _context.LichBaoTris.Include(l => l.ThietBi).FirstOrDefaultAsync(l => l.Id == id);
             if (item == null) return NotFound(new { Success = false, Message = "Không tìm thấy lịch bảo trì." });
+
+            if (item.TrangThai == TrangThaiBaoTri.DangThucHien && item.ThietBi != null && !item.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
+            {
+                var hasOpenBreakdown = await _context.PhieuBaoHongs.AsNoTracking()
+                    .AnyAsync(p => p.ThietBiId == item.ThietBiId && !p.DaXuLy);
+                var hasOtherActive = await _context.LichBaoTris.AsNoTracking()
+                    .AnyAsync(b => b.Id != id && b.ThietBiId == item.ThietBiId && b.TrangThai == TrangThaiBaoTri.DangThucHien);
+                if (!hasOpenBreakdown && !hasOtherActive && item.ThietBi.TrangThai == TrangThaiThietBi.DangBaoTri)
+                {
+                    item.ThietBi.TrangThai = TrangThaiThietBi.SanSangSuDung;
+                }
+            }
 
             _context.LichBaoTris.Remove(item);
             await _context.SaveChangesAsync();
@@ -388,18 +414,26 @@ namespace MediAssetVN.API.Controllers
             if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
                 return BadRequest(new { Success = false, Message = $"Thiết bị [{thietBi.MaDinhDanh}] đang ở trạng thái thu hồi hoặc thanh lý, không thể lập hồ sơ kiểm định." });
 
+            if (request.ChiPhi < 0)
+                return BadRequest(new { Success = false, Message = "Chi phí kiểm định không được âm." });
+
+            if (request.NgayHetHan.Date <= request.NgayKiemDinh.Date)
+                return BadRequest(new { Success = false, Message = "Ngày hết hạn hiệu lực phải sau ngày thực hiện kiểm định." });
+
             var ngayHetHan = request.NgayHetHan;
-            if (ngayHetHan <= request.NgayKiemDinh)
-            {
-                int chuKy = request.LoaiHinh == LoaiHinhKiemDinh.HieuChuan ? thietBi.ChuKyHieuChuanThang : thietBi.ChuKyKiemDinhThang;
-                ngayHetHan = request.NgayKiemDinh.AddMonths(chuKy > 0 ? chuKy : 12);
-            }
 
             string soChungNhan = request.SoGiayChungNhan?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(soChungNhan))
             {
                 string prefix = request.LoaiHinh == LoaiHinhKiemDinh.HieuChuan ? "GCHC" : "GCKD";
-                soChungNhan = $"{prefix}-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(100, 999)}";
+                do
+                {
+                    soChungNhan = $"{prefix}-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(100, 999)}";
+                } while (await _context.LichKiemDinhs.AnyAsync(k => k.SoGiayChungNhan != null && k.SoGiayChungNhan.ToLower() == soChungNhan.ToLower()));
+            }
+            else if (await _context.LichKiemDinhs.AnyAsync(k => k.SoGiayChungNhan != null && k.SoGiayChungNhan.ToLower() == soChungNhan.ToLower()))
+            {
+                return BadRequest(new { Success = false, Message = $"Số giấy chứng nhận '{soChungNhan}' đã tồn tại trong hệ thống." });
             }
 
             var item = new LichKiemDinh
@@ -426,7 +460,7 @@ namespace MediAssetVN.API.Controllers
             }
             else if (request.KetQua == KetQuaKiemDinh.Dat && (thietBi.TrangThai == TrangThaiThietBi.DangBaoTri || thietBi.TrangThai == TrangThaiThietBi.DangSuaChua))
             {
-                thietBi.TrangThai = TrangThaiThietBi.SanSangSuDung;
+                thietBi.TrangThai = await SecurityAccessExtensions.ResolveSafeDeviceStatusAsync(_context, thietBi.Id, TrangThaiThietBi.SanSangSuDung);
             }
 
             _context.LichKiemDinhs.Add(item);
@@ -465,7 +499,7 @@ namespace MediAssetVN.API.Controllers
 
             if (item.ThietBi.TrangThai == TrangThaiThietBi.DangBaoTri || item.ThietBi.TrangThai == TrangThaiThietBi.DangSuaChua)
             {
-                item.ThietBi.TrangThai = TrangThaiThietBi.SanSangSuDung;
+                item.ThietBi.TrangThai = await SecurityAccessExtensions.ResolveSafeDeviceStatusAsync(_context, item.ThietBiId, TrangThaiThietBi.SanSangSuDung);
             }
 
             await _context.SaveChangesAsync();
@@ -487,6 +521,19 @@ namespace MediAssetVN.API.Controllers
             if (item.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
                 return BadRequest(new { Success = false, Message = "Thiết bị đang thuộc diện thu hồi hoặc thanh lý, không thể cập nhật kiểm định." });
 
+            if (request.ChiPhi < 0)
+                return BadRequest(new { Success = false, Message = "Chi phí kiểm định không được âm." });
+
+            if (request.NgayHetHan.Date <= request.NgayKiemDinh.Date)
+                return BadRequest(new { Success = false, Message = "Ngày hết hạn hiệu lực phải sau ngày thực hiện kiểm định." });
+
+            if (!string.IsNullOrWhiteSpace(request.SoGiayChungNhan))
+            {
+                var sgc = request.SoGiayChungNhan.Trim().ToLower();
+                if (await _context.LichKiemDinhs.AnyAsync(k => k.Id != id && k.SoGiayChungNhan != null && k.SoGiayChungNhan.ToLower() == sgc))
+                    return BadRequest(new { Success = false, Message = $"Số giấy chứng nhận '{request.SoGiayChungNhan.Trim()}' đã được sử dụng cho hồ sơ khác." });
+            }
+
             item.LoaiHinh = request.LoaiHinh;
             item.SoGiayChungNhan = request.SoGiayChungNhan?.Trim();
             item.NgayKiemDinh = request.NgayKiemDinh;
@@ -505,7 +552,7 @@ namespace MediAssetVN.API.Controllers
             }
             else if (request.KetQua == KetQuaKiemDinh.Dat && (item.ThietBi.TrangThai == TrangThaiThietBi.DangBaoTri || item.ThietBi.TrangThai == TrangThaiThietBi.DangSuaChua))
             {
-                item.ThietBi.TrangThai = TrangThaiThietBi.SanSangSuDung;
+                item.ThietBi.TrangThai = await SecurityAccessExtensions.ResolveSafeDeviceStatusAsync(_context, item.ThietBiId, TrangThaiThietBi.SanSangSuDung);
             }
 
             await _context.SaveChangesAsync();
@@ -868,11 +915,23 @@ namespace MediAssetVN.API.Controllers
             if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
                 return BadRequest(new { Success = false, Message = $"Thiết bị [{thietBi.MaDinhDanh}] đang thuộc diện thu hồi hoặc thanh lý, không thể lập phiếu báo hỏng hoặc sửa chữa." });
 
+            if (request.ChiPhi.HasValue && request.ChiPhi.Value < 0)
+                return BadRequest(new { Success = false, Message = "Chi phí sửa chữa không được âm." });
+
             string soPhieu = request.SoPhieu?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(soPhieu))
             {
-                var count = await _context.PhieuBaoHongs.CountAsync();
-                soPhieu = $"PBH-2026-{(count + 1):D3}";
+                var year = request.NgayBao.Year;
+                var seq = await _context.PhieuBaoHongs.CountAsync() + 1;
+                do
+                {
+                    soPhieu = $"PBH-{year}-{seq:D3}";
+                    seq++;
+                } while (await _context.PhieuBaoHongs.AnyAsync(p => p.SoPhieu != null && p.SoPhieu.ToLower() == soPhieu.ToLower()));
+            }
+            else if (await _context.PhieuBaoHongs.AnyAsync(p => p.SoPhieu != null && p.SoPhieu.ToLower() == soPhieu.ToLower()))
+            {
+                return BadRequest(new { Success = false, Message = $"Số phiếu báo hỏng '{soPhieu}' đã tồn tại trong hệ thống." });
             }
 
             var item = new PhieuBaoHong
@@ -925,7 +984,12 @@ namespace MediAssetVN.API.Controllers
             item.DonViSuaChua = request.DonViSuaChua?.Trim();
             item.ThoiGianNgungHoatDong = request.ThoiGianNgungHoatDong;
             item.LinhKienThayThe = request.LinhKienThayThe?.Trim();
-            if (request.ChiPhi.HasValue) item.ChiPhi = request.ChiPhi.Value;
+            if (request.ChiPhi.HasValue)
+            {
+                if (request.ChiPhi.Value < 0)
+                    return BadRequest(new { Success = false, Message = "Chi phí sửa chữa không được âm." });
+                item.ChiPhi = request.ChiPhi.Value;
+            }
             if (!string.IsNullOrWhiteSpace(request.BienBanDinhKem)) item.BienBanDinhKem = request.BienBanDinhKem.Trim();
 
             await _context.SaveChangesAsync();
@@ -969,7 +1033,11 @@ namespace MediAssetVN.API.Controllers
                 phieu.LinhKienThayThe = request.LinhKienThayThe.Trim();
 
             if (request.ChiPhi.HasValue)
+            {
+                if (request.ChiPhi.Value < 0)
+                    return BadRequest(new { Success = false, Message = "Chi phí sửa chữa không được âm." });
                 phieu.ChiPhi = request.ChiPhi.Value;
+            }
 
             phieu.NguoiNghiemThu = string.IsNullOrWhiteSpace(request.NguoiNghiemThu)
                 ? request.NguoiXuLy.Trim()
@@ -984,15 +1052,26 @@ namespace MediAssetVN.API.Controllers
             if (!string.IsNullOrWhiteSpace(request.BienBanDinhKem))
                 phieu.BienBanDinhKem = request.BienBanDinhKem.Trim();
 
-            // Trả thiết bị về trạng thái hoạt động bình thường & đủ điều kiện an toàn
-            phieu.ThietBi.TrangThai = TrangThaiThietBi.SanSangSuDung;
+            // Chỉ trả về Sẵn sàng sử dụng nếu không còn phiếu báo hỏng nào khác chưa xử lý và không đang bảo trì
+            var hasOtherOpenBreakdown = await _context.PhieuBaoHongs.AsNoTracking()
+                .AnyAsync(p => p.Id != id && p.ThietBiId == phieu.ThietBiId && !p.DaXuLy);
+            if (hasOtherOpenBreakdown)
+            {
+                phieu.ThietBi.TrangThai = TrangThaiThietBi.DangSuaChua;
+            }
+            else
+            {
+                var hasActiveMaintenance = await _context.LichBaoTris.AsNoTracking()
+                    .AnyAsync(b => b.ThietBiId == phieu.ThietBiId && b.TrangThai == TrangThaiBaoTri.DangThucHien);
+                phieu.ThietBi.TrangThai = hasActiveMaintenance ? TrangThaiThietBi.DangBaoTri : TrangThaiThietBi.SanSangSuDung;
+            }
 
             await _context.SaveChangesAsync();
 
             return Ok(new
             {
                 Success = true,
-                Message = $"Nghiệm thu sửa chữa thành công! Thiết bị \"{phieu.ThietBi.TenThietBi}\" đã hoàn thành nghiệm thu và sẵn sàng đưa vào vận hành lâm sàng."
+                Message = $"Nghiệm thu sửa chữa thành công! Thiết bị \"{phieu.ThietBi.TenThietBi}\" đã hoàn thành nghiệm thu."
             });
         }
 
@@ -1000,8 +1079,20 @@ namespace MediAssetVN.API.Controllers
         [HttpDelete("bao-hong/{id}")]
         public async Task<IActionResult> XoaPhieuBaoHong(Guid id)
         {
-            var item = await _context.PhieuBaoHongs.FindAsync(id);
+            var item = await _context.PhieuBaoHongs.Include(p => p.ThietBi).FirstOrDefaultAsync(p => p.Id == id);
             if (item == null) return NotFound(new { Success = false, Message = "Không tìm thấy phiếu báo hỏng." });
+
+            if (!item.DaXuLy && item.ThietBi != null && !item.ThietBi.TrangThai.IsLockedForOperationalWorkflow())
+            {
+                var hasOtherOpenBreakdown = await _context.PhieuBaoHongs.AsNoTracking()
+                    .AnyAsync(p => p.Id != id && p.ThietBiId == item.ThietBiId && !p.DaXuLy);
+                if (!hasOtherOpenBreakdown)
+                {
+                    var hasActiveMaintenance = await _context.LichBaoTris.AsNoTracking()
+                        .AnyAsync(b => b.ThietBiId == item.ThietBiId && b.TrangThai == TrangThaiBaoTri.DangThucHien);
+                    item.ThietBi.TrangThai = hasActiveMaintenance ? TrangThaiThietBi.DangBaoTri : TrangThaiThietBi.SanSangSuDung;
+                }
+            }
 
             _context.PhieuBaoHongs.Remove(item);
             await _context.SaveChangesAsync();

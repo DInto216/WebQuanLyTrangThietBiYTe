@@ -192,44 +192,6 @@ export default function DanhGiaLai() {
     });
   }, [danhSach, searchText]);
 
-  // Nạp mẫu kiểm thử Đánh giá Kỹ thuật
-  const handleFillSampleKT = () => {
-    if (thietBiList.length > 0) {
-      formKyThuat.setFieldsValue({
-        thietBiId: thietBiList[0].id,
-        ngayDanhGia: dayjs(),
-        tyLeChatLuong: 85,
-        phanCapChatLuong: 1,
-        datAnToanDien: true,
-        datDoChinhXac: true,
-        datAnToanBucXa: true,
-        ketLuanKyThuat: 'Thiết bị hoạt động ổn định, các chức năng cơ khí và mạch điện tử đo kiểm đạt chuẩn. Đủ điều kiện kỹ thuật tiếp tục sử dụng phục vụ người bệnh.',
-        nguoiDanhGia: user?.hoTen || 'Kiều Đức Anh',
-        thanhPhanHoiDong: 'ThS. Trần Quang Minh (Trưởng phòng VTTBYT), Kiều Đức Anh (Kỹ sư thiết bị), BSCKII. Phạm Thanh Sơn (Trưởng khoa)',
-        ghiChu: 'Thời hạn đánh giá kỹ thuật định kỳ tiếp theo: 12 tháng.',
-      });
-      message.info('Đã nạp mẫu đánh giá tình trạng kỹ thuật.');
-    }
-  };
-
-  // Nạp mẫu kiểm thử Đánh giá Giá trị tài sản
-  const handleFillSampleTC = () => {
-    if (thietBiList.length > 0) {
-      formGiaTri.setFieldsValue({
-        thietBiId: thietBiList.length > 1 ? thietBiList[1].id : thietBiList[0].id,
-        ngayDanhGia: dayjs(),
-        giaTriTaiChinhCu: 1200000000,
-        giaTriTaiChinhMoi: 1050000000,
-        lyDoDanhGia: 'Kiểm kê và đánh giá lại giá trị tài sản cố định theo giá thị trường hiện hành cuối năm.',
-        giuNguyenKhauHao: true, // Không tự động thay đổi số năm khấu hao
-        nguoiDanhGia: user?.hoTen || 'CN. Phạm Thanh Thảo (Kế toán trưởng)',
-        thanhPhanHoiDong: 'PGS.TS. Lê Đình Hoàng (Giám đốc), CN. Phạm Thanh Thảo (Kế toán trưởng), ThS. Trần Quang Minh (Trưởng phòng VTTBYT)',
-        ghiChu: 'Ghi nhận chênh lệch giảm 150.000.000 VNĐ vào quỹ hao mòn tài sản, giữ nguyên chu kỳ trích khấu hao 60 tháng theo sổ kế toán.',
-      });
-      message.info('Đã nạp mẫu đánh giá lại giá trị tài sản.');
-    }
-  };
-
   // Lưu Đánh giá Kỹ thuật
   const handleSubmitKT = async (values) => {
     setSubmitting(true);
@@ -859,9 +821,6 @@ export default function DanhGiaLai() {
           <Text style={{ color: '#0369a1', fontSize: 13 }}>
             Đo kiểm các thông số kỹ thuật, tỷ lệ % chất lượng và phân cấp an toàn.
           </Text>
-          <Button size="small" type="dashed" onClick={handleFillSampleKT}>
-            Nạp mẫu kiểm thử
-          </Button>
         </div>
 
         <Form form={formKyThuat} layout="vertical" onFinish={handleSubmitKT}>
@@ -990,9 +949,6 @@ export default function DanhGiaLai() {
           <Text style={{ color: '#531dab', fontSize: 13 }}>
             Đánh giá lại giá trị sổ sách và thẩm định giá thị trường tài sản.
           </Text>
-          <Button size="small" type="dashed" onClick={handleFillSampleTC}>
-            Nạp mẫu kiểm thử
-          </Button>
         </div>
 
         <Form form={formGiaTri} layout="vertical" onFinish={handleSubmitTC}>

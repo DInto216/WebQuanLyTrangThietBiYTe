@@ -138,29 +138,6 @@ export default function KhauHaoTaiSan() {
 
   const handleSearch = () => { setPage(1); fetchData(); };
 
-  // Nạp mẫu dữ liệu kiểm thử
-  const handleFillSample = () => {
-    if (thietBiList.length > 0) {
-      formCreate.setFieldsValue({
-        thietBiId: thietBiList[0].id,
-        nguyenGia: 480000000, // 480 triệu
-        thoiGianKhauHaoThang: 60, // 5 năm
-        thoiDiemBatDau: dayjs().subtract(6, 'month'),
-      });
-      message.info('Đã điền mẫu dữ liệu thiết lập khấu hao.');
-    } else {
-      message.warning('Chưa có danh mục thiết bị để nạp mẫu.');
-    }
-  };
-
-  const handleFillSampleCalc = () => {
-    formCalc.setFieldsValue({
-      nguyenGia: 650000000,
-      soThangKhauHao: 84, // 7 năm
-    });
-    message.info('Đã nạp mẫu tính khấu hao nhanh.');
-  };
-
   const handleCreate = async (values) => {
     setSubmitting(true);
     try {
@@ -199,6 +176,20 @@ export default function KhauHaoTaiSan() {
       message.error(err.response?.data?.message ?? 'Tính toán thất bại.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleTrichKhauHao = async (record, e) => {
+    e?.stopPropagation();
+    try {
+      const res = await apiClient.post(`/ThongTinKhauHao/${record.id}/trich-khau-hao`);
+      if (res.data?.success) {
+        message.success(res.data.message || 'Đã trích khấu hao kỳ này.');
+        fetchData();
+        fetchStats();
+      }
+    } catch (err) {
+      message.error(err.response?.data?.message ?? 'Không thể trích khấu hao.');
     }
   };
 
@@ -454,7 +445,7 @@ export default function KhauHaoTaiSan() {
           ? Math.min(Math.round((r.giaTriDaKhauHaoLuyKe / r.nguyenGia) * 100), 100)
           : 0;
         return (
-          <Tooltip title={`${r.soThangDaKhauHao}/${r.thoiGianKhauHaoThang} tháng`}>
+          <Tooltip title={`${r.soThangDaKhauHao}/${r.thoiGianKhauHaoThang} tháng (Đã trích: ${formatVND(r.giaTriDaKhauHaoLuyKe)})`}>
             <Progress
               percent={pct}
               size="small"
@@ -469,9 +460,25 @@ export default function KhauHaoTaiSan() {
       title: 'Trạng thái',
       dataIndex: 'trangThaiText',
       width: 135,
-      fixed: 'right',
       render: (v, r) => (
         <Tag color={r.trangThai === 0 ? 'processing' : 'default'}>{v}</Tag>
+      ),
+    },
+    {
+      title: 'Thao tác',
+      key: 'action',
+      width: 115,
+      fixed: 'right',
+      render: (_, r) => (
+        <Button
+          size="small"
+          type="primary"
+          ghost
+          disabled={r.trangThai !== 0 || r.giaTriConLai <= 0}
+          onClick={(e) => handleTrichKhauHao(r, e)}
+        >
+          Trích kỳ
+        </Button>
       ),
     },
   ];
@@ -701,9 +708,6 @@ export default function KhauHaoTaiSan() {
           <Text style={{ color: '#0369a1', fontSize: 13 }}>
             Áp dụng phương pháp khấu hao đường thẳng theo quy chuẩn kế toán tài sản.
           </Text>
-          <Button size="small" type="dashed" onClick={handleFillSample}>
-            Nạp mẫu kiểm thử
-          </Button>
         </div>
         <Form form={formCreate} layout="vertical" onFinish={handleCreate}>
           <Form.Item label="Thiết bị" name="thietBiId" rules={[{ required: true, message: 'Vui lòng chọn thiết bị' }]}>
@@ -794,11 +798,6 @@ export default function KhauHaoTaiSan() {
         width={480}
         destroyOnClose
       >
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
-          <Button size="small" type="dashed" onClick={handleFillSampleCalc}>
-            Nạp mẫu nhanh
-          </Button>
-        </div>
         <Form form={formCalc} layout="vertical" onFinish={handleCalc}>
           <Form.Item label="Nguyên giá (VNĐ)" name="nguyenGia" rules={[{ required: true, message: 'Nhập nguyên giá' }]}>
             <InputNumber

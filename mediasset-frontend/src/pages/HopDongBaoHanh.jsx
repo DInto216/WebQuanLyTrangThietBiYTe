@@ -152,28 +152,6 @@ const HopDongBaoHanh = () => {
     fetchDevices();
   }, [fetchContracts, fetchStats, fetchDevices]);
 
-  // Nạp mẫu dữ liệu kiểm thử
-  const handleFillSample = () => {
-    const randomCode = `HD-BH-2026-${Math.floor(100 + Math.random() * 900)}`;
-    const sampleDeviceCodes = devicesList.slice(0, 2).map((d) => d.maDinhDanh);
-
-    form.setFieldsValue({
-      soHopDong: randomCode,
-      loaiHopDong: 2, // Hợp đồng dịch vụ toàn diện
-      tenNhaCungCap: "Công ty TNHH Thiết bị Y tế GE Healthcare Việt Nam",
-      sdtNCC: "024.3974.8888",
-      emailNCC: "service.vietnam@gehealthcare.com",
-      moTa: "Gói bảo hành vàng 24 tháng toàn diện cho hệ thống máy chụp CT Scanner và Monitor đa thông số. Bao gồm thay thế linh kiện chính hãng miễn phí và bảo trì định kỳ 04 lần/năm.",
-      thietBiLienQuan: sampleDeviceCodes,
-      ngayBatDau: dayjs(),
-      ngayKetThuc: dayjs().add(2, "year"),
-      giaTriHopDong: 180000000,
-      soLanBaoTri: 8,
-      ghiChu: "Cam kết kỹ sư hãng có mặt xử lý sự cố trong vòng 04 giờ từ khi nhận thông báo. Cung cấp máy mượn tương đương nếu thời gian sửa chữa vượt quá 48 giờ.",
-    });
-    message.info("Đã nạp dữ liệu mẫu hợp đồng dịch vụ toàn diện.");
-  };
-
   const handleOpenCreate = () => {
     setEditing(null);
     form.resetFields();
@@ -691,9 +669,6 @@ const HopDongBaoHanh = () => {
           <Text style={{ color: "#0369a1", fontSize: 13 }}>
             Thiết lập điều khoản SLA dịch vụ và các trang thiết bị y tế bảo đảm.
           </Text>
-          <Button size="small" type="dashed" onClick={handleFillSample}>
-            Nạp mẫu kiểm thử
-          </Button>
         </div>
         <Form form={form} layout="vertical">
           <Row gutter={16}>

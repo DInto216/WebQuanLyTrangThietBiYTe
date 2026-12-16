@@ -112,12 +112,22 @@ namespace MediAssetVN.API.Controllers
             if (checkExist)
                 return BadRequest(new { Success = false, Message = $"Khoa/Phòng [{tenKhoa}] đã tồn tại trong hệ thống." });
 
-            // Sinh mã khoa tự động nếu người dùng để trống
+            // Sinh mã khoa tự động không trùng lặp nếu người dùng để trống
             var maKhoa = dto.MaKhoa?.Trim();
             if (string.IsNullOrWhiteSpace(maKhoa))
             {
-                var total = await _context.KhoaPhongs.CountAsync();
-                maKhoa = $"KP-{(total + 1):D2}";
+                var seq = await _context.KhoaPhongs.CountAsync() + 1;
+                do
+                {
+                    maKhoa = $"KP-{seq:D2}";
+                    seq++;
+                } while (await _context.KhoaPhongs.AnyAsync(k => k.MaKhoa != null && k.MaKhoa.ToLower() == maKhoa.ToLower()));
+            }
+            else
+            {
+                var duplicateCode = await _context.KhoaPhongs.AnyAsync(k => k.MaKhoa != null && k.MaKhoa.ToLower() == maKhoa.ToLower());
+                if (duplicateCode)
+                    return BadRequest(new { Success = false, Message = $"Mã Khoa/Phòng [{maKhoa}] đã tồn tại trong hệ thống." });
             }
 
             var khoaPhong = new KhoaPhong
@@ -172,8 +182,16 @@ namespace MediAssetVN.API.Controllers
             if (checkExist)
                 return BadRequest(new { Success = false, Message = $"Tên Khoa/Phòng [{tenKhoaMoi}] đã được sử dụng bởi khoa/phòng khác." });
 
+            var maKhoaMoi = string.IsNullOrWhiteSpace(dto.MaKhoa) ? khoaPhong.MaKhoa : dto.MaKhoa.Trim();
+            if (!string.IsNullOrWhiteSpace(maKhoaMoi))
+            {
+                var duplicateCode = await _context.KhoaPhongs.AnyAsync(k => k.Id != id && k.MaKhoa != null && k.MaKhoa.ToLower() == maKhoaMoi.ToLower());
+                if (duplicateCode)
+                    return BadRequest(new { Success = false, Message = $"Mã Khoa/Phòng [{maKhoaMoi}] đã được sử dụng bởi khoa/phòng khác." });
+            }
+
             khoaPhong.TenKhoa = tenKhoaMoi;
-            khoaPhong.MaKhoa = string.IsNullOrWhiteSpace(dto.MaKhoa) ? khoaPhong.MaKhoa : dto.MaKhoa.Trim();
+            khoaPhong.MaKhoa = maKhoaMoi;
             khoaPhong.TruongKhoa = dto.TruongKhoa?.Trim();
             khoaPhong.ViTri = dto.ViTri?.Trim();
             khoaPhong.SoDienThoai = dto.SoDienThoai?.Trim();
@@ -204,7 +222,8 @@ namespace MediAssetVN.API.Controllers
                 return NotFound(new { Success = false, Message = "Không tìm thấy khoa/phòng cần xóa." });
 
             // Bảo vệ Kho tổng vật tư y tế
-            if (khoaPhong.TenKhoa.Contains("Kho tổng") || khoaPhong.TenKhoa.Contains("Phòng Vật tư"))
+            if (khoaPhong.TenKhoa.Contains("Kho tổng", StringComparison.OrdinalIgnoreCase) ||
+                khoaPhong.TenKhoa.Contains("Phòng Vật tư", StringComparison.OrdinalIgnoreCase))
             {
                 return BadRequest(new
                 {
@@ -230,6 +249,19 @@ namespace MediAssetVN.API.Controllers
                 {
                     Success = false,
                     Message = $"Không thể xóa [{khoaPhong.TenKhoa}] vì đang có {khoaPhong.ApplicationUsers.Count} cán bộ nhân viên trực thuộc. Vui lòng chuyển công tác nhân viên trước khi xóa!"
+                });
+            }
+
+            // Kiểm tra lịch sử chứng từ liên kết (DeleteBehavior.Restrict)
+            var hasHistory = await _context.PhieuBanGiaos.AnyAsync(p => p.KhoaPhongNhanId == id)
+                || await _context.LichSuDieuChuyens.AnyAsync(l => l.KhoaPhongCuId == id || l.KhoaPhongMoiId == id)
+                || await _context.PhieuNhapKhos.AnyAsync(p => p.KhoaPhongId == id);
+            if (hasHistory)
+            {
+                return BadRequest(new
+                {
+                    Success = false,
+                    Message = $"Không thể xóa [{khoaPhong.TenKhoa}] vì còn lưu lịch sử phiếu nhập kho, bàn giao hoặc điều chuyển liên quan."
                 });
             }
 

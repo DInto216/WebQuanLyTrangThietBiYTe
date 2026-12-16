@@ -76,7 +76,6 @@ export default function CanhBaoSuCo() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [seeding, setSeeding] = useState(false);
   const [sendingEmail, setSendingEmail] = useState(false);
   const [isEmailAlertOpen, setIsEmailAlertOpen] = useState(false);
   const [formEmailAlert] = Form.useForm();
@@ -170,23 +169,6 @@ export default function CanhBaoSuCo() {
   useEffect(() => {
     loadAlertData();
   }, []);
-
-  // ─── Nạp dữ liệu mẫu cảnh báo 1-Click Demo ───
-  const handleSeedAlertSamples = async () => {
-    setSeeding(true);
-    try {
-      const res = await apiClient.post('/BaoTriKiemDinh/canh-bao/nap-mau');
-      if (res.data?.success) {
-        message.success(res.data.message || 'Đã nạp thành công bộ dữ liệu cảnh báo đa phân hệ!');
-        await loadAlertData();
-      }
-    } catch (err) {
-      console.error('Lỗi nạp mẫu cảnh báo:', err);
-      message.error('Không thể nạp dữ liệu mẫu cảnh báo.');
-    } finally {
-      setSeeding(false);
-    }
-  };
 
   // ─── Xử lý nghiệp vụ: Tiếp nhận sửa chữa ngay ───
   const handleTiepNhanSuaChua = async (record) => {
@@ -1066,14 +1048,6 @@ export default function CanhBaoSuCo() {
         <Space wrap>
           <Button icon={<ReloadOutlined />} onClick={loadAlertData} loading={loading}>
             Làm mới
-          </Button>
-          <Button
-            type="dashed"
-            icon={<ThunderboltOutlined style={{ color: '#fa8c16' }} />}
-            onClick={handleSeedAlertSamples}
-            loading={seeding}
-          >
-            Nạp Mẫu Cảnh Báo 1-Click
           </Button>
           <Button
             style={{ backgroundColor: '#389e0d', color: '#fff', borderColor: '#389e0d' }}

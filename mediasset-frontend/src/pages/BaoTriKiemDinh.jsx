@@ -410,64 +410,6 @@ const BaoTriKiemDinh = () => {
     }
   };
 
-  // Nạp nhanh mẫu Kiểm định (an toàn kỹ thuật / bức xạ)
-  const handleFillSampleKD = () => {
-    const devXQ = devices.find(d => (d.tenThietBi + d.maDinhDanh).toLowerCase().includes('xq') || d.canKiemDinh) || (devices.length > 0 ? devices[0] : null);
-    if (devXQ) {
-      iForm.setFieldsValue({
-        thietBiId: devXQ.id,
-        loaiHinh: 0, // Kiểm định
-        soGiayChungNhan: `GCKD-ATBX-${dayjs().format('YYYY')}/088`,
-        donViKiemDinh: 'Trung tâm Kỹ thuật Tiêu chuẩn Đo lường Chất lượng 1 (QUATEST 1)',
-        kiemDinhVien: 'KS. Phan Trọng Tín (Thẻ KĐV: ATBX-0914)',
-        ngayKiemDinh: dayjs(),
-        ngayHetHan: dayjs().add(12, 'month'),
-        chiPhi: 8500000,
-        quyChuanApDung: 'QCVN 02:2019/BYT - Quy chuẩn quốc gia an toàn bức xạ X-quang y tế',
-        ketQua: 1, // Đạt
-        noiDungKetLuan: 'Điện áp đỉnh kVp sai số +1.2% (cho phép ±5%), thời gian phát tia sai số +0.8%, độ rò rỉ buồng che < 0.1 mGy/h. ĐẠT YÊU CẦU KIỂM ĐỊNH AN TOÀN.',
-      });
-      message.info('Đã nạp mẫu hồ sơ Kiểm định an toàn kỹ thuật bức xạ (X-quang).');
-    }
-  };
-
-  // Nạp nhanh mẫu Hiệu chuẩn (chuẩn đo lường / máy thở / máy sốc tim)
-  const handleFillSampleHC = () => {
-    const devTho = devices.find(d => (d.tenThietBi + d.maDinhDanh).toLowerCase().includes('thở') || d.canHieuChuan) || (devices.length > 1 ? devices[1] : devices[0]);
-    if (devTho) {
-      iForm.setFieldsValue({
-        thietBiId: devTho.id,
-        loaiHinh: 1, // Hiệu chuẩn
-        soGiayChungNhan: `GCHC-DLVN-${dayjs().format('YYYY')}/142`,
-        donViKiemDinh: 'Viện Trang thiết bị và Công trình Y tế (Bộ Y tế)',
-        kiemDinhVien: 'ThS. Đỗ Hoàng Long (Chuyên viên đo lường cao cấp)',
-        ngayKiemDinh: dayjs(),
-        ngayHetHan: dayjs().add(12, 'month'),
-        chiPhi: 6200000,
-        quyChuanApDung: 'ĐLVN IEC 60601-2-12: Phương pháp hiệu chuẩn máy giúp thở y tế',
-        ketQua: 1, // Đạt
-        noiDungKetLuan: 'Hiệu chuẩn thể tích khí lưu thông VT sai số trung bình +2.1% (ngưỡng cho phép ±5%), nồng độ Oxy FiO2 sai lệch 0.5% O2, áp lực đường thở PEEP sai lệch 0.3 cmH2O. ĐẠT CHUẨN ĐO LƯỜNG LÂM SÀNG.',
-      });
-      message.info('Đã nạp mẫu hồ sơ Hiệu chuẩn đo lường thiết bị (Máy thở).');
-    }
-  };
-
-  // Nạp toàn bộ dữ liệu mẫu KĐ và HC vào CSDL
-  const handleSeedInspectionSample = async () => {
-    try {
-      message.loading({ content: 'Đang nạp 3 hồ sơ mẫu Kiểm định và Hiệu chuẩn chuẩn y tế...', key: 'seedKD' });
-      const res = await apiClient.post('/BaoTriKiemDinh/kiem-dinh/nap-mau');
-      if (res.data?.success) {
-        message.success({ content: res.data.message || 'Đã nạp dữ liệu mẫu thành công!', key: 'seedKD' });
-        fetchInspection();
-        fetchStats();
-        fetchDevices();
-      }
-    } catch (err) {
-      message.error({ content: err.response?.data?.message || 'Lỗi khi nạp mẫu.', key: 'seedKD' });
-    }
-  };
-
   const handleDeleteI = async (id) => {
     if (!hasPermission(user?.role, 'baotri.create')) {
       notifyPermissionDenied(user, 'baotri.create', () => setIsLoginModalOpen(true));
@@ -579,35 +521,6 @@ const BaoTriKiemDinh = () => {
       }
     } catch {
       message.error('Không thể xóa phiếu báo hỏng');
-    }
-  };
-
-  // Nạp mẫu dữ liệu kiểm thử Bảo trì
-  const handleFillSampleM = () => {
-    if (devices.length > 0) {
-      mForm.setFieldsValue({
-        thietBiId: devices[0].id,
-        ngayBaoTriDuKien: dayjs().add(5, 'day'),
-        nguoiThucHien: 'Kiều Đức Anh',
-        trangThai: 0,
-        ghiChu: 'Bảo dưỡng định kỳ cấp 2: Vệ sinh khối quang học, cân chỉnh điện áp nguồn cao thế, tra dầu động cơ chuyển động bàn và đo kiểm tra độ an toàn rò điện tiếp đất.',
-      });
-      message.info('Đã nạp mẫu lịch bảo trì định kỳ.');
-    }
-  };
-
-  // Nạp mẫu dữ liệu kiểm thử Kiểm định
-  const handleFillSampleI = () => {
-    if (devices.length > 0) {
-      iForm.setFieldsValue({
-        thietBiId: devices[0].id,
-        donViKiemDinh: 'Trung tâm Kỹ thuật Tiêu chuẩn Đo lường Chất lượng 1 (Quatest 1)',
-        ngayKiemDinh: dayjs(),
-        ngayHetHan: dayjs().add(12, 'month'),
-        ketQua: 1, // Đạt chuẩn
-        ghiChu: 'Đã hoàn thành đo kiểm tra các chỉ tiêu an toàn bức xạ và liều chiếu theo QCVN 11:2018/BYT. Cấp tem kiểm định số KĐ-2026-8819.',
-      });
-      message.info('Đã nạp mẫu hồ sơ kiểm định an toàn.');
     }
   };
 
@@ -1463,14 +1376,6 @@ const BaoTriKiemDinh = () => {
                     <Col xs={24} lg={9} style={{ textAlign: 'right' }}>
                       <Space wrap>
                         <Button
-                          icon={<SyncOutlined />}
-                          onClick={handleSeedInspectionSample}
-                          style={{ color: '#0284c7', borderColor: '#7dd3fc' }}
-                          title="Nạp dữ liệu mẫu Kiểm định an toàn và Hiệu chuẩn đo lường để kiểm thử"
-                        >
-                          Nạp mẫu KĐ và HC
-                        </Button>
-                        <Button
                           icon={<FileExcelOutlined />}
                           onClick={handleExportInspectionExcel}
                           style={{ color: '#16a34a', borderColor: '#86efac' }}
@@ -1594,7 +1499,7 @@ const BaoTriKiemDinh = () => {
         cancelText="Đóng"
         destroyOnClose
       >
-        <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 8, padding: "10px 14px", marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}><Text style={{ color: "#0369a1", fontSize: 13 }}>Quy trình kiểm tra bảo dưỡng định kỳ trang thiết bị y tế.</Text><Button size="small" type="dashed" onClick={handleFillSampleM}>Nạp mẫu kiểm thử</Button></div>
+        <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: 8, padding: "10px 14px", marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}><Text style={{ color: "#0369a1", fontSize: 13 }}>Quy trình kiểm tra bảo dưỡng định kỳ trang thiết bị y tế.</Text></div>
         <Form form={mForm} layout="vertical">
           {!editingM && (
             <Form.Item name="thietBiId" label="Thiết bị y tế" rules={[{ required: true, message: 'Chọn thiết bị' }]}>
@@ -1658,14 +1563,6 @@ const BaoTriKiemDinh = () => {
             <Text style={{ color: "#15803d", fontSize: 13, fontWeight: 600 }}>Kiểm định an toàn kỹ thuật và hiệu chuẩn đo lường thiết bị</Text>
             <div style={{ fontSize: 11, color: '#166534' }}>Đo kiểm tra các chỉ tiêu an toàn bức xạ, an toàn điện môi và sai số đo lường lâm sàng.</div>
           </div>
-          <Space>
-            <Button size="small" type="dashed" onClick={handleFillSampleKD} style={{ color: '#0369a1', borderColor: '#38bdf8' }}>
-              Mẫu KĐ (X-Quang)
-            </Button>
-            <Button size="small" type="dashed" onClick={handleFillSampleHC} style={{ color: '#7c3aed', borderColor: '#c084fc' }}>
-              Mẫu HC (Máy thở)
-            </Button>
-          </Space>
         </div>
         <Form form={iForm} layout="vertical">
           <Row gutter={16}>

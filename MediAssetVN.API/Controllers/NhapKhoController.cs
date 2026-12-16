@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using MediAssetVN.API.Data;
 using MediAssetVN.API.DTOs;
 using MediAssetVN.API.Enums;
+using MediAssetVN.API.Extensions;
 using MediAssetVN.API.Models;
 using MediAssetVN.API.Services;
 
@@ -40,9 +41,22 @@ namespace MediAssetVN.API.Controllers
         {
             try
             {
+                page = Math.Max(1, page);
+                pageSize = Math.Clamp(pageSize, 1, 100);
+
                 var query = _context.PhieuNhapKhos
                     .Include(p => p.KhoaPhong)
                     .AsNoTracking();
+
+                if (User.IsDepartmentScopedRole())
+                {
+                    var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                    if (!userKhoaId.HasValue)
+                    {
+                        return StatusCode(403, new { Success = false, Message = "Tài khoản chưa được gắn Khoa/Phòng quản lý." });
+                    }
+                    query = query.Where(p => p.KhoaPhongId == userKhoaId.Value);
+                }
 
                 if (!string.IsNullOrWhiteSpace(search))
                 {
@@ -116,6 +130,15 @@ namespace MediAssetVN.API.Controllers
                 return NotFound(new { Success = false, Message = "Không tìm thấy phiếu nhập kho yêu cầu." });
             }
 
+            if (User.IsDepartmentScopedRole())
+            {
+                var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
+                if (!userKhoaId.HasValue || pnk.KhoaPhongId != userKhoaId.Value)
+                {
+                    return StatusCode(403, new { Success = false, Message = "Bạn không có quyền xem phiếu nhập kho của khoa/phòng khác." });
+                }
+            }
+
             object? thietBiList = null;
             if (!string.IsNullOrWhiteSpace(pnk.DanhSachThietBiJson))
             {
@@ -168,38 +191,59 @@ namespace MediAssetVN.API.Controllers
                 return BadRequest(new { Success = false, Message = "Phiếu nhập kho phải chứa ít nhất 1 thiết bị y tế." });
             }
 
-            // Xác định Kho nhận: Nếu client không gửi, mặc định lấy Kho tổng hoặc Khoa đầu tiên
+            // Xác định Kho nhận: Kiểm tra tồn tại nếu client gửi, hoặc lấy Kho tổng / Khoa đầu tiên
             Guid targetKhoaId;
             if (request.KhoaPhongId.HasValue && request.KhoaPhongId.Value != Guid.Empty)
             {
+                var khoaExists = await _context.KhoaPhongs.AnyAsync(k => k.Id == request.KhoaPhongId.Value);
+                if (!khoaExists)
+                {
+                    return BadRequest(new { Success = false, Message = "Khoa/Phòng tiếp nhận không tồn tại trong hệ thống." });
+                }
                 targetKhoaId = request.KhoaPhongId.Value;
             }
             else
             {
                 var khoTong = await _context.KhoaPhongs
                     .FirstOrDefaultAsync(k => k.TenKhoa.Contains("Kho") || k.TenKhoa.Contains("Vật tư"));
-                targetKhoaId = khoTong?.Id ?? (await _context.KhoaPhongs.FirstAsync()).Id;
+                var fallbackKhoa = khoTong ?? await _context.KhoaPhongs.FirstOrDefaultAsync();
+                if (fallbackKhoa == null)
+                {
+                    return BadRequest(new { Success = false, Message = "Hệ thống chưa có Khoa/Phòng nào để tiếp nhận nhập kho." });
+                }
+                targetKhoaId = fallbackKhoa.Id;
             }
 
-            // Tự sinh số phiếu nhập nếu để trống
+            // Tự sinh số phiếu nhập không trùng lặp nếu để trống
             var year = request.NgayNhap.Year;
             string soPhieu = request.SoPhieuNhap?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(soPhieu))
             {
-                var countInYear = await _context.PhieuNhapKhos.CountAsync(p => p.NgayNhap.Year == year) + 1;
-                soPhieu = $"PNK-{year}-{countInYear:D3}";
+                var seq = await _context.PhieuNhapKhos.CountAsync(p => p.NgayNhap.Year == year) + 1;
+                do
+                {
+                    soPhieu = $"PNK-{year}-{seq:D3}";
+                    seq++;
+                } while (await _context.PhieuNhapKhos.AnyAsync(p => p.SoPhieuNhap.ToLower() == soPhieu.ToLower()));
             }
-
-            // Kiểm tra trùng số phiếu
-            if (await _context.PhieuNhapKhos.AnyAsync(p => p.SoPhieuNhap.ToLower() == soPhieu.ToLower()))
+            else if (await _context.PhieuNhapKhos.AnyAsync(p => p.SoPhieuNhap.ToLower() == soPhieu.ToLower()))
             {
                 return BadRequest(new { Success = false, Message = $"Số phiếu nhập kho '{soPhieu}' đã tồn tại." });
             }
 
-            // Kiểm tra trùng lặp serial trước khi ghi nhận
+            // Kiểm tra trùng lặp serial trong cùng lô nhập và trong cơ sở dữ liệu
+            var seenSerials = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in request.DanhSachThietBi)
             {
                 var serial = item.SoSerial.Trim();
+                if (!seenSerials.Add(serial))
+                {
+                    return BadRequest(new
+                    {
+                        Success = false,
+                        Message = $"Số serial '{serial}' bị trùng lặp trong cùng phiếu nhập kho."
+                    });
+                }
                 if (await _context.ThietBis.AnyAsync(t => t.SoSerial.ToLower() == serial.ToLower()))
                 {
                     return BadRequest(new

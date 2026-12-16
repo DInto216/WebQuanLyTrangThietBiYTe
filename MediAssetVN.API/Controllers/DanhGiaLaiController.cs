@@ -196,6 +196,9 @@ namespace MediAssetVN.API.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
+            if (!Enum.IsDefined(typeof(LoaiDanhGiaLai), dto.LoaiDanhGia))
+                return BadRequest(new { success = false, message = "Loại đánh giá lại không hợp lệ." });
+
             // Tách bạch thẩm quyền giữa Đánh giá tình trạng kỹ thuật và Đánh giá lại giá trị tài chính
             if (dto.LoaiDanhGia == LoaiDanhGiaLai.DanhGiaKyThuat && !User.IsInRole("Admin") && !User.IsInRole("KySuThietBi"))
                 return StatusCode(403, new { success = false, message = "Chỉ Quản trị viên hoặc Kỹ sư Thiết bị được phép lập phiếu Đánh giá kỹ thuật" });
@@ -207,24 +210,41 @@ namespace MediAssetVN.API.Controllers
             if (thietBi == null)
                 return NotFound(new { success = false, message = "Không tìm thấy thiết bị y tế" });
 
-            if (dto.LoaiDanhGia == LoaiDanhGiaLai.DanhGiaKyThuat && thietBi.TrangThai.IsLockedForOperationalWorkflow())
-                return BadRequest(new { success = false, message = "Thiết bị đang ở trạng thái thu hồi hoặc thanh lý, không thể đánh giá kỹ thuật vận hành" });
+            if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
+                return BadRequest(new { success = false, message = "Thiết bị đang ở trạng thái thu hồi hoặc thanh lý, không thể lập phiếu đánh giá lại." });
 
-            // Sinh số phiếu tự động
-            var prefix = dto.LoaiDanhGia == LoaiDanhGiaLai.DanhGiaKyThuat ? "DGL-KT" : "DGL-TC";
-            var countInYear = await _context.LichSuDanhGiaLais
-                .CountAsync(x => x.LoaiDanhGia == dto.LoaiDanhGia && x.NgayDanhGia.Year == DateTime.Now.Year);
-            var soPhieu = $"{prefix}-{DateTime.Now.Year}-{(countInYear + 1).ToString("D3")}";
+            var isTechnical = dto.LoaiDanhGia == LoaiDanhGiaLai.DanhGiaKyThuat;
+            if (isTechnical)
+            {
+                if (!dto.TyLeChatLuong.HasValue || dto.TyLeChatLuong.Value < 0 || dto.TyLeChatLuong.Value > 100)
+                    return BadRequest(new { success = false, message = "Tỷ lệ chất lượng kỹ thuật phải nằm trong khoảng từ 0 đến 100%." });
+            }
+            else
+            {
+                if (dto.GiaTriTaiChinhCu < 0 || dto.GiaTriTaiChinhMoi < 0)
+                    return BadRequest(new { success = false, message = "Giá trị tài chính đánh giá lại không được âm." });
+            }
 
-            // Tự động phân cấp chất lượng kỹ thuật dựa theo tỷ lệ % nếu người dùng chưa chọn
-            int? phanCap = dto.PhanCapChatLuong;
-            if (dto.LoaiDanhGia == LoaiDanhGiaLai.DanhGiaKyThuat && !phanCap.HasValue && dto.TyLeChatLuong.HasValue)
+            // Sinh số phiếu tự động không trùng lặp theo năm của ngày đánh giá
+            var ngayDanhGia = dto.NgayDanhGia ?? DateTime.Now;
+            var prefix = isTechnical ? "DGL-KT" : "DGL-TC";
+            var seq = await _context.LichSuDanhGiaLais
+                .CountAsync(x => x.LoaiDanhGia == dto.LoaiDanhGia && x.NgayDanhGia.Year == ngayDanhGia.Year) + 1;
+            string soPhieu;
+            do
+            {
+                soPhieu = $"{prefix}-{ngayDanhGia.Year}-{seq:D3}";
+                seq++;
+            } while (await _context.LichSuDanhGiaLais.AnyAsync(x => x.SoPhieu != null && x.SoPhieu.ToLower() == soPhieu.ToLower()));
+
+            // Tự động phân cấp chất lượng kỹ thuật nhất quán dựa theo tỷ lệ %
+            int? phanCap = null;
+            if (isTechnical && dto.TyLeChatLuong.HasValue)
             {
                 var pct = dto.TyLeChatLuong.Value;
                 phanCap = pct >= 80 ? 1 : pct >= 65 ? 2 : pct >= 50 ? 3 : 4;
             }
 
-            var isTechnical = dto.LoaiDanhGia == LoaiDanhGiaLai.DanhGiaKyThuat;
             var giaTriCu = isTechnical ? 0m : dto.GiaTriTaiChinhCu;
             var giaTriMoi = isTechnical ? 0m : dto.GiaTriTaiChinhMoi;
 
@@ -233,10 +253,10 @@ namespace MediAssetVN.API.Controllers
                 Id = Guid.NewGuid(),
                 SoPhieu = soPhieu,
                 ThietBiId = dto.ThietBiId,
-                NgayDanhGia = dto.NgayDanhGia ?? DateTime.Now,
+                NgayDanhGia = ngayDanhGia,
                 LoaiDanhGia = dto.LoaiDanhGia,
                 TyLeChatLuong = isTechnical ? dto.TyLeChatLuong : null,
-                PhanCapChatLuong = isTechnical ? phanCap : null,
+                PhanCapChatLuong = phanCap,
                 DatAnToanDien = isTechnical ? dto.DatAnToanDien : true,
                 DatDoChinhXac = isTechnical ? dto.DatDoChinhXac : true,
                 DatAnToanBucXa = isTechnical ? dto.DatAnToanBucXa : true,
@@ -248,7 +268,7 @@ namespace MediAssetVN.API.Controllers
                 GiuNguyenKhauHao = true, // Luôn tách bạch hoàn toàn với lịch khấu hao kế toán
                 NguoiDanhGia = dto.NguoiDanhGia,
                 ThanhPhanHoiDong = dto.ThanhPhanHoiDong,
-                BienBanDinhKem = dto.BienBanDinhKem ?? "/uploads/samples/BienBan_DanhGiaLai_Mau.pdf",
+                BienBanDinhKem = dto.BienBanDinhKem,
                 GhiChu = dto.GhiChu,
             };
 

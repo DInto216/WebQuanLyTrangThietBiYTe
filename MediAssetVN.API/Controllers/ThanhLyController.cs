@@ -39,6 +39,9 @@ namespace MediAssetVN.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 10)
         {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
             var query = _context.PhieuThanhLys
                 .Include(p => p.ThietBi)
                     .ThenInclude(t => t.KhoaPhong)
@@ -185,9 +188,12 @@ namespace MediAssetVN.API.Controllers
             if (thietBi == null)
                 return NotFound(new { Success = false, Message = "Không tìm thấy thiết bị." });
 
-            // Kiểm tra nếu thiết bị đã thanh lý hoặc đã có phiếu chưa hoàn thành
-            if (thietBi.TrangThai == TrangThaiThietBi.DaThanhLy)
-                return BadRequest(new { Success = false, Message = "Thiết bị này đã hoàn tất thanh lý và xóa sổ trước đó." });
+            // Kiểm tra nếu thiết bị đang trong luồng thu hồi/thanh lý hoặc đã có phiếu chưa hoàn thành
+            if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
+                return BadRequest(new { Success = false, Message = "Thiết bị này đang trong diện thu hồi hoặc đã thanh lý." });
+
+            if (!Enum.IsDefined(typeof(HinhThucThanhLy), dto.HinhThucXuLy))
+                return BadRequest(new { Success = false, Message = "Hình thức xử lý thanh lý không hợp lệ." });
 
             var daCoPhieu = await _context.PhieuThanhLys.AnyAsync(p =>
                 p.ThietBiId == dto.ThietBiId &&
@@ -195,12 +201,20 @@ namespace MediAssetVN.API.Controllers
             if (daCoPhieu)
                 return BadRequest(new { Success = false, Message = "Thiết bị này đang có một hồ sơ thu hồi/thanh lý đang xử lý." });
 
-            // Sinh số phiếu tự động nếu chưa có
-            var soPhieu = dto.SoPhieu;
+            // Sinh số phiếu tự động không trùng lặp nếu chưa có
+            var soPhieu = dto.SoPhieu?.Trim();
             if (string.IsNullOrWhiteSpace(soPhieu))
             {
-                var countYear = await _context.PhieuThanhLys.CountAsync(p => p.NgayDeXuat.Year == dto.NgayDeXuat.Year);
-                soPhieu = $"TL-{dto.NgayDeXuat.Year}-{(countYear + 1):D3}";
+                var seq = await _context.PhieuThanhLys.CountAsync(p => p.NgayDeXuat.Year == dto.NgayDeXuat.Year) + 1;
+                do
+                {
+                    soPhieu = $"TL-{dto.NgayDeXuat.Year}-{seq:D3}";
+                    seq++;
+                } while (await _context.PhieuThanhLys.AnyAsync(p => p.SoPhieu != null && p.SoPhieu.ToLower() == soPhieu.ToLower()));
+            }
+            else if (await _context.PhieuThanhLys.AnyAsync(p => p.SoPhieu != null && p.SoPhieu.ToLower() == soPhieu.ToLower()))
+            {
+                return BadRequest(new { Success = false, Message = $"Số phiếu thanh lý '{soPhieu}' đã tồn tại." });
             }
 
             var phieu = new PhieuThanhLy
@@ -246,9 +260,13 @@ namespace MediAssetVN.API.Controllers
             if (phieu.TrangThai != TrangThaiThanhLy.ChoDuyet)
                 return BadRequest(new { Success = false, Message = "Chỉ có thể phê duyệt hồ sơ đang ở trạng thái 'Chờ duyệt'." });
 
+            var ngayPheDuyet = dto.NgayPheDuyet ?? DateTime.Now;
+            if (ngayPheDuyet.Date < phieu.NgayDeXuat.Date)
+                return BadRequest(new { Success = false, Message = "Ngày phê duyệt không được trước ngày lập đề xuất." });
+
             phieu.TrangThai = TrangThaiThanhLy.DaPheDuyet;
             phieu.NguoiPheDuyet = dto.NguoiPheDuyet.Trim();
-            phieu.NgayPheDuyet = dto.NgayPheDuyet ?? DateTime.Now;
+            phieu.NgayPheDuyet = ngayPheDuyet;
             phieu.YKienPheDuyet = dto.YKienPheDuyet?.Trim();
 
             await _context.SaveChangesAsync();
@@ -280,6 +298,10 @@ namespace MediAssetVN.API.Controllers
 
             if (phieu.TrangThai != TrangThaiThanhLy.DaPheDuyet)
                 return BadRequest(new { Success = false, Message = "Hồ sơ phải được phê duyệt trước khi lập biên bản bàn giao về kho." });
+
+            var minDate = (phieu.NgayPheDuyet ?? phieu.NgayDeXuat).Date;
+            if (dto.NgayBanGiaoKho.Date < minDate)
+                return BadRequest(new { Success = false, Message = "Ngày bàn giao kho không được trước ngày phê duyệt." });
 
             phieu.TrangThai = TrangThaiThanhLy.DaBanGiaoKho;
             phieu.NgayBanGiaoKho = dto.NgayBanGiaoKho;
@@ -320,6 +342,16 @@ namespace MediAssetVN.API.Controllers
 
             if (phieu.TrangThai != TrangThaiThanhLy.DaBanGiaoKho)
                 return BadRequest(new { Success = false, Message = "Thiết bị phải được bàn giao về kho thu hồi trước khi ban hành Quyết định xử lý." });
+
+            if (!Enum.IsDefined(typeof(HinhThucThanhLy), dto.HinhThucXuLy))
+                return BadRequest(new { Success = false, Message = "Hình thức xử lý không hợp lệ." });
+
+            if (dto.GiaTriUocTinhThuHoi.HasValue && dto.GiaTriUocTinhThuHoi.Value < 0)
+                return BadRequest(new { Success = false, Message = "Giá trị ước tính thu hồi không được âm." });
+
+            var minDate = (phieu.NgayBanGiaoKho ?? phieu.NgayPheDuyet ?? phieu.NgayDeXuat).Date;
+            if (dto.NgayQuyetDinh.Date < minDate)
+                return BadRequest(new { Success = false, Message = "Ngày ra quyết định không được trước ngày bàn giao kho thu hồi." });
 
             phieu.TrangThai = TrangThaiThanhLy.DaCoQuyetDinh;
             phieu.SoQuyetDinh = dto.SoQuyetDinh.Trim();
@@ -363,6 +395,13 @@ namespace MediAssetVN.API.Controllers
             if (phieu.TrangThai != TrangThaiThanhLy.DaCoQuyetDinh)
                 return BadRequest(new { Success = false, Message = "Hồ sơ phải có Quyết định xử lý trước khi lưu chứng từ và hoàn tất xóa sổ." });
 
+            if (dto.GiaTriThucTeThuHoi.HasValue && dto.GiaTriThucTeThuHoi.Value < 0)
+                return BadRequest(new { Success = false, Message = "Giá trị thực tế thu hồi không được âm." });
+
+            var minDate = (phieu.NgayQuyetDinh ?? phieu.NgayBanGiaoKho ?? phieu.NgayDeXuat).Date;
+            if (dto.NgayHoanThanh.Date < minDate)
+                return BadRequest(new { Success = false, Message = "Ngày hoàn tất xóa sổ không được trước ngày ban hành quyết định." });
+
             phieu.TrangThai = TrangThaiThanhLy.HoanThanh;
             phieu.NgayHoanThanh = dto.NgayHoanThanh;
             phieu.NguoiThucHien = dto.NguoiThucHien.Trim();
@@ -371,8 +410,14 @@ namespace MediAssetVN.API.Controllers
             phieu.ChungTuDinhKem = dto.ChungTuDinhKem?.Trim();
             phieu.GhiChuXoaSo = dto.GhiChuXoaSo?.Trim();
 
-            // Cập nhật trạng thái thiết bị thành ĐÃ THANH LÝ
+            // Cập nhật trạng thái thiết bị thành ĐÃ THANH LÝ và đóng sổ khấu hao kế toán nếu có
             phieu.ThietBi.TrangThai = TrangThaiThietBi.DaThanhLy;
+            var khauHao = await _context.ThongTinKhauHaos.FirstOrDefaultAsync(k => k.ThietBiId == phieu.ThietBiId);
+            if (khauHao != null)
+            {
+                khauHao.TrangThai = TrangThaiKhauHao.DaHetKhauHao;
+                khauHao.GiaTriConLai = 0;
+            }
 
             await _context.SaveChangesAsync();
 
@@ -397,13 +442,14 @@ namespace MediAssetVN.API.Controllers
             if (phieu == null)
                 return NotFound(new { Success = false, Message = "Không tìm thấy hồ sơ thanh lý." });
 
-            if (phieu.TrangThai != TrangThaiThanhLy.ChoDuyet)
-                return BadRequest(new { Success = false, Message = "Chỉ có thể hủy hồ sơ khi đang ở trạng thái Chờ duyệt." });
+            if (phieu.TrangThai == TrangThaiThanhLy.HoanThanh)
+                return BadRequest(new { Success = false, Message = "Hồ sơ đã hoàn tất xóa sổ không thể hủy bỏ." });
 
-            // Khôi phục trạng thái thiết bị về Sẵn sàng sử dụng nếu đang bị khóa
+            // Khôi phục trạng thái an toàn cho thiết bị nếu đã bị khóa ở bước 3 hoặc bước 4
             if (phieu.ThietBi.TrangThai == TrangThaiThietBi.ChoThuHoi || phieu.ThietBi.TrangThai == TrangThaiThietBi.ChoThanhLy)
             {
-                phieu.ThietBi.TrangThai = TrangThaiThietBi.SanSangSuDung;
+                phieu.ThietBi.TrangThai = await SecurityAccessExtensions.ResolveSafeDeviceStatusAsync(
+                    _context, phieu.ThietBiId, TrangThaiThietBi.SanSangSuDung);
             }
 
             _context.PhieuThanhLys.Remove(phieu);

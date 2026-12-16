@@ -118,8 +118,11 @@ namespace MediAssetVN.API.Controllers
             if (thietBi == null)
                 return NotFound(new { Success = false, Message = "Không tìm thấy thiết bị." });
 
-            if (thietBi.TrangThai == TrangThaiThietBi.ChoThuHoi || thietBi.TrangThai == TrangThaiThietBi.ChoThanhLy || thietBi.TrangThai == TrangThaiThietBi.DaThanhLy)
+            if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
                 return BadRequest(new { Success = false, Message = $"Thiết bị [{thietBi.MaDinhDanh}] đang trong diện thu hồi / thanh lý, bị KHÓA hoàn toàn và không được phép điều chuyển hoặc phân công sử dụng!" });
+
+            if (thietBi.TrangThai == TrangThaiThietBi.DangBaoTri || thietBi.TrangThai == TrangThaiThietBi.DangSuaChua)
+                return BadRequest(new { Success = false, Message = $"Thiết bị [{thietBi.MaDinhDanh}] đang trong quá trình bảo trì hoặc sửa chữa, không thể điều chuyển giữa các khoa." });
 
             var khoaMoi = await _context.KhoaPhongs.FindAsync(dto.KhoaPhongMoiId);
             if (khoaMoi == null)
@@ -291,8 +294,22 @@ namespace MediAssetVN.API.Controllers
             if (thietBi == null)
                 return NotFound(new { Success = false, Message = "Không tìm thấy thiết bị." });
 
-            if (thietBi.TrangThai == TrangThaiThietBi.ChoThuHoi || thietBi.TrangThai == TrangThaiThietBi.ChoThanhLy || thietBi.TrangThai == TrangThaiThietBi.DaThanhLy)
+            if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
                 return BadRequest(new { Success = false, Message = $"Thiết bị [{thietBi.MaDinhDanh}] đang trong diện thu hồi / thanh lý, bị KHÓA hoàn toàn và không được phép bàn giao đưa vào sử dụng!" });
+
+            if (thietBi.TrangThai == TrangThaiThietBi.DangBaoTri || thietBi.TrangThai == TrangThaiThietBi.DangSuaChua)
+                return BadRequest(new { Success = false, Message = $"Thiết bị [{thietBi.MaDinhDanh}] đang bảo trì hoặc đang sửa chữa, không thể bàn giao đưa vào sử dụng lâm sàng." });
+
+            var hasOpenBreakdown = await _context.PhieuBaoHongs.AnyAsync(p => p.ThietBiId == dto.ThietBiId && !p.DaXuLy);
+            if (hasOpenBreakdown)
+                return BadRequest(new { Success = false, Message = $"Thiết bị [{thietBi.MaDinhDanh}] vẫn còn phiếu báo hỏng chưa nghiệm thu an toàn." });
+
+            if (dto.KhoaPhongNhanId.HasValue && dto.KhoaPhongNhanId.Value != Guid.Empty)
+            {
+                var khoaNhanExists = await _context.KhoaPhongs.AnyAsync(k => k.Id == dto.KhoaPhongNhanId.Value);
+                if (!khoaNhanExists)
+                    return BadRequest(new { Success = false, Message = "Khoa/Phòng tiếp nhận không tồn tại trong hệ thống." });
+            }
 
             var phieu = new PhieuBanGiao
             {

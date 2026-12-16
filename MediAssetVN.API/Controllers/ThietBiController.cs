@@ -39,14 +39,23 @@ namespace MediAssetVN.API.Controllers
         private string BuildDeviceQrUrl(string maDinhDanh, string? clientOrigin = null)
         {
             var baseUrl = _configuration["FrontendBaseUrl"];
-            if (!string.IsNullOrWhiteSpace(clientOrigin) && Uri.TryCreate(clientOrigin.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
-            {
-                baseUrl = $"{uri.Scheme}://{uri.Authority}";
-            }
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
                 baseUrl = "http://localhost:5173";
             }
+
+            if (!string.IsNullOrWhiteSpace(clientOrigin) && Uri.TryCreate(clientOrigin.Trim(), UriKind.Absolute, out var uri))
+            {
+                var candidate = $"{uri.Scheme}://{uri.Authority}".TrimEnd('/');
+                var allowedOrigins = _configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+                var isAllowed = candidate.Equals(baseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
+                    || allowedOrigins.Any(o => o.TrimEnd('/').Equals(candidate, StringComparison.OrdinalIgnoreCase));
+                if (isAllowed)
+                {
+                    baseUrl = candidate;
+                }
+            }
+
             return $"{baseUrl.TrimEnd('/')}/tra-cuu-qr?code={Uri.EscapeDataString(maDinhDanh.Trim())}";
         }
 
@@ -471,13 +480,36 @@ namespace MediAssetVN.API.Controllers
                 });
             }
 
-            // Tự sinh mã định danh nếu client không nhập
+            if (!Enum.IsDefined(typeof(TrangThaiThietBi), request.TrangThai) || !Enum.IsDefined(typeof(MucDoRuiRo), request.MucDoRuiRo))
+            {
+                return BadRequest(new { Success = false, Message = "Trạng thái hoặc mức độ rủi ro thiết bị không hợp lệ." });
+            }
+
+            if (request.TrangThai != TrangThaiThietBi.SanSangSuDung && request.TrangThai != TrangThaiThietBi.DangSuDung)
+            {
+                return BadRequest(new
+                {
+                    Success = false,
+                    Message = "Thiết bị tạo mới chỉ được phép ở trạng thái Sẵn sàng sử dụng hoặc Đang sử dụng."
+                });
+            }
+
+            if (request.NgayLapDat.Date < request.NgayMua.Date)
+            {
+                return BadRequest(new { Success = false, Message = "Ngày lắp đặt không được trước ngày mua thiết bị." });
+            }
+
+            // Tự sinh mã định danh không trùng lặp nếu client không nhập
             string maDinhDanh = request.MaDinhDanh?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(maDinhDanh))
             {
                 var year = DateTime.UtcNow.Year;
-                var countInYear = await _context.ThietBis.CountAsync(t => t.NgayLapDat.Year == year) + 1;
-                maDinhDanh = $"TB-MED-{year}-{countInYear:D3}";
+                var seq = await _context.ThietBis.CountAsync(t => t.NgayLapDat.Year == year) + 1;
+                do
+                {
+                    maDinhDanh = $"TB-MED-{year}-{seq:D3}";
+                    seq++;
+                } while (await _context.ThietBis.AnyAsync(t => t.MaDinhDanh.ToLower() == maDinhDanh.ToLower()));
             }
             else
             {
@@ -577,13 +609,45 @@ namespace MediAssetVN.API.Controllers
                 });
             }
 
-            if (thietBi.TrangThai == TrangThaiThietBi.DaThanhLy)
+            if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
             {
                 return BadRequest(new
                 {
                     Success = false,
-                    Message = "Thiết bị đã hoàn tất thanh lý không thể chỉnh sửa hoặc khôi phục trạng thái vận hành."
+                    Message = "Thiết bị đang ở trạng thái Chờ thu hồi, Chờ thanh lý hoặc Đã thanh lý không thể chỉnh sửa."
                 });
+            }
+
+            if (!Enum.IsDefined(typeof(TrangThaiThietBi), request.TrangThai) || !Enum.IsDefined(typeof(MucDoRuiRo), request.MucDoRuiRo))
+            {
+                return BadRequest(new { Success = false, Message = "Trạng thái hoặc mức độ rủi ro thiết bị không hợp lệ." });
+            }
+
+            if (request.NgayLapDat.Date < request.NgayMua.Date)
+            {
+                return BadRequest(new { Success = false, Message = "Ngày lắp đặt không được trước ngày mua thiết bị." });
+            }
+
+            if (request.TrangThai.IsLockedForOperationalWorkflow())
+            {
+                return BadRequest(new
+                {
+                    Success = false,
+                    Message = "Không thể chuyển trực tiếp sang trạng thái Thu hồi / Thanh lý. Vui lòng thực hiện qua quy trình Thanh lý."
+                });
+            }
+
+            if (request.TrangThai == TrangThaiThietBi.SanSangSuDung || request.TrangThai == TrangThaiThietBi.DangSuDung)
+            {
+                var resolved = await SecurityAccessExtensions.ResolveSafeDeviceStatusAsync(_context, id, request.TrangThai);
+                if (resolved != request.TrangThai)
+                {
+                    return BadRequest(new
+                    {
+                        Success = false,
+                        Message = "Thiết bị còn phiếu báo hỏng chưa nghiệm thu hoặc lịch bảo trì đang thực hiện, không thể mở khóa sang trạng thái sử dụng."
+                    });
+                }
             }
 
             // Kiểm tra trùng Số Serial với thiết bị khác
@@ -701,7 +765,7 @@ namespace MediAssetVN.API.Controllers
                 if (User.IsDepartmentScopedRole())
                 {
                     var userKhoaId = await User.GetUserKhoaPhongIdAsync(_context);
-                    var dev = await _context.ThietBis.AsNoTracking().FirstOrDefaultAsync(t => t.MaDinhDanh == maDinhDanh);
+                    var dev = await _context.ThietBis.AsNoTracking().FirstOrDefaultAsync(t => t.MaDinhDanh.ToLower() == maDinhDanh.ToLower());
                     if (dev != null && (!userKhoaId.HasValue || dev.KhoaPhongId != userKhoaId.Value))
                     {
                         return StatusCode(403, new

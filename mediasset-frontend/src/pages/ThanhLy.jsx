@@ -112,41 +112,6 @@ export default function ThanhLyThietBi() {
     fetchThietBi();
   }, [fetchData, fetchStats, fetchThietBi]);
 
-  // Nạp toàn bộ dữ liệu mẫu 5 bước quy trình
-  const handleSeedSamples = async () => {
-    setLoading(true);
-    try {
-      const res = await apiClient.post('/ThanhLy/nap-mau-du-lieu');
-      if (res.data?.success) {
-        message.success(res.data.message || 'Đã nạp thành công bộ 5 hồ sơ mẫu quy trình!');
-        fetchData();
-        fetchStats();
-        fetchThietBi();
-      }
-    } catch {
-      message.error('Không thể nạp dữ liệu mẫu.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Điền nhanh mẫu vào Form tạo đề xuất
-  const handleFillSampleCreate = () => {
-    if (thietBiList.length > 0) {
-      const target = thietBiList.find(t => t.trangThai !== 6) || thietBiList[0];
-      formCreate.setFieldsValue({
-        thietBiId: target.id,
-        ngayDeXuat: dayjs(),
-        nguoiDeXuat: user?.hoTen || 'Kiều Đức Anh',
-        hinhThucXuLy: 1, // Tiêu hủy
-        lyDoThanhLy: 'Thiết bị vận hành trên 10 năm, bo mạch phát cao tần cháy hỏng hoàn toàn không thể phục hồi, linh kiện phụ tùng hãng đã ngừng sản xuất (EOL), không đảm bảo an toàn bức xạ cho bệnh nhân theo QCVN Bộ Y tế.',
-      });
-      message.info('Đã điền mẫu dữ liệu đề xuất thanh lý.');
-    } else {
-      message.warning('Chưa có danh mục thiết bị để nạp mẫu.');
-    }
-  };
-
   // BƯỚC 1: Tạo đề xuất thanh lý
   const handleCreate = async (values) => {
     setSubmitting(true);
@@ -663,13 +628,6 @@ export default function ThanhLyThietBi() {
         </div>
         <Space wrap>
           <Button
-            icon={<ExperimentOutlined />}
-            onClick={handleSeedSamples}
-            style={{ backgroundColor: '#0284c7', color: '#fff', borderColor: '#0284c7' }}
-          >
-            Nạp mẫu 5 bước kiểm thử
-          </Button>
-          <Button
             icon={<FileExcelOutlined />}
             onClick={handleExportExcel}
             style={{ backgroundColor: '#16a34a', color: '#fff', borderColor: '#16a34a' }}
@@ -865,9 +823,6 @@ export default function ThanhLyThietBi() {
             <ExclamationCircleOutlined style={{ marginRight: 6 }} />
             Quy trình gồm 5 bước: Sau khi duyệt và bàn giao về kho, thiết bị sẽ chuyển sang <strong>Chờ thu hồi và BỊ KHÓA SỬ DỤNG</strong>.
           </Text>
-          <Button size="small" type="dashed" onClick={handleFillSampleCreate}>
-            Nạp mẫu nhanh
-          </Button>
         </div>
         <Form form={formCreate} layout="vertical" onFinish={handleCreate}>
           <Row gutter={16}>

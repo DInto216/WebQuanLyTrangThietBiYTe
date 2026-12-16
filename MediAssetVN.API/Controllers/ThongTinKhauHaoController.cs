@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using MediAssetVN.API.Data;
 using MediAssetVN.API.DTOs;
 using MediAssetVN.API.Enums;
+using MediAssetVN.API.Extensions;
 using MediAssetVN.API.Models;
 using MediAssetVN.API.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -41,6 +42,9 @@ namespace MediAssetVN.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 10)
         {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
             var query = _context.ThongTinKhauHaos
                 .Include(k => k.ThietBi)
                     .ThenInclude(t => t.KhoaPhong)
@@ -146,14 +150,15 @@ namespace MediAssetVN.API.Controllers
             if (thietBi == null)
                 return NotFound(new { Success = false, Message = "Không tìm thấy thiết bị." });
 
-            if (thietBi.TrangThai == TrangThaiThietBi.DaThanhLy)
-                return BadRequest(new { Success = false, Message = "Thiết bị đã hoàn tất thanh lý và xóa sổ kế toán, không thể lập hồ sơ khấu hao mới." });
+            if (thietBi.TrangThai.IsLockedForOperationalWorkflow())
+                return BadRequest(new { Success = false, Message = "Thiết bị đang thuộc diện thu hồi hoặc thanh lý, không thể lập hồ sơ khấu hao mới." });
+
+            if (dto.NguyenGia <= 0)
+                return BadRequest(new { Success = false, Message = "Nguyên giá thiết bị phải lớn hơn 0." });
 
             var existing = await _context.ThongTinKhauHaos.FirstOrDefaultAsync(k => k.ThietBiId == dto.ThietBiId);
             if (existing != null)
                 return BadRequest(new { Success = false, Message = "Thiết bị này đã có thông tin khấu hao." });
-
-            decimal khauHaoThang = _khauHaoService.TinhKhauHaoThang(dto.NguyenGia, dto.ThoiGianKhauHaoThang);
 
             var entity = new ThongTinKhauHao
             {
@@ -173,14 +178,149 @@ namespace MediAssetVN.API.Controllers
                 new { Success = true, Message = "Tạo thông tin khấu hao thành công.", Data = entity.Id });
         }
 
+        /// <summary>
+        /// Ghi nhận trích khấu hao 1 kỳ (MM/yyyy), chống trùng kỳ và không vượt quá giá trị còn lại.
+        /// </summary>
+        [Authorize(Roles = "Admin,KeToanTaiSan")]
+        [HttpPost("{id}/trich-khau-hao")]
+        public async Task<IActionResult> TrichKhauHaoKy(Guid id, [FromQuery] string? kyKhauHao = null)
+        {
+            var entity = await _context.ThongTinKhauHaos
+                .Include(k => k.ThietBi)
+                .FirstOrDefaultAsync(k => k.Id == id);
+            if (entity == null)
+                return NotFound(new { Success = false, Message = "Không tìm thấy thông tin khấu hao." });
+
+            if (entity.TrangThai == TrangThaiKhauHao.DaHetKhauHao || entity.GiaTriConLai <= 0)
+                return BadRequest(new { Success = false, Message = "Tài sản đã khấu hao hết giá trị." });
+
+            if (entity.ThietBi != null && entity.ThietBi.TrangThai == TrangThaiThietBi.DaThanhLy)
+                return BadRequest(new { Success = false, Message = "Thiết bị đã thanh lý xóa sổ, không thể tiếp tục trích khấu hao." });
+
+            var ky = string.IsNullOrWhiteSpace(kyKhauHao) ? DateTime.UtcNow.ToString("MM/yyyy") : kyKhauHao.Trim();
+            var alreadyPosted = await _context.ChiTietKyKhauHaos
+                .AnyAsync(c => c.ThongTinKhauHaoId == id && c.KyKhauHao == ky);
+            if (alreadyPosted)
+                return BadRequest(new { Success = false, Message = $"Kỳ khấu hao [{ky}] đã được trích trước đó." });
+
+            var soTienKy = _khauHaoService.TinhKhauHaoThang(entity.NguyenGia, entity.ThoiGianKhauHaoThang);
+            if (soTienKy > entity.GiaTriConLai)
+            {
+                soTienKy = entity.GiaTriConLai;
+            }
+
+            entity.GiaTriDaKhauHaoLuyKe += soTienKy;
+            entity.GiaTriConLai = Math.Max(0, entity.NguyenGia - entity.GiaTriDaKhauHaoLuyKe);
+            if (entity.GiaTriConLai <= 0)
+            {
+                entity.TrangThai = TrangThaiKhauHao.DaHetKhauHao;
+            }
+
+            var detail = new ChiTietKyKhauHao
+            {
+                Id = Guid.NewGuid(),
+                ThongTinKhauHaoId = entity.Id,
+                KyKhauHao = ky,
+                SoTienKhauHao = soTienKy,
+                NgayThucHien = DateTime.UtcNow
+            };
+
+            _context.ChiTietKyKhauHaos.Add(detail);
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                Success = true,
+                Message = $"Đã trích khấu hao kỳ {ky} số tiền {soTienKy:N0} VNĐ.",
+                Data = detail
+            });
+        }
+
+        /// <summary>
+        /// Trích khấu hao hàng loạt cho tất cả tài sản đang khấu hao trong kỳ (mặc định tháng hiện tại MM/yyyy).
+        /// </summary>
+        [Authorize(Roles = "Admin,KeToanTaiSan")]
+        [HttpPost("trich-khau-hao-hang-loat")]
+        public async Task<IActionResult> TrichKhauHaoHangLoat([FromQuery] string? kyKhauHao = null)
+        {
+            var ky = string.IsNullOrWhiteSpace(kyKhauHao) ? DateTime.UtcNow.ToString("MM/yyyy") : kyKhauHao.Trim();
+
+            var activeList = await _context.ThongTinKhauHaos
+                .Include(k => k.ThietBi)
+                .Where(k => k.TrangThai == TrangThaiKhauHao.DangKhauHao && k.GiaTriConLai > 0)
+                .ToListAsync();
+
+            var postedIds = (await _context.ChiTietKyKhauHaos
+                .Where(c => c.KyKhauHao == ky)
+                .Select(c => c.ThongTinKhauHaoId)
+                .ToListAsync()).ToHashSet();
+
+            int count = 0;
+            decimal totalAmount = 0;
+
+            foreach (var entity in activeList)
+            {
+                if (postedIds.Contains(entity.Id)) continue;
+                if (entity.ThietBi != null && entity.ThietBi.TrangThai == TrangThaiThietBi.DaThanhLy) continue;
+                if (entity.ThoiGianKhauHaoThang <= 0 || entity.NguyenGia <= 0) continue;
+
+                var soTienKy = _khauHaoService.TinhKhauHaoThang(entity.NguyenGia, entity.ThoiGianKhauHaoThang);
+                if (soTienKy > entity.GiaTriConLai)
+                    soTienKy = entity.GiaTriConLai;
+
+                if (soTienKy <= 0) continue;
+
+                entity.GiaTriDaKhauHaoLuyKe += soTienKy;
+                entity.GiaTriConLai = Math.Max(0, entity.NguyenGia - entity.GiaTriDaKhauHaoLuyKe);
+                if (entity.GiaTriConLai <= 0)
+                    entity.TrangThai = TrangThaiKhauHao.DaHetKhauHao;
+
+                _context.ChiTietKyKhauHaos.Add(new ChiTietKyKhauHao
+                {
+                    Id = Guid.NewGuid(),
+                    ThongTinKhauHaoId = entity.Id,
+                    KyKhauHao = ky,
+                    SoTienKhauHao = soTienKy,
+                    NgayThucHien = DateTime.UtcNow
+                });
+
+                count++;
+                totalAmount += soTienKy;
+            }
+
+            if (count == 0)
+            {
+                return Ok(new
+                {
+                    Success = true,
+                    Message = $"Tất cả tài sản đang khấu hao đều đã được trích cho kỳ {ky}.",
+                    Count = 0
+                });
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                Success = true,
+                Message = $"Đã trích khấu hao kỳ {ky} cho {count} tài sản (Tổng: {totalAmount:N0} VNĐ).",
+                Count = count,
+                TotalAmount = totalAmount
+            });
+        }
+
         private static ThongTinKhauHaoDto MapToDto(ThongTinKhauHao k, DateTime now)
         {
             var soThangDa = (int)Math.Floor((now - k.ThoiDiemBatDau).TotalDays / 30.44);
             soThangDa = Math.Min(soThangDa, k.ThoiGianKhauHaoThang);
             soThangDa = Math.Max(soThangDa, 0);
             var soThangCon = Math.Max(k.ThoiGianKhauHaoThang - soThangDa, 0);
-            var khauHaoThang = k.ThoiGianKhauHaoThang > 0 ? k.NguyenGia / k.ThoiGianKhauHaoThang : 0;
-            var tiLe = k.ThoiGianKhauHaoThang > 0 ? (int)Math.Round(100.0 / k.ThoiGianKhauHaoThang * 12) : 0;
+            var khauHaoThang = k.ThoiGianKhauHaoThang > 0
+                ? Math.Round(k.NguyenGia / k.ThoiGianKhauHaoThang, 2, MidpointRounding.AwayFromZero)
+                : 0;
+            var tiLe = k.ThoiGianKhauHaoThang > 0
+                ? Math.Min(100, (int)Math.Round(100.0 / k.ThoiGianKhauHaoThang * 12))
+                : 0;
 
             return new ThongTinKhauHaoDto
             {

@@ -184,43 +184,6 @@ const NhapKho = () => {
     );
   };
 
-  // Tải dữ liệu thiết bị mẫu vào form để demo nhanh
-  const handleLoadSampleBatch = () => {
-    setThietBiItems([
-      {
-        key: 's1',
-        tenThietBi: 'Máy điện tim 6 cần kỹ thuật số Cardiofax',
-        model: 'ECG-2350',
-        soSerial: `SN-ECG-${dayjs().format('HHmmss')}-01`,
-        hangSanXuat: 'Nihon Kohden (Nhật Bản)',
-        mucDoRuiRo: 1,
-        nguyenGia: 120000000,
-        xuatXu: 'Nhật Bản',
-      },
-      {
-        key: 's2',
-        tenThietBi: 'Bơm tiêm điện chính xác cao chuyên khoa ICU',
-        model: 'Injectomat Agilia',
-        soSerial: `SN-SP-${dayjs().format('HHmmss')}-02`,
-        hangSanXuat: 'Fresenius Kabi (Đức)',
-        mucDoRuiRo: 1,
-        nguyenGia: 45000000,
-        xuatXu: 'Đức',
-      },
-      {
-        key: 's3',
-        tenThietBi: 'Máy theo dõi nồng độ oxy bão hòa SpO2 và nhịp tim cầm tay',
-        model: 'Rad-57 Handheld',
-        soSerial: `SN-OX-${dayjs().format('HHmmss')}-03`,
-        hangSanXuat: 'Masimo (Mỹ)',
-        mucDoRuiRo: 1,
-        nguyenGia: 35000000,
-        xuatXu: 'Mỹ',
-      },
-    ]);
-    message.success('Đã nạp 3 thiết bị mẫu vào phiếu tiếp nhận!');
-  };
-
   // Tính tổng tiền của phiếu nhập đang soạn
   const tongTienPhieu = thietBiItems.reduce((acc, curr) => acc + (Number(curr.nguyenGia) || 0), 0);
 
@@ -866,18 +829,15 @@ const NhapKho = () => {
                     </Row>
 
                     {/* Phần II: Danh sách thiết bị y tế trong lô nhập */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px' }}>
-                      <Divider orientation="left" style={{ borderColor: '#0f4c81', color: '#0f4c81', fontWeight: 600, margin: 0 }}>
-                        II. DANH MỤC THIẾT BỊ Y TẾ TIẾP NHẬN ({thietBiItems.length} thiết bị)
-                      </Divider>
-                      <Space>
-                        <Button onClick={handleLoadSampleBatch} type="dashed">
-                          + Nạp mẫu 3 thiết bị Demo
-                        </Button>
-                        <Button icon={<PlusOutlined />} onClick={handleAddDeviceRow} type="primary" style={{ backgroundColor: '#0f4c81' }}>
-                          Thêm dòng thiết bị
-                        </Button>
-                      </Space>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginTop: '20px' }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <Divider orientation="left" style={{ borderColor: '#0f4c81', color: '#0f4c81', fontWeight: 600, margin: 0 }}>
+                          II. DANH MỤC THIẾT BỊ Y TẾ TIẾP NHẬN ({thietBiItems.length} thiết bị)
+                        </Divider>
+                      </div>
+                      <Button icon={<PlusOutlined />} onClick={handleAddDeviceRow} type="primary" style={{ backgroundColor: '#0f4c81', flexShrink: 0 }}>
+                        Thêm dòng thiết bị
+                      </Button>
                     </div>
 
                     <div style={{ marginTop: '16px', overflowX: 'auto' }}>

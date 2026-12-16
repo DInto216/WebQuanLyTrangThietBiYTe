@@ -110,40 +110,6 @@ const KhoaPhong = () => {
     }
   };
 
-  // Nạp dữ liệu mẫu nhanh khi thêm khoa phòng
-  const handleFillSample = () => {
-    const samples = [
-      {
-        maKhoa: 'K-UB',
-        tenKhoa: 'Khoa Ung bướu và Xạ trị',
-        truongKhoa: 'PGS.TS. Trần Đình Cường',
-        viTri: 'Tầng 3 - Tòa nhà Kỹ thuật cao',
-        soDienThoai: '024-3825-1120',
-        ghiChu: 'Quản lý hệ thống máy xạ trị gia tốc, buồng pha chế thuốc hóa chất vô trùng.',
-      },
-      {
-        maKhoa: 'K-NPT',
-        tenKhoa: 'Khoa Ngoại Tiêu hóa - Gan mật',
-        truongKhoa: 'TS.BS. Lê Quang Minh',
-        viTri: 'Tầng 5 - Nhà A',
-        soDienThoai: '024-3825-1122',
-        ghiChu: 'Phòng mổ nội soi ổ bụng độ phân giải 4K, dao siêu âm cầm máu.',
-      },
-      {
-        maKhoa: 'K-TK',
-        tenKhoa: 'Khoa Nội Thần kinh và Đột quỵ',
-        truongKhoa: 'BS.CKII. Nguyễn Thị Bích',
-        viTri: 'Tầng 4 - Nhà C',
-        soDienThoai: '024-3825-1125',
-        ghiChu: 'Tiếp nhận cấp cứu đột quỵ não, máy điện não vi tính, máy đo lưu huyết não.',
-      },
-    ];
-
-    const randomSample = samples[Math.floor(Math.random() * samples.length)];
-    formCreate.setFieldsValue(randomSample);
-    message.info(`Đã điền mẫu: ${randomSample.tenKhoa}`);
-  };
-
   // Thêm mới khoa phòng
   const handleCreate = async (values) => {
     setSubmitting(true);
@@ -572,9 +538,6 @@ const KhoaPhong = () => {
             <InfoCircleOutlined style={{ marginRight: 6 }} />
             Điền đầy đủ thông tin để phục vụ phân bổ thiết bị và theo dõi tài sản.
           </Text>
-          <Button size="small" type="dashed" icon={<ExperimentOutlined />} onClick={handleFillSample}>
-            Nạp mẫu nhanh
-          </Button>
         </div>
 
         <Form form={formCreate} layout="vertical" onFinish={handleCreate}>

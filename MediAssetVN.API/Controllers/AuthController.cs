@@ -321,13 +321,36 @@ namespace MediAssetVN.API.Controllers
                 });
             }
 
+            if (model.KhoaPhongId.HasValue && model.KhoaPhongId.Value != Guid.Empty)
+            {
+                var khoaExists = await _context.KhoaPhongs.AnyAsync(k => k.Id == model.KhoaPhongId.Value);
+                if (!khoaExists)
+                {
+                    return BadRequest(new AuthResponseDto
+                    {
+                        Success = false,
+                        Message = "Khoa/Phòng được chọn không tồn tại trong hệ thống"
+                    });
+                }
+            }
+
+            // Kiểm tra vai trò trước khi tạo người dùng để tránh tạo tài khoản mồ côi
+            if (!await _roleManager.RoleExistsAsync(roleToAssign))
+            {
+                return BadRequest(new AuthResponseDto
+                {
+                    Success = false,
+                    Message = "Vai trò phân quyền chưa được khởi tạo"
+                });
+            }
+
             var user = new ApplicationUser
             {
                 UserName = model.Email,
                 Email = model.Email,
                 HoTen = model.HoTen,
                 PhoneNumber = model.PhoneNumber,
-                KhoaPhongId = model.KhoaPhongId,
+                KhoaPhongId = model.KhoaPhongId == Guid.Empty ? null : model.KhoaPhongId,
                 EmailConfirmed = true
             };
 
@@ -342,15 +365,6 @@ namespace MediAssetVN.API.Controllers
                 });
             }
 
-            // Chỉ gán vai trò đã được định nghĩa sẵn trong hệ thống
-            if (!await _roleManager.RoleExistsAsync(roleToAssign))
-            {
-                return BadRequest(new AuthResponseDto
-                {
-                    Success = false,
-                    Message = "Vai trò phân quyền chưa được khởi tạo"
-                });
-            }
             await _userManager.AddToRoleAsync(user, roleToAssign);
 
             string? tenKhoaPhong = null;
@@ -529,6 +543,11 @@ namespace MediAssetVN.API.Controllers
                 return BadRequest(new { success = false, message = $"Đổi mật khẩu thất bại: {errors}" });
             }
 
+            // Thu hồi Refresh Token cũ sau khi đổi mật khẩu
+            user.RefreshTokenHash = null;
+            user.RefreshTokenExpiryUtc = null;
+            await _userManager.UpdateAsync(user);
+
             return Ok(new { success = true, message = "Đổi mật khẩu thành công" });
         }
 
@@ -656,7 +675,13 @@ namespace MediAssetVN.API.Controllers
 
             if (!isMatch)
             {
-                _cache.Set(cacheKey, entry, TimeSpan.FromMinutes(10));
+                var remainingTtl = entry.CreatedAtUtc.AddMinutes(10) - DateTime.UtcNow;
+                if (remainingTtl <= TimeSpan.Zero)
+                {
+                    _cache.Remove(cacheKey);
+                    return BadRequest(new { success = false, message = "Mã xác thực đã hết hạn. Vui lòng yêu cầu gửi mã mới." });
+                }
+                _cache.Set(cacheKey, entry, remainingTtl);
                 return BadRequest(new { success = false, message = $"Mã xác thực không chính xác (còn {5 - entry.Attempts} lần thử)." });
             }
 
@@ -676,6 +701,9 @@ namespace MediAssetVN.API.Controllers
             }
 
             _cache.Remove(cacheKey);
+            user.RefreshTokenHash = null;
+            user.RefreshTokenExpiryUtc = null;
+            await _userManager.UpdateAsync(user);
             await _userManager.ResetAccessFailedCountAsync(user);
             await _userManager.SetLockoutEndDateAsync(user, null);
 
@@ -735,6 +763,11 @@ namespace MediAssetVN.API.Controllers
         [HttpPost("change-role")]
         public async Task<IActionResult> ChangeUserRole([FromQuery] string userId, [FromQuery] string newRole)
         {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return BadRequest(new { success = false, message = "Mã người dùng không được để trống" });
+            }
+
             if (string.IsNullOrWhiteSpace(newRole) || !AllowedRoles.Contains(newRole) || !await _roleManager.RoleExistsAsync(newRole))
             {
                 return BadRequest(new { success = false, message = "Vai trò không hợp lệ" });
@@ -753,8 +786,16 @@ namespace MediAssetVN.API.Controllers
             }
 
             var currentRoles = await _userManager.GetRolesAsync(user);
-            await _userManager.RemoveFromRolesAsync(user, currentRoles);
-            await _userManager.AddToRoleAsync(user, newRole);
+            var removeRes = await _userManager.RemoveFromRolesAsync(user, currentRoles);
+            if (!removeRes.Succeeded)
+            {
+                return BadRequest(new { success = false, message = "Không thể gỡ bỏ vai trò cũ của người dùng" });
+            }
+            var addRes = await _userManager.AddToRoleAsync(user, newRole);
+            if (!addRes.Succeeded)
+            {
+                return BadRequest(new { success = false, message = "Không thể gán vai trò mới cho người dùng" });
+            }
 
             return Ok(new { success = true, message = $"Đã cập nhật vai trò sang {GetRoleFriendlyName(newRole)}" });
         }
@@ -805,6 +846,25 @@ namespace MediAssetVN.API.Controllers
                 return NotFound(new { success = false, message = "Không tìm thấy cán bộ yêu cầu" });
             }
 
+            if (model.KhoaPhongId.HasValue && model.KhoaPhongId.Value != Guid.Empty)
+            {
+                var khoaExists = await _context.KhoaPhongs.AnyAsync(k => k.Id == model.KhoaPhongId.Value);
+                if (!khoaExists)
+                {
+                    return BadRequest(new { success = false, message = "Khoa/Phòng được chọn không tồn tại trong hệ thống" });
+                }
+            }
+
+            var shouldUpdateRole = !string.IsNullOrWhiteSpace(model.Role) && AllowedRoles.Contains(model.Role) && await _roleManager.RoleExistsAsync(model.Role);
+            if (shouldUpdateRole)
+            {
+                var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (currentUserId == id && !string.Equals(model.Role, "Admin", StringComparison.Ordinal))
+                {
+                    return BadRequest(new { success = false, message = "Không thể tự hạ quyền tài khoản quản trị đang đăng nhập" });
+                }
+            }
+
             if (!string.IsNullOrWhiteSpace(model.Email))
             {
                 var newEmail = model.Email.Trim();
@@ -823,7 +883,7 @@ namespace MediAssetVN.API.Controllers
 
             user.HoTen = model.HoTen.Trim();
             user.PhoneNumber = model.PhoneNumber?.Trim();
-            user.KhoaPhongId = model.KhoaPhongId;
+            user.KhoaPhongId = model.KhoaPhongId == Guid.Empty ? null : model.KhoaPhongId;
 
             var updateResult = await _userManager.UpdateAsync(user);
             if (!updateResult.Succeeded)
@@ -832,17 +892,11 @@ namespace MediAssetVN.API.Controllers
                 return BadRequest(new { success = false, message = $"Cập nhật thông tin thất bại: {errors}" });
             }
 
-            if (!string.IsNullOrWhiteSpace(model.Role) && AllowedRoles.Contains(model.Role) && await _roleManager.RoleExistsAsync(model.Role))
+            if (shouldUpdateRole)
             {
-                var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                if (currentUserId == id && !string.Equals(model.Role, "Admin", StringComparison.Ordinal))
-                {
-                    return BadRequest(new { success = false, message = "Không thể tự hạ quyền tài khoản quản trị đang đăng nhập" });
-                }
-
                 var currentRoles = await _userManager.GetRolesAsync(user);
                 await _userManager.RemoveFromRolesAsync(user, currentRoles);
-                await _userManager.AddToRoleAsync(user, model.Role);
+                await _userManager.AddToRoleAsync(user, model.Role!);
             }
 
             return Ok(new { success = true, message = $"Cập nhật thông tin cán bộ {user.HoTen} thành công" });

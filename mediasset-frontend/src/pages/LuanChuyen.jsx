@@ -176,24 +176,6 @@ export default function LuanChuyen() {
     }
   };
 
-  const handleLoadSampleBG = () => {
-    if (thietBiList.length === 0) { message.warning('Chưa có thiết bị.'); return; }
-    const dev = thietBiList[0];
-    const kp = khoaPhongs.find((k) => k.id !== dev.khoaPhongId) || khoaPhongs[0];
-    formBG.setFieldsValue({
-      thietBiId: dev.id,
-      nguoiBanGiao: user?.hoTen || 'Kiều Đức Anh (Phòng Vật tư - TTBYT)',
-      nguoiNhan: 'Kiều Đức Anh (Trưởng khoa Tiếp nhận)',
-      khoaPhongNhanId: kp?.id,
-      viTriBanGiao: `Phòng điều trị số 02 - Khoa ${kp?.tenKhoa || 'Lâm sàng'}`,
-      ngayBanGiao: dayjs(),
-      tinhTrangBanGiao:
-        'Thiết bị kiểm tra đạt chuẩn an toàn điện y tế. Đã bàn giao đầy đủ tài liệu HDSD, phụ kiện tiêu chuẩn.',
-      bienBanDinhKem: '/uploads/samples/BienBan_BanGiao_NghiemThu.pdf',
-    });
-    message.success('Đã nạp thông tin biên bản bàn giao mẫu!');
-  };
-
   // ─── Điều chuyển ───
   const handleCreateDC = async (values) => {
     setSubmitting(true);
@@ -218,22 +200,6 @@ export default function LuanChuyen() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleLoadSampleDC = () => {
-    if (thietBiList.length === 0) { message.warning('Chưa có thiết bị.'); return; }
-    const dev = thietBiList[1] || thietBiList[0];
-    const kp = khoaPhongs.find((k) => k.id !== dev.khoaPhongId) || khoaPhongs[0];
-    formDC.setFieldsValue({
-      thietBiId: dev.id,
-      khoaPhongMoiId: kp?.id,
-      nguoiPheDuyet: user?.hoTen || 'ThS. Trần Quang Minh (Trưởng phòng VT-TTBYT)',
-      ngayChuyen: dayjs(),
-      tinhTrangKhiChuyen:
-        'Thiết bị hoạt động bình thường, đã kiểm tra an toàn điện trước khi điều chuyển. Bàn giao đầy đủ phụ kiện và tài liệu kỹ thuật kèm theo.',
-      bienBanDinhKem: '/uploads/samples/BienBan_DieuChuyen_NoiBo.pdf',
-    });
-    message.success('Đã nạp thông tin lệnh điều chuyển mẫu!');
   };
 
   // ─── Xóa ───
@@ -715,7 +681,6 @@ export default function LuanChuyen() {
               <FileTextOutlined style={{ color: '#0f4c81', fontSize: '18px' }} />
               <span style={{ color: '#0f4c81', fontWeight: 600 }}>Lập Phiếu Bàn Giao và Đưa Vào Sử Dụng Thiết Bị Y Tế</span>
             </Space>
-            <Button size="small" type="dashed" onClick={handleLoadSampleBG}>+ Nạp mẫu kiểm thử</Button>
           </div>
         }
         open={bgModalOpen}
@@ -840,7 +805,6 @@ export default function LuanChuyen() {
               <SwapOutlined style={{ color: '#0f4c81', fontSize: '18px' }} />
               <span style={{ color: '#0f4c81', fontWeight: 600 }}>Tạo Lệnh Điều Chuyển Thiết Bị Y Tế Nội Bộ</span>
             </Space>
-            <Button size="small" type="dashed" onClick={handleLoadSampleDC}>+ Nạp mẫu kiểm thử</Button>
           </div>
         }
         open={dcModalOpen}

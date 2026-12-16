@@ -177,49 +177,6 @@ export const HoSoDinhKemManager = ({
     }
   };
 
-  // Thêm nhanh hồ sơ mẫu chuẩn (1-click để trải nghiệm tiện dụng)
-  const handleAddSample = (catKey) => {
-    const cat = CATEGORIES.find((c) => c.key === catKey);
-    if (!cat) return;
-
-    const deviceName = deviceInfo.tenThietBi || 'Thiết bị y tế';
-    const hang = deviceInfo.hangSanXuat || 'Hãng sản xuất';
-
-    let title = '';
-    if (catKey === 'HoaDon') title = `Hóa đơn GTGT mua sắm ${deviceName} (${hang})`;
-    else if (catKey === 'BienBanBanGiao') title = `Biên bản bàn giao và nghiệm thu kỹ thuật ${deviceName}`;
-    else if (catKey === 'HuongDanSuDung') title = `Tài liệu HDSD và Quy trình vận hành an toàn ${deviceName}`;
-    else if (catKey === 'HoSoBaoHanh') title = `Hồ sơ bảo hành chính hãng 24 tháng (${hang})`;
-
-    const sampleDoc = {
-      id: `sample-${catKey}-${Date.now()}`,
-      loaiTaiLieu: catKey,
-      tenTaiLieu: title,
-      fileName: cat.sampleName,
-      fileUrl: `/uploads/samples/${cat.sampleName}`,
-      fileSize: cat.sampleSize,
-      ngayDinhKem: dayjs().format('DD/MM/YYYY'),
-    };
-
-    updateList([...attachments, sampleDoc]);
-    message.success(`Đã thêm tài liệu mẫu: ${cat.shortTitle}`);
-  };
-
-  // Nạp toàn bộ 4 bộ hồ sơ mẫu chuẩn 1 lần
-  const handleAddAllSamples = () => {
-    const newItems = CATEGORIES.map((cat) => ({
-      id: `sample-${cat.key}-${Date.now()}-${Math.random().toString(36).substring(7)}`,
-      loaiTaiLieu: cat.key,
-      tenTaiLieu: `${cat.shortTitle} - ${deviceInfo.tenThietBi || 'Trang thiết bị y tế'}`,
-      fileName: cat.sampleName,
-      fileUrl: `/uploads/samples/${cat.sampleName}`,
-      fileSize: cat.sampleSize,
-      ngayDinhKem: dayjs().format('DD/MM/YYYY'),
-    }));
-    updateList(newItems);
-    message.success('Đã nạp đầy đủ 4 bộ hồ sơ đính kèm chuẩn nghiệp vụ nhập tài sản!');
-  };
-
   const openFile = (url) => {
     const fullUrl = url.startsWith('http') ? url : `http://localhost:5010${url}`;
     window.open(fullUrl, '_blank');
@@ -237,15 +194,6 @@ export const HoSoDinhKemManager = ({
               Hóa đơn mua sắm, Biên bản bàn giao, Hướng dẫn sử dụng (User Manual) và Hồ sơ bảo hành
             </div>
           </div>
-          <Button
-            size="small"
-            type="dashed"
-            icon={<CheckCircleOutlined style={{ color: '#16a34a' }} />}
-            onClick={handleAddAllSamples}
-            style={{ borderColor: '#86efac', color: '#15803d', background: '#f0fdf4' }}
-          >
-            + Nạp đủ 4 hồ sơ mẫu chuẩn
-          </Button>
         </div>
       )}
 
@@ -390,14 +338,6 @@ export const HoSoDinhKemManager = ({
                         Tải tệp lên
                       </Button>
                     </Upload>
-                    <Button
-                      size="small"
-                      type="text"
-                      onClick={() => handleAddSample(cat.key)}
-                      style={{ fontSize: '11px', color: cat.color }}
-                    >
-                      + Nạp mẫu
-                    </Button>
                   </div>
                 )}
               </Card>

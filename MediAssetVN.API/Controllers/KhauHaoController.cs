@@ -65,13 +65,13 @@ namespace MediAssetVN.API.Controllers
                     Message = ex.Message
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // Trả về mã lỗi HTTP 500 Internal Server Error nếu có lỗi không lường trước
                 return StatusCode(500, new
                 {
                     Success = false,
-                    Message = "Đã xảy ra lỗi trong quá trình xử lý hệ thống: " + ex.Message
+                    Message = "Đã xảy ra lỗi trong quá trình xử lý hệ thống."
                 });
             }
         }
@@ -83,7 +83,7 @@ namespace MediAssetVN.API.Controllers
     public class TinhKhauHaoRequestDto
     {
         [Required(ErrorMessage = "Nguyên giá không được để trống")]
-        [Range(0, 999999999999.99, ErrorMessage = "Nguyên giá phải lớn hơn hoặc bằng 0")]
+        [Range(0.01, 999999999999.99, ErrorMessage = "Nguyên giá phải lớn hơn 0")]
         public decimal NguyenGia { get; set; }
 
         [Required(ErrorMessage = "Số tháng khấu hao không được để trống")]

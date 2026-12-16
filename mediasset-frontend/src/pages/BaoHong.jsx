@@ -121,28 +121,6 @@ export default function BaoHong() {
     loadBaoHong();
   }, [selectedMucDo]);
 
-  // ─── Nạp dữ liệu mẫu kiểm thử 1-click ───
-  const handleLoadSample = () => {
-    if (danhSachThietBi.length === 0) {
-      message.warning('Chưa có thiết bị y tế trong hệ thống.');
-      return;
-    }
-    const tb = danhSachThietBi[0];
-    const nextNum = danhSachBaoHong.length + 1;
-    form.setFieldsValue({
-      soPhieu: `PBH-2026-${String(nextNum).padStart(3, '0')}`,
-      thietBiId: tb.id,
-      nguoiBao: user?.hoTen || 'ĐD. Nguyễn Thị Thu Hà (Khoa Hồi sức)',
-      mucDoUuTien: 3, // Khẩn cấp
-      donViSuaChua: 'Trung tâm Kỹ thuật Y tế Dräger Vietnam',
-      thoiGianNgungHoatDong: 18,
-      chiPhi: 14500000,
-      linhKienThayThe: '01 Cảm biến đo áp lực khí thở; 01 Van xả áp lực an toàn Solenoid',
-      moTaLoi: 'Máy báo lỗi cảm biến sensor flow (E-402), không thể duy trì áp lực dương liên tục cho bệnh nhân thở máy.',
-    });
-    message.success('Đã nạp thông tin phiếu báo hỏng mẫu!');
-  };
-
   // ─── Tạo phiếu báo hỏng và yêu cầu sửa chữa ───
   const handleCreate = async (values) => {
     try {
@@ -719,9 +697,6 @@ export default function BaoHong() {
                 Lập Phiếu Báo Hỏng và Yêu Cầu Sửa Chữa Thiết Bị Y Tế
               </span>
             </Space>
-            <Button size="small" type="dashed" onClick={handleLoadSample}>
-              + Nạp mẫu kiểm thử
-            </Button>
           </div>
         }
         open={isModalOpen}

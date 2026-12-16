@@ -30,6 +30,7 @@ namespace MediAssetVN.API.Controllers
         /// API Tải lên tài liệu đính kèm phục vụ nghiệp vụ Nhập tài sản:
         /// Hóa đơn, Biên bản bàn giao, Hướng dẫn sử dụng, Hồ sơ bảo hành
         /// </summary>
+        [Authorize(Roles = "Admin,KySuThietBi,KeToanTaiSan")]
         [HttpPost]
         public async Task<IActionResult> UploadFile(
             [FromForm] IFormFile? file,
@@ -55,6 +56,15 @@ namespace MediAssetVN.API.Controllers
                 {
                     Success = false,
                     Message = "Định dạng tệp không được hỗ trợ. Chỉ chấp nhận: .pdf, .jpg, .jpeg, .png, .doc, .docx, .xls, .xlsx."
+                });
+            }
+
+            if (!await HasValidMagicSignatureAsync(file, extension))
+            {
+                return BadRequest(new
+                {
+                    Success = false,
+                    Message = "Nội dung tệp không khớp với phần mở rộng khai báo. Vui lòng kiểm tra lại tệp tải lên."
                 });
             }
 
@@ -122,6 +132,25 @@ namespace MediAssetVN.API.Controllers
             if (bytes >= 1024)
                 return $"{((double)bytes / 1024):F0} KB";
             return $"{bytes} B";
+        }
+
+        private static async Task<bool> HasValidMagicSignatureAsync(IFormFile file, string extension)
+        {
+            var ext = extension.ToLowerInvariant();
+            var header = new byte[8];
+            using var stream = file.OpenReadStream();
+            var read = await stream.ReadAsync(header.AsMemory(0, header.Length));
+            if (read < 4) return false;
+
+            return ext switch
+            {
+                ".pdf" => header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46,
+                ".png" => header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47,
+                ".jpg" or ".jpeg" => header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
+                ".docx" or ".xlsx" => header[0] == 0x50 && header[1] == 0x4B && header[2] == 0x03 && header[3] == 0x04,
+                ".doc" or ".xls" => header[0] == 0xD0 && header[1] == 0xCF && header[2] == 0x11 && header[3] == 0xE0,
+                _ => false,
+            };
         }
     }
 }

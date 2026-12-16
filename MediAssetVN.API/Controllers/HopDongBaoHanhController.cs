@@ -14,7 +14,7 @@ namespace MediAssetVN.API.Controllers
     /// <summary>
     /// API Controller quản lý Hợp đồng Bảo hành, Bảo trì và Dịch vụ kỹ thuật thiết bị y tế.
     /// </summary>
-    [Authorize]
+    [Authorize(Roles = "Admin,KySuThietBi,KeToanTaiSan")]
     [ApiController]
     [Route("api/[controller]")]
     public class HopDongBaoHanhController : ControllerBase
@@ -174,9 +174,9 @@ namespace MediAssetVN.API.Controllers
                 return BadRequest(new { Success = false, Errors = ModelState });
             }
 
-            if (request.NgayKetThuc.Date < request.NgayBatDau.Date)
+            if (request.NgayKetThuc.Date <= request.NgayBatDau.Date)
             {
-                return BadRequest(new { Success = false, Message = "Ngày kết thúc hợp đồng phải lớn hơn hoặc bằng ngày bắt đầu." });
+                return BadRequest(new { Success = false, Message = "Ngày kết thúc hợp đồng phải lớn hơn ngày bắt đầu." });
             }
 
             var exists = await _context.HopDongBaoHanhs.AnyAsync(c => c.SoHopDong.ToLower() == request.SoHopDong.Trim().ToLower());
@@ -228,9 +228,9 @@ namespace MediAssetVN.API.Controllers
                 return BadRequest(new { Success = false, Errors = ModelState });
             }
 
-            if (request.NgayKetThuc.Date < request.NgayBatDau.Date)
+            if (request.NgayKetThuc.Date <= request.NgayBatDau.Date)
             {
-                return BadRequest(new { Success = false, Message = "Ngày kết thúc hợp đồng phải lớn hơn hoặc bằng ngày bắt đầu." });
+                return BadRequest(new { Success = false, Message = "Ngày kết thúc hợp đồng phải lớn hơn ngày bắt đầu." });
             }
 
             var item = await _context.HopDongBaoHanhs.FindAsync(id);
