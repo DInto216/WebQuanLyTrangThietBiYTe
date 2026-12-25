@@ -44,6 +44,8 @@ Website phục vụ 4 nhóm vai trò nghiệp vụ:
 - **Tìm kiếm phân trang phía máy chủ (`ThietBiRemoteSelect`):** Các ô chọn thiết bị trên 9 trang chi tiết truy vấn 20 bản ghi/trang theo từ khóa (debounce 300ms) và cuộn tải thêm từ API thay vì nạp danh sách lớn vào trình duyệt.
 - **Nhập liệu thông minh và nhất quán theo cán bộ:** Tự động điền thông tin xác thực từ hồ sơ thiết bị, khoa phòng và cán bộ đăng nhập (`user?.hoTen`), cung cấp `AutoComplete`/dropdown tham chiếu, tự động tính toán (kỳ hạn kiểm định, mức khấu hao dự kiến/tháng, phân cấp chất lượng, chênh lệch giá trị), khóa các trường suy xuất theo sổ sách và kiểm tra tính hợp lệ trước khi lưu.
 - **Đa ngôn ngữ (`i18next` / `react-i18next`):** Hỗ trợ chuyển đổi song ngữ Việt (`vi`) và Anh (`en`) trên thanh điều hướng, tiêu đề, thông báo hệ thống và `ConfigProvider` của Ant Design; giao diện tối ưu ngôn ngữ nghiệp vụ bệnh viện, loại bỏ thuật ngữ CNTT chuyên ngành và dẫn chiếu văn bản pháp lý rườm rà.
+- **Theo dõi khấu hao trực quan:** Tự động khởi tạo hồ sơ khấu hao khi nhập kho, hỗ trợ tính nhanh khấu hao đường thẳng và nút **Trích kỳ** trực tiếp trên từng dòng thiết bị (`POST /api/ThongTinKhauHao/{id}/trich-khau-hao`), cập nhật tức thời thanh **Tiến độ KH (%)** và biểu đồ đường cong khấu hao.
+- **Giao diện vận hành chuẩn thực tế:** Toàn bộ 19 trang chức năng sử dụng dữ liệu thật từ API/CSDL (đã loại bỏ các nút nạp dữ liệu mẫu kiểm thử).
 - **Biểu mẫu PDF chuẩn hóa:** Tích hợp 15 biểu mẫu PDF tiếng Việt khổ A4 cho hóa đơn GTGT, biên bản bàn giao, điều chuyển, sửa chữa, đánh giá lại, giấy chứng nhận kiểm định và chứng từ thanh lý.
 
 ---
@@ -115,6 +117,7 @@ WebQuanLyTrangThietBiYTe/
 ├── MediAssetVN.Tests/                  # Dự án kiểm thử đơn vị và tích hợp xUnit (.NET 8)
 │   ├── AlertEmailServiceTests.cs       # Kiểm thử tổng hợp cảnh báo và gửi email khẩn cấp (SQLite in-memory)
 │   ├── AuthRefreshTokenTests.cs        # Kiểm thử xoay vòng Refresh Token, hết hạn và thu hồi khi logout
+│   ├── BusinessLogicFixesTests.cs      # Kiểm thử ràng buộc nghiệp vụ (bàn giao, báo hỏng, khoa phòng, trích khấu hao)
 │   ├── KhauHaoServiceTests.cs          # Kiểm thử thuật toán tính khấu hao đường thẳng
 │   └── QRCodeServiceTests.cs           # Kiểm thử sinh ảnh QR Code PNG Base64
 └── mediasset-frontend/                 # Dự án Front-end React 19 + Vite
@@ -123,7 +126,7 @@ WebQuanLyTrangThietBiYTe/
     │   ├── components/                 # 8 components (Layout, ThietBiRemoteSelect, HoSoDinhKemManager, LoginModal, ...)
     │   ├── context/                    # AuthContext quản lý JWT, Refresh Token và phiên đăng nhập
     │   ├── i18n/                       # Cấu hình i18next, từ điển locales/vi.json, locales/en.json và i18n.test.js
-    │   ├── pages/                      # 18 trang chức năng giao diện Ant Design và biểu đồ
+    │   ├── pages/                      # 19 trang chức năng giao diện Ant Design và biểu đồ
     │   ├── services/                   # apiClient (Axios instance với Single-flight Refresh Token Interceptor)
     │   ├── utils/                      # permissionRules (RBAC UI), excelExport, pdfExport và unit tests
     │   ├── App.jsx                     # Cấu hình React Router, ConfigProvider (viVN/enUS) và ProtectedRoute
@@ -235,6 +238,8 @@ erDiagram
 ```
 
 ### 5.2. Danh sách các bảng dữ liệu chính và Ràng buộc toàn vẹn
+
+Cơ sở dữ liệu SQL Server hiện có tổng cộng **21 bảng**, bao gồm **13 bảng nghiệp vụ**, **7 bảng hệ thống ASP.NET Core Identity** (`AspNetUsers`, `AspNetRoles`, `AspNetUserRoles`, `AspNetUserClaims`, `AspNetUserLogins`, `AspNetUserTokens`, `AspNetRoleClaims`) và **1 bảng lịch sử migration** (`__EFMigrationsHistory`) của Entity Framework Core:
 
 | Tên bảng (`[Table]`) | Mục đích lưu trữ | Ràng buộc toàn vẹn quan trọng |
 | :--- | :--- | :--- |
@@ -349,26 +354,25 @@ Tệp tĩnh sau khi đóng gói của Front-end nằm trong thư mục `mediasse
 ## 7. Hướng dẫn sử dụng và Tài khoản mẫu
 
 ### 7.1. Tài khoản dùng thử được khởi tạo trong `DbInitializer`
-Khi chạy ứng dụng ở môi trường phát triển, `DbInitializer.SeedIdentityAsync` tự động tạo 4 tài khoản mẫu đại diện cho 4 vai trò. Khi truy cập website mà chưa đăng nhập, hệ thống bắt buộc chuyển hướng về màn hình Đăng nhập tại `/login`:
+Khi chạy ứng dụng ở môi trường phát triển, `DbInitializer.SeedIdentityAsync` tự động khởi tạo **1 tài khoản Quản trị viên (`Admin`) duy nhất** và tự động gỡ bỏ các tài khoản mẫu cũ nếu tồn tại. Khi truy cập website mà chưa đăng nhập, hệ thống bắt buộc chuyển hướng về màn hình Đăng nhập tại `/login`:
 
-| Vai trò | Mã vai trò (`Role`) | Email đăng nhập | Mật khẩu mẫu | Phạm vi truy cập mặc định |
-| :--- | :--- | :--- | :--- | :--- |
-| **Quản trị viên Hệ thống** | `Admin` | `admin@mediasset.vn` | `Admin@123` | Toàn viện và Quản trị tài khoản |
-| **Kỹ sư Thiết bị Y tế** | `KySuThietBi` | `ky.nguyen@mediasset.vn` | `Kysu@123` | Phòng Vật tư và Toàn viện kỹ thuật |
-| **Bác sĩ / Nhân viên Y tế** | `NhanVienYTe` | `phuc.tran@mediasset.vn` | `Bacsi@123` | Khoa Cấp cứu (chặn IDOR khoa khác) |
-| **Kế toán Tài sản** | `KeToanTaiSan` | `mai.le@mediasset.vn` | `Ketoan@123` | Khấu hao, Hợp đồng, Thanh lý, Nhập kho |
+| Vai trò | Mã vai trò (`Role`) | Email đăng nhập | Mật khẩu mặc định | Họ tên | Phạm vi truy cập |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Quản trị viên Hệ thống** | `Admin` | `kieuducanhvts29@gmail.com` | `Admin@123` | `Kiều Đức Anh` | Toàn viện và Quản trị tài khoản |
+
+> Các tài khoản thuộc 3 vai trò nghiệp vụ còn lại (`KySuThietBi`, `NhanVienYTe`, `KeToanTaiSan`) được Quản trị viên tạo và phân quyền trực tiếp trên trang **Quản lý người dùng**.
 
 ---
 
 ## 8. Kiểm thử, CI Pipeline và Hướng phát triển
 
 ### 8.1. Kiểm thử tự động và CI/CD đã triển khai
-- **Kiểm thử Back-end (`MediAssetVN.Tests` - xUnit):** 15 test case bao phủ `KhauHaoServiceTests` (tính khấu hao và bắt lỗi tham số), `QRCodeServiceTests` (sinh PNG Base64), `AlertEmailServiceTests` (tích hợp SQLite in-memory tổng hợp cảnh báo và gửi email khẩn cấp), và `AuthRefreshTokenTests` (xoay vòng Refresh Token, hết hạn và thu hồi khi đăng xuất).
-- **Kiểm thử Front-end (`mediasset-frontend` - Vitest):** 9 test case kiểm thử `permissionRules` (RBAC 4 vai trò), `ThietBiRemoteSelect` (định dạng nhãn tìm kiếm máy chủ) và `i18n` (kiểm tra đồng bộ khóa từ điển `vi` / `en` và chuyển đổi ngôn ngữ).
+- **Kiểm thử Back-end (`MediAssetVN.Tests` - xUnit):** **19 test case** (đạt 19/19) bao phủ `KhauHaoServiceTests` (6 ca: tính khấu hao và bắt lỗi tham số), `QRCodeServiceTests` (3 ca: sinh PNG Base64), `AlertEmailServiceTests` (3 ca: tích hợp SQLite in-memory tổng hợp cảnh báo và gửi email khẩn cấp), `AuthRefreshTokenTests` (3 ca: xoay vòng Refresh Token, hết hạn và thu hồi khi đăng xuất) và `BusinessLogicFixesTests` (4 ca: chặn bàn giao thiết bị hỏng, nghiệm thu báo hỏng, chặn xóa khoa phòng có lịch sử và trích khấu hao chống trùng kỳ).
+- **Kiểm thử Front-end (`mediasset-frontend` - Vitest):** **9 test case** (đạt 9/9) kiểm thử `permissionRules` (RBAC 4 vai trò), `ThietBiRemoteSelect` (định dạng nhãn tìm kiếm máy chủ) và `i18n` (kiểm tra đồng bộ khóa từ điển `vi` / `en` và chuyển đổi ngôn ngữ).
 - **Phân tích tĩnh và Đóng gói:** `dotnet build` (Release/Debug), `oxlint` và `vite build`.
 - **CI Pipeline (`.github/workflows/ci.yml`):** Tự động chạy song song 2 job `backend` (restore, build, `dotnet test`) và `frontend` (`npm ci`, `oxlint`, `npm test`, `npm run build`) mỗi khi `push` hoặc tạo `pull_request` vào nhánh `main` / `master`.
 
 ### 8.2. Hướng phát triển tiếp theo
-- Mở rộng bộ từ điển `i18next` sang toàn bộ nội dung bảng biểu và biểu mẫu chi tiết trên 18 trang chức năng (hiện đã hoàn chỉnh khung điều hướng, Header, thông báo cảnh báo, xác thực và Ant Design locale).
+- Mở rộng bộ từ điển `i18next` sang toàn bộ nội dung bảng biểu và biểu mẫu chi tiết trên 19 trang chức năng (hiện đã hoàn chỉnh khung điều hướng, Header, thông báo cảnh báo, xác thực và Ant Design locale).
 - Bổ sung kiểm thử End-to-End (E2E) bằng Playwright cho các luồng nghiệp vụ chính trên trình duyệt thực tế.
 - Tích hợp nhật ký kiểm toán thao tác người dùng chi tiết (Audit Log) lưu trữ trong cơ sở dữ liệu và mở rộng thông báo đa kênh (Zalo OA / SMS).
