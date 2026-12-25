@@ -544,7 +544,7 @@ const NhapKho = () => {
           </Text>
         </div>
 
-        <Space>
+        <Space wrap>
           <Button icon={<ReloadOutlined />} onClick={fetchPhieuNhapKho} loading={loading}>
             Làm mới
           </Button>
@@ -557,11 +557,14 @@ const NhapKho = () => {
               icon={<PlusOutlined />}
               onClick={() => {
                 setActiveTab('lap-phieu');
+                const defaultKhoId =
+                  khoaPhongs.find((k) => k.tenKhoa.includes('Kho') || k.tenKhoa.includes('Vật tư'))?.id ||
+                  (khoaPhongs.length > 0 ? khoaPhongs[0].id : undefined);
                 formPhieu.setFieldsValue({
                   soPhieuNhap: `PNK-${dayjs().format('YYYY')}-${String(totalCount + 1).padStart(3, '0')}`,
                   ngayNhap: dayjs(),
                   nguonNhap: NGUON_NHAP_OPTIONS[0],
-                  khoaPhongId: '77777777-7777-7777-7777-777777777777',
+                  khoaPhongId: defaultKhoId,
                   nguoiNhan: user?.hoTen || 'Kiều Đức Anh',
                 });
               }}
@@ -735,7 +738,7 @@ const NhapKho = () => {
                   <Form form={formPhieu} layout="vertical" onFinish={handleSavePhieuNhap}>
                     {/* Phần I: Thông tin chứng từ nhập kho */}
                     <Divider orientation="left" style={{ borderColor: '#0f4c81', color: '#0f4c81', fontWeight: 600 }}>
-                      I. THÔNG TIN CHỨNG TỪ và NGUỒN GỐC NHẬP THIẾT BỊ
+                      I. THÔNG TIN CHỨNG TỪ VÀ NGUỒN GỐC NHẬP THIẾT BỊ
                     </Divider>
                     <Row gutter={[16, 16]}>
                       <Col xs={24} sm={8}>

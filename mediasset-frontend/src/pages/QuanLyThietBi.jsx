@@ -368,12 +368,13 @@ const QuanLyThietBi = () => {
 
     // 2. Tải song song tất cả các dữ kiện lịch sử liên quan đến thiết bị này
     try {
-      const [baoTriRes, kiemDinhRes, baoHongRes, dieuChuyenRes, banGiaoRes] = await Promise.allSettled([
+      const [baoTriRes, kiemDinhRes, baoHongRes, dieuChuyenRes, banGiaoRes, thanhLyRes] = await Promise.allSettled([
         apiClient.get('/BaoTriKiemDinh/bao-tri', { params: { keyword: record.maDinhDanh } }),
         apiClient.get('/BaoTriKiemDinh/kiem-dinh', { params: { keyword: record.maDinhDanh } }),
         apiClient.get('/BaoTriKiemDinh/bao-hong', { params: { keyword: record.maDinhDanh } }),
         apiClient.get('/LuanChuyen/dieu-chuyen', { params: { thietBiId: record.id } }),
         apiClient.get('/LuanChuyen/ban-giao', { params: { thietBiId: record.id } }),
+        apiClient.get('/ThanhLy', { params: { search: record.maDinhDanh, pageSize: 50 } }),
       ]);
 
       const timelineEvents = [];
@@ -490,6 +491,75 @@ const QuanLyThietBi = () => {
             icon: <FileDoneOutlined style={{ fontSize: '15px', color: '#3b82f6' }} />,
             description: `Bàn giao từ: ${bg.nguoiBanGiao} sang ${bg.nguoiNhan}.`,
           });
+        });
+      }
+
+      // Dữ kiện 7: Quy trình thu hồi và thanh lý (5 bước)
+      if (thanhLyRes.status === 'fulfilled' && thanhLyRes.value.data?.data) {
+        const list = (Array.isArray(thanhLyRes.value.data.data) ? thanhLyRes.value.data.data : []).filter(
+          (tl) => tl.thietBiId === record.id || tl.maDinhDanh === record.maDinhDanh
+        );
+        list.forEach((tl) => {
+          if (tl.ngayDeXuat) {
+            timelineEvents.push({
+              id: `tl-b1-${tl.id}`,
+              date: tl.ngayDeXuat,
+              title: `Đề xuất thu hồi / thanh lý (${tl.soPhieu || 'Hồ sơ TL'})`,
+              tag: 'Đề xuất TL',
+              tagColor: 'orange',
+              color: '#f97316',
+              icon: <WarningOutlined style={{ fontSize: '15px', color: '#f97316' }} />,
+              description: `Người đề xuất: ${tl.nguoiDeXuat || 'Cán bộ phụ trách'}. Hình thức: ${tl.hinhThucXuLyText || 'Thanh lý'}. ${tl.lyDoThanhLy ? `Lý do: ${tl.lyDoThanhLy}` : ''}`,
+            });
+          }
+          if (tl.ngayPheDuyet) {
+            timelineEvents.push({
+              id: `tl-b2-${tl.id}`,
+              date: tl.ngayPheDuyet,
+              title: 'Phê duyệt chủ trương thu hồi và thanh lý',
+              tag: 'Duyệt TL',
+              tagColor: 'gold',
+              color: '#eab308',
+              icon: <CheckCircleOutlined style={{ fontSize: '15px', color: '#eab308' }} />,
+              description: `Người phê duyệt: ${tl.nguoiPheDuyet || 'Ban Giám đốc'}. ${tl.yKienPheDuyet || ''}`,
+            });
+          }
+          if (tl.ngayBanGiaoKho) {
+            timelineEvents.push({
+              id: `tl-b3-${tl.id}`,
+              date: tl.ngayBanGiaoKho,
+              title: 'Thu hồi bàn giao về kho và khóa sử dụng',
+              tag: 'Thu hồi',
+              tagColor: 'volcano',
+              color: '#ea580c',
+              icon: <SafetyCertificateOutlined style={{ fontSize: '15px', color: '#ea580c' }} />,
+              description: `Bàn giao: ${tl.nguoiBanGiao || 'Khoa sử dụng'} ➔ Tiếp nhận: ${tl.nguoiTiepNhanKho || 'Kho thu hồi'} (${tl.khoThuHoi || 'Kho thanh lý'}).`,
+            });
+          }
+          if (tl.ngayQuyetDinh) {
+            timelineEvents.push({
+              id: `tl-b4-${tl.id}`,
+              date: tl.ngayQuyetDinh,
+              title: `Ban hành Quyết định thanh lý ${tl.soQuyetDinh ? `số ${tl.soQuyetDinh}` : ''}`,
+              tag: 'Quyết định TL',
+              tagColor: 'purple',
+              color: '#9333ea',
+              icon: <FileDoneOutlined style={{ fontSize: '15px', color: '#9333ea' }} />,
+              description: `Người ký: ${tl.nguoiKyQuyetDinh || 'Giám đốc'}. ${tl.noiDungQuyetDinh || ''}`,
+            });
+          }
+          if (tl.ngayHoanThanh) {
+            timelineEvents.push({
+              id: `tl-b5-${tl.id}`,
+              date: tl.ngayHoanThanh,
+              title: 'Hoàn tất thanh lý và xóa sổ tài sản',
+              tag: 'Đã thanh lý',
+              tagColor: 'red',
+              color: '#dc2626',
+              icon: <CheckCircleOutlined style={{ fontSize: '15px', color: '#dc2626' }} />,
+              description: `Thực hiện: ${tl.nguoiThucHien || 'Kế toán tài sản'}. Đơn vị tiếp nhận: ${tl.donViTiepNhanXuLy || 'Đơn vị xử lý'}. ${tl.ghiChuXoaSo || ''}`,
+            });
+          }
         });
       }
 
@@ -826,7 +896,7 @@ const QuanLyThietBi = () => {
           </Text>
         </div>
 
-        <Space>
+        <Space wrap>
           <Button
             icon={<ReloadOutlined />}
             onClick={() => {
@@ -853,7 +923,7 @@ const QuanLyThietBi = () => {
               onClick={handleOpenCreateModal}
               style={{ backgroundColor: '#0f4c81' }}
             >
-              Nhập kho thiết bị
+              Thêm thiết bị
             </Button>
           ) : (
             <Tooltip title="Chức năng yêu cầu quyền Kỹ sư TTBYT hoặc Quản trị viên (Admin). Bấm để xem thông báo chi tiết.">
@@ -863,7 +933,7 @@ const QuanLyThietBi = () => {
                 onClick={() => notifyPermissionDenied(user, 'thietbi.create', () => setIsLoginModalOpen(true))}
                 style={{ backgroundColor: '#64748b', borderColor: '#64748b' }}
               >
-                Nhập kho thiết bị
+                Thêm thiết bị
               </Button>
             </Tooltip>
           )}
@@ -1115,7 +1185,7 @@ const QuanLyThietBi = () => {
           <Space>
             <MedicineBoxOutlined style={{ color: '#0f4c81' }} />
             <span style={{ color: '#0f4c81', fontWeight: 600 }}>
-              {editingDevice ? 'Chỉnh sửa Thiết bị Y tế' : 'Phiếu Nhập kho Thiết bị Y tế mới'}
+              {editingDevice ? 'Chỉnh sửa Thiết bị Y tế' : 'Thêm mới Hồ sơ Thiết bị Y tế'}
             </span>
           </Space>
         }
@@ -1123,7 +1193,7 @@ const QuanLyThietBi = () => {
         onOk={handleSaveDevice}
         onCancel={() => setIsFormModalOpen(false)}
         confirmLoading={formSubmitting}
-        okText={editingDevice ? 'Lưu thay đổi' : 'Xác nhận Nhập kho'}
+        okText={editingDevice ? 'Lưu thay đổi' : 'Thêm thiết bị'}
         cancelText="Đóng"
         width={720}
         centered

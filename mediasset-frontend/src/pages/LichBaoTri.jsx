@@ -1,21 +1,23 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Card, Calendar, Badge, Modal, Table, Button, Space, Tag, Typography,
-  Select, Row, Col, Statistic, Tooltip, List, Avatar, Divider, Form, DatePicker,
-  Input, message, Tabs, Switch, Alert, Popconfirm
+  Select, Row, Col, Statistic, Tooltip, List, Avatar, Form, DatePicker,
+  Input, message, Tabs, Switch, Alert
 } from "antd";
 import {
   CalendarOutlined, PlusOutlined, ToolOutlined, CheckCircleOutlined,
   ClockCircleOutlined, ExclamationCircleOutlined, ReloadOutlined,
-  EnvironmentOutlined, UserOutlined, FileTextOutlined, BellOutlined,
-  SafetyCertificateOutlined, AuditOutlined, WarningOutlined, FileExcelOutlined,
-  ThunderboltOutlined
+  EnvironmentOutlined, UserOutlined, BellOutlined,
+  SafetyCertificateOutlined, WarningOutlined, FileExcelOutlined
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import apiClient from "../services/apiClient";
+import ThietBiRemoteSelect from "../components/ThietBiRemoteSelect";
 import { exportStyledExcel } from "../utils/excelExport";
+import { useAuth } from "../context/AuthContext";
+import { hasPermission, notifyPermissionDenied } from "../utils/permissionRules";
 
-const { Title, Text, Paragraph } = Typography;
+const { Title, Text } = Typography;
 const { Option } = Select;
 
 const LOAI_BT = {
@@ -32,124 +34,13 @@ const STATUS_MAP = {
   3: { label: "Đã hủy", color: "error" },
 };
 
-// Dữ liệu mẫu lịch bảo trì và kiểm định
-const INITIAL_SCHEDULES = [
-  { id: 1, thietBiId: 1, maDinhDanh: "TB-0001", tenThietBi: "Máy chụp cắt lớp vi tính CT-Scanner 128 dãy", tenKhoaPhong: "Khoa Chẩn đoán hình ảnh", loai: 0, ngayDuKien: dayjs().format("YYYY-MM-DD"), nguoiThucHien: "KS. Kiều Đức Anh", ghiChu: "Kiểm tra cảm biến nhiệt độ bóng phát tia", trangThai: 0 },
-  { id: 2, thietBiId: 2, maDinhDanh: "TB-0002", tenThietBi: "Máy X-quang kỹ thuật số DR 500", tenKhoaPhong: "Khoa Ngoại tổng hợp", loai: 1, ngayDuKien: dayjs().add(1, "day").format("YYYY-MM-DD"), nguoiThucHien: "KS. Trần Thị Bình", ghiChu: "Kiểm định an toàn liều lượng bức xạ an toàn theo Thông tư 05/2022/TT-BYT", trangThai: 0 },
-  { id: 3, thietBiId: 3, maDinhDanh: "TB-0003", tenThietBi: "Máy thận nhân tạo chu kỳ", tenKhoaPhong: "Khoa Thận nhân tạo", loai: 0, ngayDuKien: dayjs().add(2, "day").format("YYYY-MM-DD"), nguoiThucHien: "KS. Lê Văn Cường", ghiChu: "Bảo dưỡng hệ thống lọc máu và van áp lực", trangThai: 1 },
-  { id: 4, thietBiId: 4, maDinhDanh: "TB-0004", tenThietBi: "Máy cộng hưởng từ MRI 3.0 Tesla", tenKhoaPhong: "Khoa Chẩn đoán hình ảnh", loai: 3, ngayDuKien: dayjs().add(5, "day").format("YYYY-MM-DD"), nguoiThucHien: "GE Healthcare Service", ghiChu: "Kiểm tra từ trường nam châm siêu dẫn", trangThai: 0 },
-  { id: 5, thietBiId: 5, maDinhDanh: "TB-0005", tenThietBi: "Máy siêu âm Doppler màu 4D", tenKhoaPhong: "Khoa Tim mạch can thiệp", loai: 0, ngayDuKien: dayjs().subtract(3, "day").format("YYYY-MM-DD"), nguoiThucHien: "KS. Kiều Đức Anh", ghiChu: "Bảo trì định kỳ cấp 2 khối biến áp", trangThai: 2 },
-  { id: 6, thietBiId: 6, maDinhDanh: "TB-0006", tenThietBi: "Hệ thống nội soi tiêu hóa Video HD", tenKhoaPhong: "Khoa Nội tiêu hóa", loai: 2, ngayDuKien: dayjs().subtract(1, "day").format("YYYY-MM-DD"), nguoiThucHien: "KS. Kiều Đức Anh", ghiChu: "Thay thế dây cáp sợi quang dẫn sáng", trangThai: 2 },
-  { id: 7, thietBiId: 7, maDinhDanh: "TB-0007", tenThietBi: "Máy gây mê kèm thở đa năng", tenKhoaPhong: "Khoa Gây mê hồi sức", loai: 1, ngayDuKien: dayjs().add(7, "day").format("YYYY-MM-DD"), nguoiThucHien: "Viện Trang thiết bị và Công trình Y tế", ghiChu: "Kiểm định định kỳ hàng năm theo quy chuẩn an toàn Bộ Y tế", trangThai: 0 },
-  { id: 8, thietBiId: 8, maDinhDanh: "TB-0008", tenThietBi: "Máy theo dõi bệnh nhân đa thông số (Monitor ICU)", tenKhoaPhong: "Khoa Hồi sức tích cực (ICU)", loai: 1, ngayDuKien: dayjs().add(10, "day").format("YYYY-MM-DD"), nguoiThucHien: "Trung tâm Kỹ thuật Tiêu chuẩn Đo lường", ghiChu: "Hiệu chuẩn các kênh đo SpO2, NIBP, ECG", trangThai: 0 },
-];
-
-// Danh mục thiết bị thuộc diện bắt buộc kiểm định / hiệu chuẩn (Nghị định 98/2021/NĐ-CP và Thông tư 05/2022/TT-BYT)
-const INITIAL_INSPECTION_DEVICES = [
-  {
-    id: 101,
-    maDinhDanh: "TB-0001",
-    tenThietBi: "Máy chụp cắt lớp vi tính CT-Scanner 128 dãy",
-    tenKhoaPhong: "Khoa Chẩn đoán hình ảnh",
-    mucDoRuiRo: "Loại D",
-    loaiHinh: "Kiểm định an toàn bức xạ và cơ điện",
-    chuKyThang: 12,
-    ngayKiemDinhGanNhat: dayjs().subtract(11, "month").format("YYYY-MM-DD"),
-    ngayHetHan: dayjs().add(1, "month").format("YYYY-MM-DD"),
-    donViKiemDinh: "Viện Trang thiết bị và Công trình Y tế (Bộ Y tế)",
-    trangThaiKiemDinh: "SapHetHan", // SapHetHan, ConHan, QuaHan
-    batBuocKiemDinh: true,
-  },
-  {
-    id: 102,
-    maDinhDanh: "TB-0002",
-    tenThietBi: "Máy X-quang kỹ thuật số DR 500",
-    tenKhoaPhong: "Khoa Ngoại tổng hợp",
-    mucDoRuiRo: "Loại C",
-    loaiHinh: "Kiểm định an toàn bức xạ ion hóa",
-    chuKyThang: 12,
-    ngayKiemDinhGanNhat: dayjs().subtract(12, "month").subtract(5, "day").format("YYYY-MM-DD"),
-    ngayHetHan: dayjs().subtract(5, "day").format("YYYY-MM-DD"),
-    donViKiemDinh: "Trung tâm Đo lường Phóng xạ và Hạt nhân",
-    trangThaiKiemDinh: "QuaHan",
-    batBuocKiemDinh: true,
-  },
-  {
-    id: 103,
-    maDinhDanh: "TB-0004",
-    tenThietBi: "Máy cộng hưởng từ MRI 3.0 Tesla",
-    tenKhoaPhong: "Khoa Chẩn đoán hình ảnh",
-    mucDoRuiRo: "Loại D",
-    loaiHinh: "Kiểm định an toàn từ trường và kỹ thuật",
-    chuKyThang: 12,
-    ngayKiemDinhGanNhat: dayjs().subtract(6, "month").format("YYYY-MM-DD"),
-    ngayHetHan: dayjs().add(6, "month").format("YYYY-MM-DD"),
-    donViKiemDinh: "Viện Trang thiết bị và Công trình Y tế",
-    trangThaiKiemDinh: "ConHan",
-    batBuocKiemDinh: true,
-  },
-  {
-    id: 104,
-    maDinhDanh: "TB-0007",
-    tenThietBi: "Máy gây mê kèm thở đa năng",
-    tenKhoaPhong: "Khoa Gây mê hồi sức",
-    mucDoRuiRo: "Loại D",
-    loaiHinh: "Kiểm định an toàn áp lực khí và nồng độ khí mê",
-    chuKyThang: 12,
-    ngayKiemDinhGanNhat: dayjs().subtract(11, "month").subtract(20, "day").format("YYYY-MM-DD"),
-    ngayHetHan: dayjs().add(10, "day").format("YYYY-MM-DD"),
-    donViKiemDinh: "Trung tâm Kỹ thuật Tiêu chuẩn Đo lường Chất lượng 1",
-    trangThaiKiemDinh: "SapHetHan",
-    batBuocKiemDinh: true,
-  },
-  {
-    id: 105,
-    maDinhDanh: "TB-0008",
-    tenThietBi: "Máy theo dõi bệnh nhân đa thông số (Monitor ICU)",
-    tenKhoaPhong: "Khoa Hồi sức tích cực (ICU)",
-    mucDoRuiRo: "Loại C",
-    loaiHinh: "Hiệu chuẩn chuẩn đo lường điện sinh lý (ECG, SpO2, NIBP)",
-    chuKyThang: 12,
-    ngayKiemDinhGanNhat: dayjs().subtract(4, "month").format("YYYY-MM-DD"),
-    ngayHetHan: dayjs().add(8, "month").format("YYYY-MM-DD"),
-    donViKiemDinh: "Trung tâm Kỹ thuật Tiêu chuẩn Đo lường Chất lượng 1",
-    trangThaiKiemDinh: "ConHan",
-    batBuocKiemDinh: true,
-  },
-  {
-    id: 106,
-    maDinhDanh: "TB-0009",
-    tenThietBi: "Máy sốc tim hai pha có tạo nhịp ngoài",
-    tenKhoaPhong: "Khoa Cấp cứu",
-    mucDoRuiRo: "Loại D",
-    loaiHinh: "Kiểm định mức năng lượng phóng và an toàn sốc tim",
-    chuKyThang: 6,
-    ngayKiemDinhGanNhat: dayjs().subtract(7, "month").format("YYYY-MM-DD"),
-    ngayHetHan: dayjs().subtract(1, "month").format("YYYY-MM-DD"),
-    donViKiemDinh: "Viện Trang thiết bị và Công trình Y tế",
-    trangThaiKiemDinh: "QuaHan",
-    batBuocKiemDinh: true,
-  },
-  {
-    id: 107,
-    maDinhDanh: "TB-0012",
-    tenThietBi: "Băng ca cứu thương inox cấp cứu",
-    tenKhoaPhong: "Khoa Cấp cứu",
-    mucDoRuiRo: "Loại A",
-    loaiHinh: "Không thuộc danh mục bắt buộc kiểm định",
-    chuKyThang: 0,
-    ngayKiemDinhGanNhat: "Không áp dụng",
-    ngayHetHan: "Không áp dụng",
-    donViKiemDinh: "Nội bộ bệnh viện",
-    trangThaiKiemDinh: "KhongApDung",
-    batBuocKiemDinh: false,
-  },
-];
-
 export default function LichBaoTri() {
+  const { user, setIsLoginModalOpen } = useAuth();
   const [activeTab, setActiveTab] = useState("calendar");
-  const [schedules, setSchedules] = useState(INITIAL_SCHEDULES);
-  const [inspectionDevices, setInspectionDevices] = useState(INITIAL_INSPECTION_DEVICES);
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [schedules, setSchedules] = useState([]);
+  const [inspectionDevices, setInspectionDevices] = useState([]);
   const [onlyMandatory, setOnlyMandatory] = useState(true);
   const [selectedDate, setSelectedDate] = useState(dayjs());
   const [modalDate, setModalDate] = useState(null);
@@ -158,6 +49,56 @@ export default function LichBaoTri() {
   const [form] = Form.useForm();
   const [formInspection] = Form.useForm();
 
+  const fetchAllData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [btRes, kdRes] = await Promise.all([
+        apiClient.get("/BaoTriKiemDinh/bao-tri"),
+        apiClient.get("/BaoTriKiemDinh/kiem-dinh"),
+      ]);
+
+      if (btRes.data?.success && Array.isArray(btRes.data.data)) {
+        const mappedSchedules = btRes.data.data.map((m) => {
+          const note = m.ghiChu || "";
+          const isKD = note.toLowerCase().includes("kiểm định") || note.toLowerCase().includes("hiệu chuẩn");
+          return {
+            ...m,
+            loai: isKD ? 1 : 0,
+            ngayDuKien: dayjs(m.ngayBaoTriDuKien).format("YYYY-MM-DD"),
+          };
+        });
+        setSchedules(mappedSchedules);
+      }
+
+      if (kdRes.data?.success && Array.isArray(kdRes.data.data)) {
+        const mappedInspections = kdRes.data.data.map((k) => ({
+          id: k.id,
+          thietBiId: k.thietBiId,
+          maDinhDanh: k.maDinhDanh,
+          tenThietBi: k.tenThietBi,
+          tenKhoaPhong: k.tenKhoaPhong || "Khoa sử dụng",
+          loaiHinh: k.loaiHinhText || "Kiểm định kỹ thuật",
+          ngayKiemDinhGanNhat: k.ngayKiemDinh,
+          ngayHetHan: k.ngayHetHan,
+          donViKiemDinh: k.donViKiemDinh,
+          trangThaiKiemDinh: k.mucDoCanhBao || "ConHan",
+          batBuocKiemDinh: Boolean(k.canKiemDinh || k.canHieuChuan),
+          ketQuaText: k.ketQuaText,
+        }));
+        setInspectionDevices(mappedInspections);
+      }
+    } catch (err) {
+      console.error("Lỗi tải dữ liệu lịch bảo trì:", err);
+      message.error("Không thể tải dữ liệu lịch bảo trì từ máy chủ.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAllData();
+  }, [fetchAllData]);
+
   // Thống kê lịch
   const getListData = (date) => {
     return schedules.filter((s) => dayjs(s.ngayDuKien).isSame(date, "day"));
@@ -165,14 +106,17 @@ export default function LichBaoTri() {
 
   const todaySchedules = getListData(dayjs());
   const upcomingSchedules = schedules
-    .filter((s) => dayjs(s.ngayDuKien).isAfter(dayjs(), "day") && s.trangThai !== 3)
+    .filter((s) => dayjs(s.ngayDuKien).isAfter(dayjs(), "day") && s.trangThai !== 2 && s.trangThai !== 3)
     .sort((a, b) => dayjs(a.ngayDuKien).diff(dayjs(b.ngayDuKien)))
     .slice(0, 5);
 
   const stats = {
     total: schedules.length,
     today: todaySchedules.length,
-    upcoming: schedules.filter((s) => dayjs(s.ngayDuKien).isAfter(dayjs(), "day")).length,
+    upcoming: schedules.filter((s) => {
+      const diff = dayjs(s.ngayDuKien).diff(dayjs().startOf("day"), "day");
+      return diff > 0 && diff <= 30 && s.trangThai !== 2 && s.trangThai !== 3;
+    }).length,
     completed: schedules.filter((s) => s.trangThai === 2).length,
   };
 
@@ -184,7 +128,6 @@ export default function LichBaoTri() {
     overdue: inspectionDevices.filter((d) => d.trangThaiKiemDinh === "QuaHan").length,
   };
 
-  // Render cell trong Calendar
   const dateCellRender = (value) => {
     const listData = getListData(value);
     return (
@@ -223,78 +166,117 @@ export default function LichBaoTri() {
     }
   };
 
-  // Lưu lịch bảo trì mới
+  // Lưu lịch bảo trì mới vào API
   const handleSaveSchedule = async () => {
+    if (!hasPermission(user?.role, "baotri.create")) {
+      notifyPermissionDenied(user, "baotri.create", () => setIsLoginModalOpen(true));
+      return;
+    }
     try {
       const values = await form.validateFields();
-      const newSchedule = {
-        id: Math.max(...schedules.map((s) => s.id), 0) + 1,
-        ...values,
-        ngayDuKien: values.ngayDuKien.format("YYYY-MM-DD"),
+      setSubmitting(true);
+      const loaiLabel = LOAI_BT[values.loai]?.label || "Bảo trì định kỳ";
+      const payload = {
+        thietBiId: values.thietBiId,
+        ngayBaoTriDuKien: values.ngayDuKien.toISOString(),
+        nguoiThucHien: values.nguoiThucHien || user?.hoTen || "Kỹ sư Thiết bị",
         trangThai: 0,
-        tenThietBi: values.tenThietBi || "Thiết bị y tế",
-        tenKhoaPhong: values.tenKhoaPhong || "Khoa Lâm sàng",
+        ghiChu: values.ghiChu ? `[${loaiLabel}] ${values.ghiChu}` : `[${loaiLabel}] Bảo dưỡng định kỳ`,
       };
-      setSchedules((prev) => [...prev, newSchedule]);
-      message.success("Đã lập lịch bảo trì thiết bị thành công!");
-      setIsCreateModalOpen(false);
-      form.resetFields();
-    } catch (_) { }
+      const res = await apiClient.post("/BaoTriKiemDinh/bao-tri", payload);
+      if (res.data?.success) {
+        message.success("Đã lập lịch bảo trì thiết bị thành công!");
+        setIsCreateModalOpen(false);
+        form.resetFields();
+        await fetchAllData();
+      }
+    } catch (err) {
+      if (err.response) {
+        message.error(err.response?.data?.message || "Không thể lập lịch bảo trì.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  // Lưu lịch kiểm định/hiệu chuẩn mới
+  // Lưu lịch kiểm định/hiệu chuẩn mới vào API
   const handleSaveInspection = async () => {
+    if (!hasPermission(user?.role, "baotri.create")) {
+      notifyPermissionDenied(user, "baotri.create", () => setIsLoginModalOpen(true));
+      return;
+    }
     try {
       const values = await formInspection.validateFields();
-      const targetDevice = inspectionDevices.find((d) => d.id === values.deviceId);
-      const newInspectionSchedule = {
-        id: Math.max(...schedules.map((s) => s.id), 0) + 1,
-        thietBiId: values.deviceId,
-        maDinhDanh: targetDevice?.maDinhDanh || "TB-NEW",
-        tenThietBi: targetDevice?.tenThietBi || "Thiết bị kiểm định",
-        tenKhoaPhong: targetDevice?.tenKhoaPhong || "Khoa sử dụng",
-        loai: 1, // Kiểm định và hiệu chuẩn
-        ngayDuKien: values.ngayDuKien.format("YYYY-MM-DD"),
+      setSubmitting(true);
+      const payload = {
+        thietBiId: values.thietBiId,
+        ngayBaoTriDuKien: values.ngayDuKien.toISOString(),
         nguoiThucHien: values.donViKiemDinh,
-        ghiChu: `${values.hinhThuc}: ${values.ghiChu || "Kiểm định định kỳ theo quy chuẩn an toàn Bộ Y tế"}`,
         trangThai: 0,
+        ghiChu: `[${values.hinhThuc}] ${values.ghiChu || "Kiểm định định kỳ theo quy chuẩn an toàn Bộ Y tế"}`,
       };
-
-      setSchedules((prev) => [...prev, newInspectionSchedule]);
-      message.success("Đã lập lịch kiểm định / hiệu chuẩn thành công!");
-      setIsInspectionModalOpen(false);
-      formInspection.resetFields();
-    } catch (_) {}
+      const res = await apiClient.post("/BaoTriKiemDinh/bao-tri", payload);
+      if (res.data?.success) {
+        message.success("Đã lập lịch kiểm định / hiệu chuẩn thành công!");
+        setIsInspectionModalOpen(false);
+        formInspection.resetFields();
+        await fetchAllData();
+      }
+    } catch (err) {
+      if (err.response) {
+        message.error(err.response?.data?.message || "Không thể lập lịch kiểm định.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  // Xuất kế hoạch kiểm định ra Excel
+  // Cập nhật nhanh trạng thái hoàn thành từ modal xem ngày
+  const handleQuickComplete = async (record) => {
+    if (!hasPermission(user?.role, "baotri.execute")) {
+      notifyPermissionDenied(user, "baotri.execute", () => setIsLoginModalOpen(true));
+      return;
+    }
+    try {
+      const res = await apiClient.put(`/BaoTriKiemDinh/bao-tri/${record.id}`, {
+        ngayBaoTriDuKien: record.ngayBaoTriDuKien,
+        nguoiThucHien: record.nguoiThucHien || user?.hoTen || "",
+        trangThai: 2,
+        ghiChu: record.ghiChu ? `${record.ghiChu} (Đã hoàn thành)` : "Đã hoàn thành bảo trì",
+      });
+      if (res.data?.success) {
+        message.success(`Đã hoàn thành lịch bảo trì thiết bị ${record.maDinhDanh}`);
+        await fetchAllData();
+      }
+    } catch (err) {
+      message.error(err.response?.data?.message || "Không thể cập nhật trạng thái.");
+    }
+  };
+
   const handleExportInspectionExcel = () => {
     const exportData = filteredInspectionDevices.map((d, idx) => ({
       "STT": idx + 1,
       "Mã định danh": d.maDinhDanh,
       "Tên thiết bị y tế": d.tenThietBi,
       "Khoa / Phòng sử dụng": d.tenKhoaPhong,
-      "Cấp độ rủi ro": d.mucDoRuiRo,
       "Hình thức kiểm định / Hiệu chuẩn": d.loaiHinh,
-      "Chu kỳ (Tháng)": d.chuKyThang,
-      "Ngày kiểm định gần nhất": d.ngayKiemDinhGanNhat,
-      "Hạn kiểm định tiếp theo": d.ngayHetHan,
+      "Ngày kiểm định gần nhất": d.ngayKiemDinhGanNhat ? dayjs(d.ngayKiemDinhGanNhat).format("DD/MM/YYYY") : "",
+      "Hạn kiểm định tiếp theo": d.ngayHetHan ? dayjs(d.ngayHetHan).format("DD/MM/YYYY") : "",
       "Đơn vị thực hiện": d.donViKiemDinh,
-      "Trạng thái": d.trangThaiKiemDinh === "ConHan" ? "Còn hạn" : d.trangThaiKiemDinh === "SapHetHan" ? "Sắp hết hạn" : d.trangThaiKiemDinh === "QuaHan" ? "Quá hạn" : "Không áp dụng",
+      "Trạng thái": d.trangThaiKiemDinh === "ConHan" ? "Còn hạn" : d.trangThaiKiemDinh === "SapHetHan" ? "Sắp hết hạn" : "Quá hạn",
     }));
 
     exportStyledExcel({
-      title: "KẾ HOẠCH KIỂM ĐỊNH và HIỆU CHUẨN THIẾT BỊ Y TẾ BỆNH VIỆN",
+      title: "KẾ HOẠCH KIỂM ĐỊNH VÀ HIỆU CHUẨN THIẾT BỊ Y TẾ BỆNH VIỆN",
       subtitle: "Bệnh viện Đa khoa MediAsset • Kế hoạch kiểm định và hiệu chuẩn",
       data: exportData,
       filename: `KeHoachKiemDinh_TTBYT_${dayjs().format("YYYYMMDD")}.xlsx`,
       sheetName: "LichKiemDinh",
-      creator: "Kiều Đức Anh - Phòng Vật tư TTBYT",
+      creator: user?.hoTen || "Phòng Vật tư TTBYT",
     });
     message.success("Đã xuất kế hoạch kiểm định ra tệp Excel thành công!");
   };
 
-  // Dữ liệu bảng kiểm định lọc
   const filteredInspectionDevices = inspectionDevices.filter((d) => {
     if (onlyMandatory) return d.batBuocKiemDinh;
     return true;
@@ -304,7 +286,7 @@ export default function LichBaoTri() {
     {
       title: "Mã thiết bị",
       dataIndex: "maDinhDanh",
-      width: 120,
+      width: 130,
       render: (v) => <Tag color="blue" style={{ fontFamily: "monospace", fontWeight: 600 }}>{v}</Tag>,
     },
     {
@@ -317,10 +299,9 @@ export default function LichBaoTri() {
           <Tooltip title={v}>
             <Text strong ellipsis style={{ color: "#0f4c81", display: "block", maxWidth: 240 }}>{v}</Text>
           </Tooltip>
-          <div style={{ fontSize: 12, color: "#64748b", display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+          <div style={{ fontSize: 12, color: "#64748b", display: "flex", alignItems: "center", gap: 4 }}>
             <EnvironmentOutlined />
-            <span>{r.tenKhoaPhong} • Mức rủi ro:</span>
-            <Tag color={r.mucDoRuiRo === "Loại D" ? "red" : r.mucDoRuiRo === "Loại C" ? "orange" : "cyan"} style={{ fontSize: 11, padding: "0 4px", margin: 0 }}>{r.mucDoRuiRo}</Tag>
+            <span>{r.tenKhoaPhong}</span>
           </div>
         </div>
       ),
@@ -328,16 +309,14 @@ export default function LichBaoTri() {
     {
       title: "Hình thức đo lường và kiểm định",
       dataIndex: "loaiHinh",
-      width: 250,
+      width: 210,
       ellipsis: { showTitle: false },
       render: (v, r) => (
         <div style={{ minWidth: 0 }}>
           <Tooltip title={v}>
-            <Text ellipsis style={{ fontSize: 12, display: "block", maxWidth: 230 }}>{v}</Text>
+            <Text ellipsis style={{ fontSize: 12, display: "block", maxWidth: 195 }}>{v}</Text>
           </Tooltip>
-          <div style={{ fontSize: 11, color: "#8c8c8c" }}>
-            Chu kỳ bắt buộc: <strong>{r.chuKyThang > 0 ? `${r.chuKyThang} tháng` : "Không bắt buộc"}</strong>
-          </div>
+          {r.ketQuaText && <div style={{ fontSize: 11, color: "#64748b" }}>Kết quả: <strong>{r.ketQuaText}</strong></div>}
         </div>
       ),
     },
@@ -345,14 +324,14 @@ export default function LichBaoTri() {
       title: "Ngày gần nhất",
       dataIndex: "ngayKiemDinhGanNhat",
       width: 125,
-      render: (v) => (v && v !== "Không áp dụng" ? dayjs(v).format("DD/MM/YYYY") : <span style={{ color: "#8c8c8c" }}>{v}</span>),
+      render: (v) => (v ? dayjs(v).format("DD/MM/YYYY") : <span style={{ color: "#8c8c8c" }}>—</span>),
     },
     {
       title: "Hạn tiếp theo",
       dataIndex: "ngayHetHan",
       width: 135,
-      render: (v, r) => {
-        if (!v || v === "Không áp dụng") return <span style={{ color: "#8c8c8c" }}>{v}</span>;
+      render: (v) => {
+        if (!v) return <span style={{ color: "#8c8c8c" }}>—</span>;
         const d = dayjs(v);
         const isPast = d.isBefore(dayjs(), "day");
         const isNear = d.diff(dayjs(), "day") <= 30 && !isPast;
@@ -403,8 +382,8 @@ export default function LichBaoTri() {
           icon={<PlusOutlined />}
           onClick={() => {
             formInspection.setFieldsValue({
-              deviceId: r.id,
-              donViKiemDinh: r.donViKiemDinh !== "Nội bộ bệnh viện" ? r.donViKiemDinh : "Viện Trang thiết bị và Công trình Y tế",
+              thietBiId: r.thietBiId,
+              donViKiemDinh: r.donViKiemDinh || "Viện Trang thiết bị và Công trình Y tế",
               hinhThuc: "Kiểm định định kỳ",
               ngayDuKien: dayjs().add(7, "day"),
             });
@@ -419,7 +398,6 @@ export default function LichBaoTri() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* Tiêu đề trang */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
         <div>
           <Title level={4} style={{ margin: 0, color: "#0f4c81" }}>
@@ -427,10 +405,13 @@ export default function LichBaoTri() {
             Lịch Bảo Trì và Kiểm Định / Hiệu Chuẩn Thiết Bị Y Tế
           </Title>
           <Text type="secondary" style={{ fontSize: 13 }}>
-            Quản trị toàn diện lịch bảo dưỡng định kỳ và kế hoạch kiểm định / hiệu chuẩn bắt buộc theo quy chuẩn Bộ Y tế
+            Quản trị toàn diện lịch bảo dưỡng định kỳ và kế hoạch kiểm định / hiệu chuẩn bắt buộc theo dữ liệu thực tế từ hệ thống
           </Text>
         </div>
-        <Space>
+        <Space wrap>
+          <Button icon={<ReloadOutlined />} onClick={fetchAllData} loading={loading}>
+            Làm mới
+          </Button>
           <Button
             icon={<FileExcelOutlined />}
             onClick={handleExportInspectionExcel}
@@ -444,12 +425,11 @@ export default function LichBaoTri() {
             onClick={() => setIsCreateModalOpen(true)}
             style={{ background: "#0f4c81", borderColor: "#0f4c81" }}
           >
-            + Lập lịch bảo trì mới
+            Lập lịch bảo trì mới
           </Button>
         </Space>
       </div>
 
-      {/* Phân hệ Tabs chính */}
       <Card bordered={false} style={{ borderRadius: 10, boxShadow: "0 2px 8px rgba(0,0,0,0.06)" }}>
         <Tabs
           activeKey={activeTab}
@@ -464,7 +444,6 @@ export default function LichBaoTri() {
               ),
               children: (
                 <div>
-                  {/* KPI thống kê lịch */}
                   <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
                     {[
                       { title: "Tổng số lịch bảo dưỡng", value: stats.total, icon: <CalendarOutlined style={{ color: "#0f4c81" }} /> },
@@ -481,10 +460,10 @@ export default function LichBaoTri() {
                   </Row>
 
                   <Row gutter={[20, 20]}>
-                    {/* Calendar chính */}
                     <Col xs={24} lg={16}>
-                      <Card bordered={false} style={{ borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                      <Card bordered={false} style={{ borderRadius: 8, border: "1px solid #e2e8f0" }} loading={loading}>
                         <Calendar
+                          value={selectedDate}
                           cellRender={(date, info) => {
                             if (info.type === "date") return dateCellRender(date);
                             return info.originNode;
@@ -495,9 +474,7 @@ export default function LichBaoTri() {
                       </Card>
                     </Col>
 
-                    {/* Bảng theo dõi bên phải */}
                     <Col xs={24} lg={8}>
-                      {/* Lịch hôm nay */}
                       <Card
                         title={
                           <Space>
@@ -539,7 +516,6 @@ export default function LichBaoTri() {
                         )}
                       </Card>
 
-                      {/* 5 Lịch sắp tới */}
                       <Card
                         title={
                           <Space>
@@ -551,30 +527,34 @@ export default function LichBaoTri() {
                         style={{ borderRadius: 8, border: "1px solid #e2e8f0" }}
                         styles={{ body: { padding: "8px 16px 16px" } }}
                       >
-                        <List
-                          dataSource={upcomingSchedules}
-                          renderItem={(item) => (
-                            <List.Item style={{ padding: "8px 0" }}>
-                              <List.Item.Meta
-                                avatar={
-                                  <Avatar
-                                    style={{ backgroundColor: "#eff6ff", color: "#0f4c81", fontWeight: "bold", fontSize: 12 }}
-                                    size="small"
-                                  >
-                                    {dayjs(item.ngayDuKien).format("DD")}
-                                  </Avatar>
-                                }
-                                title={<Text strong style={{ fontSize: 13 }}>{item.tenThietBi}</Text>}
-                                description={
-                                  <div>
-                                    <Text type="secondary" style={{ fontSize: 11 }}>{dayjs(item.ngayDuKien).format("DD/MM/YYYY")}</Text>
-                                    <Tag color={LOAI_BT[item.loai]?.color} style={{ fontSize: 11, marginLeft: 6 }}>{LOAI_BT[item.loai]?.label}</Tag>
-                                  </div>
-                                }
-                              />
-                            </List.Item>
-                          )}
-                        />
+                        {upcomingSchedules.length === 0 ? (
+                          <Text type="secondary" style={{ fontSize: 13 }}>Chưa có lịch bảo trì sắp tới.</Text>
+                        ) : (
+                          <List
+                            dataSource={upcomingSchedules}
+                            renderItem={(item) => (
+                              <List.Item style={{ padding: "8px 0" }}>
+                                <List.Item.Meta
+                                  avatar={
+                                    <Avatar
+                                      style={{ backgroundColor: "#eff6ff", color: "#0f4c81", fontWeight: "bold", fontSize: 12 }}
+                                      size="small"
+                                    >
+                                      {dayjs(item.ngayDuKien).format("DD")}
+                                    </Avatar>
+                                  }
+                                  title={<Text strong style={{ fontSize: 13 }}>{item.tenThietBi}</Text>}
+                                  description={
+                                    <div>
+                                      <Text type="secondary" style={{ fontSize: 11 }}>{dayjs(item.ngayDuKien).format("DD/MM/YYYY")}</Text>
+                                      <Tag color={LOAI_BT[item.loai]?.color} style={{ fontSize: 11, marginLeft: 6 }}>{LOAI_BT[item.loai]?.label}</Tag>
+                                    </div>
+                                  }
+                                />
+                              </List.Item>
+                            )}
+                          />
+                        )}
                       </Card>
                     </Col>
                   </Row>
@@ -597,11 +577,10 @@ export default function LichBaoTri() {
                     type="info"
                     showIcon
                     message="Quy định kiểm định an toàn và hiệu chuẩn thiết bị y tế:"
-                    description="Các thiết bị y tế thuộc nhóm rủi ro cao (Loại C, Loại D) như máy X-quang, máy gây mê, máy thở, máy sốc tim, monitor theo dõi bệnh nhân bắt buộc phải được kiểm định định kỳ bởi tổ chức kiểm định được Bộ Y tế chỉ định trước khi đưa vào vận hành và theo chu kỳ hàng năm."
+                    description="Các thiết bị y tế thuộc nhóm rủi ro cao (Loại C, Loại D) như máy X-quang, máy gây mê, máy thở, máy sốc tim, monitor theo dõi bệnh nhân bắt buộc phải được kiểm định định kỳ bởi tổ chức kiểm định được Bộ Y tế chỉ định."
                     style={{ marginBottom: 16 }}
                   />
 
-                  {/* 4 Thẻ KPI Kiểm định */}
                   <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                     <Col xs={12} sm={6}>
                       <Card bordered={false} style={{ borderRadius: 8, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
@@ -644,7 +623,6 @@ export default function LichBaoTri() {
                     </Col>
                   </Row>
 
-                  {/* Thanh điều khiển bộ lọc */}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 12 }}>
                     <Space align="center">
                       <Switch
@@ -654,7 +632,7 @@ export default function LichBaoTri() {
                         unCheckedChildren="Tất cả thiết bị"
                       />
                       <Text style={{ fontSize: 13, fontWeight: 500 }}>
-                        {onlyMandatory ? "Đang lọc: Chỉ hiển thị thiết bị cần thực hiện kiểm định / hiệu chuẩn" : "Hiển thị toàn bộ danh mục tài sản"}
+                        {onlyMandatory ? "Đang lọc: Chỉ hiển thị thiết bị cần thực hiện kiểm định / hiệu chuẩn" : "Hiển thị toàn bộ hồ sơ kiểm định"}
                       </Text>
                     </Space>
                     <Button
@@ -663,15 +641,15 @@ export default function LichBaoTri() {
                       onClick={() => setIsInspectionModalOpen(true)}
                       style={{ background: "#0284c7", borderColor: "#0284c7" }}
                     >
-                      + Lập lịch kiểm định / hiệu chuẩn
+                      Lập lịch kiểm định / hiệu chuẩn
                     </Button>
                   </div>
 
-                  {/* Bảng danh sách thiết bị kiểm định */}
                   <Table
                     columns={columnsInspection}
                     dataSource={filteredInspectionDevices}
                     rowKey="id"
+                    loading={loading}
                     pagination={{ pageSize: 8 }}
                     bordered
                     size="middle"
@@ -696,10 +674,8 @@ export default function LichBaoTri() {
         }
         open={!!modalDate}
         onCancel={() => setModalDate(null)}
-        footer={[
-          <Button key="close" onClick={() => setModalDate(null)}>Đóng</Button>
-        ]}
-        width={680}
+        footer={[<Button key="close" onClick={() => setModalDate(null)}>Đóng</Button>]}
+        width={760}
       >
         {modalDate && (
           <Table
@@ -723,25 +699,37 @@ export default function LichBaoTri() {
               {
                 title: "Loại hình",
                 dataIndex: "loai",
-                width: 160,
+                width: 155,
                 render: (v) => <Tag color={LOAI_BT[v]?.color}>{LOAI_BT[v]?.label}</Tag>,
               },
               {
                 title: "Người thực hiện",
                 dataIndex: "nguoiThucHien",
-                width: 170,
+                width: 155,
                 ellipsis: { showTitle: false },
                 render: (v) => (
                   <Tooltip title={v}>
-                    <Space><UserOutlined /><Text ellipsis style={{ fontSize: 13, maxWidth: 130 }}>{v}</Text></Space>
+                    <Space><UserOutlined /><Text ellipsis style={{ fontSize: 13, maxWidth: 120 }}>{v || "—"}</Text></Space>
                   </Tooltip>
                 ),
               },
               {
                 title: "Trạng thái",
                 dataIndex: "trangThai",
-                width: 130,
+                width: 125,
                 render: (v) => <Badge status={STATUS_MAP[v]?.color} text={STATUS_MAP[v]?.label} />,
+              },
+              {
+                title: "Thao tác",
+                key: "action",
+                width: 105,
+                align: "center",
+                render: (_, r) =>
+                  r.trangThai !== 2 && r.trangThai !== 3 ? (
+                    <Button size="small" type="primary" ghost onClick={() => handleQuickComplete(r)}>
+                      Hoàn thành
+                    </Button>
+                  ) : null,
               },
             ]}
             dataSource={getListData(modalDate)}
@@ -763,17 +751,21 @@ export default function LichBaoTri() {
         }
         open={isCreateModalOpen}
         onOk={handleSaveSchedule}
+        confirmLoading={submitting}
         onCancel={() => { setIsCreateModalOpen(false); form.resetFields(); }}
         okText="Tạo lịch"
         cancelText="Đóng"
         destroyOnClose
       >
         <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
-          <Form.Item name="tenThietBi" label="Tên thiết bị y tế" rules={[{ required: true, message: "Vui lòng nhập tên thiết bị" }]}>
-            <Input placeholder="Ví dụ: Máy xét nghiệm sinh hóa tự động" />
-          </Form.Item>
-          <Form.Item name="tenKhoaPhong" label="Khoa / Phòng sử dụng" rules={[{ required: true, message: "Vui lòng nhập khoa phòng" }]}>
-            <Input placeholder="Ví dụ: Khoa Xét nghiệm trung tâm" />
+          <Form.Item name="thietBiId" label="Thiết bị y tế" rules={[{ required: true, message: "Vui lòng chọn thiết bị" }]}>
+            <ThietBiRemoteSelect
+              placeholder="Tìm mã định danh hoặc tên thiết bị..."
+              disableItem={(d) =>
+                d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
+                d.trangThai === "ChoThuHoi" || d.trangThai === "ChoThanhLy" || d.trangThai === "DaThanhLy"
+              }
+            />
           </Form.Item>
           <Form.Item name="loai" label="Loại hình bảo dưỡng" rules={[{ required: true, message: "Vui lòng chọn loại hình" }]} initialValue={0}>
             <Select placeholder="Chọn loại hình bảo dưỡng...">
@@ -785,8 +777,8 @@ export default function LichBaoTri() {
           <Form.Item name="ngayDuKien" label="Ngày dự kiến thực hiện" rules={[{ required: true, message: "Vui lòng chọn ngày" }]}>
             <DatePicker format="DD/MM/YYYY" style={{ width: "100%" }} placeholder="Chọn ngày..." />
           </Form.Item>
-          <Form.Item name="nguoiThucHien" label="Kỹ sư / Đơn vị kỹ thuật phụ trách" initialValue="KS. Kiều Đức Anh">
-            <Input placeholder="Ví dụ: KS. Kiều Đức Anh hoặc Tên công ty kỹ thuật y tế" />
+          <Form.Item name="nguoiThucHien" label="Kỹ sư / Đơn vị kỹ thuật phụ trách" initialValue={user?.hoTen || "Kỹ sư Thiết bị"}>
+            <Input placeholder="Ví dụ: Kỹ sư Thiết bị hoặc Tên công ty kỹ thuật y tế" />
           </Form.Item>
           <Form.Item name="ghiChu" label="Nội dung bảo dưỡng / Yêu cầu kỹ thuật">
             <Input.TextArea rows={3} placeholder="Mô tả nội dung: kiểm tra cảm biến quang học, hiệu chỉnh thông số điện áp, bảo dưỡng khối nguồn..." />
@@ -804,20 +796,21 @@ export default function LichBaoTri() {
         }
         open={isInspectionModalOpen}
         onOk={handleSaveInspection}
+        confirmLoading={submitting}
         onCancel={() => { setIsInspectionModalOpen(false); formInspection.resetFields(); }}
         okText="Lập lịch kiểm định"
         cancelText="Hủy bỏ"
         destroyOnClose
       >
         <Form form={formInspection} layout="vertical" style={{ marginTop: 16 }}>
-          <Form.Item name="deviceId" label="Thiết bị y tế cần kiểm định" rules={[{ required: true, message: "Vui lòng chọn thiết bị" }]}>
-            <Select placeholder="Chọn thiết bị y tế cần kiểm định...">
-              {inspectionDevices.map((d) => (
-                <Option key={d.id} value={d.id}>
-                  [{d.maDinhDanh}] {d.tenThietBi} - {d.tenKhoaPhong} ({d.mucDoRuiRo})
-                </Option>
-              ))}
-            </Select>
+          <Form.Item name="thietBiId" label="Thiết bị y tế cần kiểm định" rules={[{ required: true, message: "Vui lòng chọn thiết bị" }]}>
+            <ThietBiRemoteSelect
+              placeholder="Tìm mã định danh hoặc tên thiết bị..."
+              disableItem={(d) =>
+                d.trangThai === 4 || d.trangThai === 5 || d.trangThai === 6 ||
+                d.trangThai === "ChoThuHoi" || d.trangThai === "ChoThanhLy" || d.trangThai === "DaThanhLy"
+              }
+            />
           </Form.Item>
           <Form.Item name="hinhThuc" label="Hình thức đo lường an toàn" initialValue="Kiểm định định kỳ">
             <Select>

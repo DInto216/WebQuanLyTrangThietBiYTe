@@ -71,13 +71,13 @@ body {
   background: #ffffff !important;
 }
 
-.ant-table-thead > tr > th.ant-table-cell-fix-right,
-.ant-table-thead > tr > th.ant-table-cell-fix-left {
+.ant-table-thead>tr>th.ant-table-cell-fix-right,
+.ant-table-thead>tr>th.ant-table-cell-fix-left {
   background: #fafafa !important;
 }
 
-.ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell-fix-right,
-.ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell-fix-left {
+.ant-table-tbody>tr.ant-table-row:hover>td.ant-table-cell-fix-right,
+.ant-table-tbody>tr.ant-table-row:hover>td.ant-table-cell-fix-left {
   background: #f5f9ff !important;
 }
 
